@@ -29,7 +29,12 @@
     '3': { name: 'Theme 3', top: 'assets/top/t3.svg', orn: ['assets/orn/t3a.svg', 'assets/orn/t3b.svg'] }
   };
   var BGS = { graphite: '#262224', black: '#000000', forest: '#20332D', wine: '#7F003A', blue: '#6196FF', lilac: '#9C7DFF', bone: '#E6E8E0' };
-  var GRIDS = { blue: '#6196FF', lilac: '#9C7DFF', lime: '#D7F4AE', pink: '#F6BEFF', bone: '#E6E8E0', off: null };
+  var GRIDS = { blue: '#6196FF', lilac: '#9C7DFF', lime: '#D7F4AE', pink: '#F6BEFF', bone: '#E6E8E0', off: null, pleats: null, gradient: null };
+  // full backgrounds from Figma that can be used instead of the grid
+  var PATTERNS = {
+    pleats: { src: 'assets/bg/pleats.png', size: 'auto 100%', repeat: 'repeat-x', light: false, name: 'Wine pleats' },
+    gradient: { src: 'assets/bg/gradient.jpg', size: 'cover', repeat: 'no-repeat', light: true, name: 'Soft gradient' }
+  };
   var FONTS = {
     poppins: { name: 'Poppins', family: '"Poppins", system-ui, sans-serif', weight: 200 },
     junge: { name: 'Junge', family: '"Junge", Georgia, serif', weight: 400 },
@@ -104,8 +109,9 @@
   function swatches(parent, table, field, labelFn) {
     Object.keys(table).forEach(function (k) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'sw' + (table[k] ? '' : ' none'); b.dataset.key = k; b.dataset.field = field;
-      if (table[k]) b.style.setProperty('--c', table[k]);
+      b.type = 'button'; b.className = 'sw' + (table[k] || PATTERNS[k] ? '' : ' none'); b.dataset.key = k; b.dataset.field = field;
+      if (PATTERNS[k]) { b.classList.add('pattern'); b.style.backgroundImage = 'url(' + PATTERNS[k].src + ')'; }
+      else if (table[k]) b.style.setProperty('--c', table[k]);
       else b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 19L19 5"/></svg>';
       b.setAttribute('aria-label', labelFn(k));
       b.addEventListener('click', function () { var o = {}; o[field] = k; set(o); });
@@ -114,7 +120,7 @@
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   swatches($('bgs'), BGS, 'bg', function (k) { return 'Background: ' + cap(k); });
-  swatches($('grids'), GRIDS, 'grid', function (k) { return k === 'off' ? 'No grid' : 'Grid: ' + cap(k); });
+  swatches($('grids'), GRIDS, 'grid', function (k) { return k === 'off' ? 'No grid' : PATTERNS[k] ? 'Background: ' + PATTERNS[k].name : 'Grid: ' + cap(k); });
   Object.keys(FONTS).forEach(function (k) {
     var f = FONTS[k], b = document.createElement('button');
     b.type = 'button'; b.className = 'font-btn'; b.dataset.font = k;
@@ -656,7 +662,9 @@
 
   // ---- applying the state ----------------------------------------------
   function apply() {
-    var bg = BGS[state.bg], light = isLight(bg);
+    var pat = PATTERNS[state.grid], bg = BGS[state.bg], light = pat ? pat.light : isLight(bg);
+    stage.style.backgroundImage = pat ? 'url(' + pat.src + ')' : '';
+    stage.style.backgroundSize = pat ? pat.size : ''; stage.style.backgroundRepeat = pat ? pat.repeat : ''; stage.style.backgroundPosition = pat ? 'center' : '';
     stage.style.setProperty('--bg', bg);
     document.body.classList.toggle('light', light);
     document.documentElement.style.setProperty('--ink', light ? '#262224' : '#FFFFFF');
@@ -771,16 +779,22 @@
   function prepareCard() {
     var f = FONTS[state.font];
     var fontLoad = document.fonts && document.fonts.load ? document.fonts.load(f.weight + ' 96px ' + f.family) : Promise.resolve();
-    return Promise.all([loadImg(THEMES[state.theme].top), loadImg('assets/logo-e.svg'), fontLoad.catch(function () {})]).then(function (r) {
+    var pat = PATTERNS[state.grid];
+    return Promise.all([loadImg(THEMES[state.theme].top), loadImg('assets/logo-e.svg'), fontLoad.catch(function () {}), pat ? loadImg(pat.src) : null]).then(function (r) {
       var flakes = [];
       for (var i = 0; i < 120; i++) flakes.push({ x: Math.random() * CARD_W, y: Math.random() * CARD_H, s: [2, 3, 4, 6][i % 4] * 1.5, v: 40 + Math.random() * 60, ph: Math.random() * 6.28 });
-      return { top: r[0], logo: r[1], flakes: flakes };
+      return { top: r[0], logo: r[1], flakes: flakes, pat: r[3] };
     });
   }
   // one frame of the card; t = seconds since the start (moves the snow and the top e)
   function drawCard(x, a, t) {
-    var W = CARD_W, H = CARD_H, tr = TREES[state.tree], bg = BGS[state.bg], light = isLight(bg), f = FONTS[state.font];
+    var W = CARD_W, H = CARD_H, tr = TREES[state.tree], bg = BGS[state.bg], pat = PATTERNS[state.grid];
+    var light = pat ? pat.light : isLight(bg), f = FONTS[state.font];
     x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    if (pat && a.pat) {
+      if (pat.repeat === 'repeat-x') { var pw = a.pat.width * H / a.pat.height; for (var px0 = (W - pw) / 2 % pw - pw; px0 < W; px0 += pw) x.drawImage(a.pat, px0, 0, pw, H); }
+      else { var k = Math.max(W / a.pat.width, H / a.pat.height); x.drawImage(a.pat, (W - a.pat.width * k) / 2, (H - a.pat.height * k) / 2, a.pat.width * k, a.pat.height * k); }
+    }
     var gridC = GRIDS[state.grid];
     if (gridC) {
       x.strokeStyle = rgba(gridC, light ? 0.55 : 0.32); x.lineWidth = 1.5;
@@ -985,22 +999,16 @@
     // opening: squares appear scattered around and settle into the tree, bottom row first
     function buildIntro() {
       url = cardURL(true);
-      var g = geo(), tp = treePoints(g), GR = ['#2F8F33', '#3CAA3C', '#52C447', '#73DB57', '#9BEE6C', '#CCFF9A'];
-      var lo = 255, hi = 0; tp.forEach(function (q) { if (q[2] < lo) lo = q[2]; if (q[2] > hi) hi = q[2]; });
+      var g = geo(), tp = treePoints(g), cols = ['#73DB57', '#9BEE6C', '#52C447', '#CCFF9A', '#9C7DFF', '#6196FF'];
       parts = [];
-      // one pixel for every spot of the tree (thinned to a sensible number), so together they draw its full shape
-      var step = Math.max(1, Math.floor(tp.length / 1700));
-      for (var i = 0; i < tp.length; i += step) {
-        var q = tp[i], v = q[2] === undefined ? 0.6 : (q[2] - lo) / Math.max(1, hi - lo);
+      var count = Math.min(900, tp.length);
+      for (var i = 0; i < count; i++) {
+        var q = tp[(Math.random() * tp.length) | 0];
+        // start anywhere on the screen (a little beyond its edges too), so the pixels gather from everywhere
         var sx = -W * 0.08 + Math.random() * W * 1.16, sy = -H * 0.08 + Math.random() * H * 1.16;
-        var fy = q[1] / g.t.h;
-        var accent = Math.random() < 0.06;
-        var midX = g.t.w / 2, tx1 = midX + (q[0] - midX) * (1 + 0.3 * fy * fy);   // same flare as the finished tree
-        parts.push({ x0: Math.round(sx / 4) * 4, y0: Math.round(sy / 4) * 4, x1: g.t.x + tx1 - 2, y1: g.t.y + q[1] - 2,
-          s0: [3, 4, 5, 6][(Math.random() * 4) | 0], s1: 5,
-          col: accent ? (Math.random() < 0.5 ? '#9C7DFF' : '#6196FF') : GR[Math.min(5, Math.max(0, Math.round(v * 5)))],
-          d: 0.03 + (1 - fy) * 0.36 + Math.random() * 0.1,           // the tree builds up from the bottom to the top
-          arc: (Math.random() - 0.5) * 70, fade: true });
+        var sz = [3, 4, 5, 6, 8][(Math.random() * 5) | 0];
+        parts.push({ x0: Math.round(sx / 4) * 4, y0: Math.round(sy / 4) * 4, x1: g.t.x + q[0], y1: g.t.y + q[1], s0: sz, s1: 3,
+          col: cols[(Math.random() * cols.length) | 0], d: Math.random() * 0.4, arc: (Math.random() - 0.5) * 60, fade: true });
       }
       api.g = g; plate = false;
     }
@@ -1009,7 +1017,7 @@
     function draw() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      wrap.style.opacity = plate ? ease(clamp((p - 0.5) / 0.5)) : ease(clamp((p - 0.88) / 0.12));
+      wrap.style.opacity = ease(clamp((p - 0.5) / 0.5));
       if (p >= 1 || !parts.length) return;
       var g = api.g;
       if (plate) {
@@ -1017,12 +1025,12 @@
         ctx.fillStyle = DARK; ctx.fillRect(g.x, g.y, g.side, g.side);
       }
       for (var i = 0; i < parts.length; i++) {
-        var o = parts[i], l = ease(clamp((p - o.d) / (plate ? 0.55 : 0.4)));
+        var o = parts[i], l = ease(clamp((p - o.d) / 0.55));
         var s = o.s0 + (o.s1 - o.s0) * l;
         var x = o.x0 + (o.x1 - o.x0) * l + Math.sin(l * Math.PI) * o.arc;
         var y = o.y0 + (o.y1 - o.y0) * l;
-        var a = plate ? 1 - clamp((l - 0.6) / 0.4) : 1 - clamp((p - 0.9) / 0.1);   // intro pixels stay until the tree takes over
-        if (o.fade) a *= clamp((p - o.d * 0.4) / 0.1); // pixels blink into existence before they move
+        var a = 1 - clamp((l - 0.6) / 0.4);
+        if (o.fade) a *= clamp((p - o.d * 0.5) / 0.12); // pixels blink into existence before they move
         ctx.globalAlpha = a;
         ctx.fillStyle = o.col;
         ctx.fillRect(o.fade ? Math.round(x) : x, o.fade ? Math.round(y) : y, s, s);
@@ -1041,7 +1049,7 @@
       }
       raf = requestAnimationFrame(step);
     }
-    api.intro = function () { api.mode = 'tree'; buildIntro(); p = 0; draw(); run(1, 4800); };
+    api.intro = function () { api.mode = 'tree'; buildIntro(); p = 0; draw(); run(1, 2000); };
     api.toTree = function () { api.mode = 'tree'; wrap.setAttribute('aria-label', 'Show the QR code'); if (!plate) buildQR(); run(1, 1500); apply(); };
     api.toQR = function () { api.mode = 'qr'; wrap.setAttribute('aria-label', 'Show the tree'); buildQR(); p = Math.min(p, 1); run(0, 1300); apply(); };
     api.toggle = function () { if (api.mode === 'qr') api.toTree(); else api.toQR(); };

@@ -193,6 +193,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
 .sw:focus-visible { outline: 2px solid var(--white); outline-offset: 3px; }
 .sw.none { background: var(--graphite); }
+.sw.pattern { background-size: cover; background-position: center; }
 
 .fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .font-btn { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 15px; cursor: pointer; }
