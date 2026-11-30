@@ -66,6 +66,7 @@
     msg: (params.get('msg') || '').slice(0, 40),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
     glass: params.get('glass') !== '0',
+    look: params.get('look') === 'flat' ? 'flat' : 'digital',
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
@@ -208,7 +209,7 @@
       return (atlases[style] = at);
     }
     var model = null, ornImg = [], topImg = null, glow = {}, phi = 0.35, last = 0, dpr = 1, cache = {};
-    var api = { baubles: true, lights: true, sizeFactor: 1 };
+    var api = { baubles: true, lights: true, sizeFactor: 1, look: 'digital' };
 
     // SVGs are drawn into a big canvas once, so ornaments stay sharp at any size and on retina screens
     var crispCache = {}, CRISP = 384;
@@ -296,10 +297,66 @@
           if (acc > 4.2) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: g[1] * 1.04, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
           lastP = wp;
         }
-        cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style };
+        cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
+          flat: buildFlat(im, t.ar) };
         done(cache[key]);
       };
       im.src = t.src;
+    }
+
+    // ---- flat look: the Figma drawing wrapped round the same cone, smooth instead of glyphs ----
+    // Each fine row gets an "unwrapped" strip of texture (once round the tree); drawing the front half of it,
+    // shifted by the turn angle, makes the flat tree turn in 3D like the digital one.
+    function buildFlat(im, ar) {
+      var cols = 220, rows = Math.round(cols / ar), U = 512;
+      var oc = document.createElement('canvas'); oc.width = cols; oc.height = rows;
+      var o = oc.getContext('2d'); o.drawImage(im, 0, 0, cols, rows);
+      var d; try { d = o.getImageData(0, 0, cols, rows).data; } catch (e) { return null; }
+      var ring = [], first = -1;
+      var tex = document.createElement('canvas'); tex.width = U * 2; tex.height = rows;
+      var tctx = tex.getContext('2d'), out = tctx.createImageData(U * 2, rows), od = out.data;
+      for (var j = 0; j < rows; j++) {
+        var L = -1, R = -1;
+        for (var i = 0; i < cols; i++) if (d[(j * cols + i) * 4 + 3] > 120) { if (L < 0) L = i; R = i; }
+        if (L < 0) { ring.push(null); continue; }
+        if (first < 0) first = j;
+        var cx = (L + R + 1) / 2, r0 = Math.max(0.5, (R - L + 1) / 2);
+        ring.push([cx, r0 * (1 + FLARE * Math.pow(j / rows, 2))]);
+        for (var u = 0; u < U; u++) {
+          var a = (u / U) * Math.PI * 2, ix = Math.min(R, Math.max(L, Math.round(cx - 0.5 + r0 * Math.sin(a))));
+          var q = (j * cols + ix) * 4, step = ix < cx ? 1 : -1, tries = 0;
+          while (d[q + 3] < 160 && tries < 6) { ix += step; q = (j * cols + ix) * 4; tries++; }
+          for (var rep = 0; rep < 2; rep++) {
+            var w = (j * U * 2 + u + rep * U) * 4;
+            od[w] = d[q]; od[w + 1] = d[q + 1]; od[w + 2] = d[q + 2]; od[w + 3] = 255;
+          }
+        }
+      }
+      tctx.putImageData(out, 0, 0);
+      var tip = ring[first][0];
+      ring = ring.map(function (g) { return g ? [tip + (g[0] - tip) * 0.3, g[1]] : g; });   // stand it up straight, like the digital one
+      var shade = document.createElement('canvas'); shade.width = 256; shade.height = 1;
+      var sg = shade.getContext('2d'), gr = sg.createLinearGradient(0, 0, 256, 0);
+      gr.addColorStop(0, 'rgba(10,20,8,.42)'); gr.addColorStop(0.22, 'rgba(10,20,8,.08)'); gr.addColorStop(0.42, 'rgba(255,255,255,.06)');
+      gr.addColorStop(0.7, 'rgba(10,20,8,.06)'); gr.addColorStop(1, 'rgba(10,20,8,.5)');
+      sg.fillStyle = gr; sg.fillRect(0, 0, 256, 1);
+      return { cols: cols, rows: rows, U: U, tex: tex, ring: ring, shade: shade };
+    }
+    function drawFlat(ox, oy, treeW) {
+      var F = model.flat; if (!F) return;
+      var s = treeW / F.cols, TAU = Math.PI * 2, SEG = 22, du = (Math.PI / SEG) / TAU * F.U;
+      ctx.imageSmoothingEnabled = true;
+      for (var j = 0; j < F.rows; j++) {
+        var g = F.ring[j]; if (!g) continue;
+        var cx = g[0], r = g[1], y = oy + j * s;
+        for (var k = 0; k < SEG; k++) {
+          var t1 = -Math.PI / 2 + Math.PI * k / SEG, t2 = t1 + Math.PI / SEG;
+          var x1 = ox + (cx + r * Math.sin(t1)) * s, x2 = ox + (cx + r * Math.sin(t2)) * s;
+          var u = (((t1 - phi) % TAU) + TAU) % TAU / TAU * F.U;
+          ctx.drawImage(F.tex, u, j, du, 1, x1, y, x2 - x1 + 0.6, s + 0.7);
+        }
+        ctx.drawImage(F.shade, 0, 0, 256, 1, ox + (cx - r) * s, y, 2 * r * s, s + 0.7);
+      }
     }
 
     // ---- branches under the tree, in the same ASCII style (different for each tree) ----
@@ -382,15 +439,24 @@
       var i, p, ang, c, x, y, rr;
       var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
 
-      // branches under the tree
+      var flat = api.look === 'flat' && model.flat;
+      // under the tree: ASCII branches (digital) or a soft shadow (flat)
       var base = model.ring[model.last];
-      if (base) {
+      if (base && flat) {
+        var mr = 0; model.ring.forEach(function (g) { if (g && g[1] > mr) mr = g[1]; });
+        var sx0 = ox + model.ring[model.first][0] * cell, sy0 = oy + (model.last + 0.6) * cell;
+        ctx.save(); ctx.translate(sx0, sy0); ctx.scale(1, 0.16);
+        var sh = ctx.createRadialGradient(0, 0, 0, 0, 0, mr * cell * 1.1);
+        sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, mr * cell * 1.1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      } else if (base) {
         var maxR = 0; model.ring.forEach(function (g) { if (g && g[1] > maxR) maxR = g[1]; });
         var br = branches(style, cell, Math.min(maxR * 2 * cell * 0.62, cv.width * 0.96));
         ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
-      for (var pass = 0; pass < 2; pass++) {
+      if (flat) drawFlat(ox, oy, treeW);
+      else for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
           p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
           if (c < 0 || (c < 0.45) !== (pass === 0)) continue;
@@ -579,6 +645,8 @@
     greeting.textContent = state.msg || DEFAULT_MSG;
     greeting.classList.toggle('glass', state.glass);
     $('glass-on').checked = state.glass;
+    if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
+    document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
@@ -626,6 +694,7 @@
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
     if (state.osz !== 'm') p.set('osz', state.osz);
     if (!state.glass) p.set('glass', '0');
+    if (state.look === 'flat') p.set('look', 'flat');
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
     var q = p.toString();
@@ -1112,10 +1181,14 @@
     requestAnimationFrame(frame);
   })();
 
-  // tree chips in the panel show the real ASCII trees
-  Object.keys(TREES).forEach(function (k) {
-    tree.preview(k, 150, function (url) { var im = document.querySelector('[data-tree="' + k + '"] img'); if (im) im.src = url; });
-  });
+  // tree chips in the panel show the real trees, in the chosen look
+  function refreshPreviews() {
+    Object.keys(TREES).forEach(function (k) {
+      tree.preview(k, 150, function (url) { var im = document.querySelector('[data-tree="' + k + '"] img'); if (im) im.src = url; });
+    });
+  }
+  document.querySelectorAll('[data-look]').forEach(function (b) { b.addEventListener('click', function () { set({ look: b.dataset.look }); }); });
+  tree.look = state.look; refreshPreviews();
   renderTree(false);
   apply();
   // colour transitions only after the first paint, so a card opens in its own colours

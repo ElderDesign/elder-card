@@ -151,6 +151,10 @@ body.light .greeting.glass {
   background: linear-gradient(180deg, rgba(38, 34, 36, .95) 0%, rgba(38, 34, 36, .6) 45%, rgba(156, 125, 255, .55) 70%, rgba(38, 34, 36, .85) 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 1px rgba(38, 34, 36, .35);
   filter: drop-shadow(0 3px 10px rgba(156, 125, 255, .3)); }
+.seg { display: flex; padding: 2px; border-radius: 999px; border: 1px solid var(--line); background: var(--graphite); }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 12px var(--sans); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--graphite); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .label-note { font: 400 11px var(--sans); color: var(--muted); }
 #orn-sections { display: flex; flex-direction: column; gap: 6px; }
 .mini-select { display: flex; align-items: center; gap: 6px; font: 500 11px var(--sans); color: var(--muted); }
