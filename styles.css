@@ -162,6 +162,7 @@ body.light .greeting.glass {
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--graphite); }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 body.zoomed .stage { cursor: grab; }
+body.zoomed .tree-wrap { cursor: ew-resize; }
 body.panning, body.panning * { cursor: grabbing !important; user-select: none; }
 .tree-wrap { will-change: transform; transform-origin: 50% 50%; }
 .label-note { font: 400 11px var(--sans); color: var(--muted); }

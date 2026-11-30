@@ -1161,12 +1161,12 @@
     $('orn-sections').addEventListener('pointerdown', function (e) { var b = e.target.closest('.orn'); if (b) start(e, b.dataset.orn, -1); });
     $('orn-sections').addEventListener('dragstart', function (e) { e.preventDefault(); });
     // drag on the tree itself to turn it a little (gentle, and it keeps turning on its own afterwards)
-    function spinStart(e) {
+    function spinStart(e, free) {
       if (e.button > 0) return;
-      var x0 = e.clientX, used = 0, moved = false;
+      var x0 = e.clientX, used = 0, moved = false, lim = free ? 1e9 : 1.2;   // zoomed in: turn all the way round
       function mv(ev) {
         var dx = ev.clientX - x0; x0 = ev.clientX;
-        var step = Math.max(-1.2 - used, Math.min(1.2 - used, dx * 0.006));   // at most ~70 degrees per drag
+        var step = Math.max(-lim - used, Math.min(lim - used, dx * (free ? 0.004 : 0.006)));
         used += step; if (Math.abs(dx) > 1) moved = true;
         tree.nudge(step);
       }
@@ -1198,7 +1198,12 @@
       set({ placed: list });
     });
     document.addEventListener('pointerdown', function (e) { if (!menuEl.hidden && !menuEl.contains(e.target)) closeOrnMenu(); }, true);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeOrnMenu(); resetView(); } });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeOrnMenu(); resetView(); }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
+        e.preventDefault(); tree.nudge(e.key === 'ArrowLeft' ? -0.26 : 0.26);      // 15 degrees per press
+      }
+    });
 
     // ---- zoom & pan: scroll over the stage to zoom towards the pointer, drag to move, Esc to reset ----
     var view = { z: 1, x: 0, y: 0 }, sharpT = 0, zoomHinted = false;
@@ -1224,7 +1229,7 @@
       view.z = z1;
       if (z1 === 1) { view.x = 0; view.y = 0; }
       applyView(false);
-      if (z1 > 1.05 && !zoomHinted) { zoomHinted = true; showToast('Drag to move \u00b7 Esc to reset'); }
+      if (z1 > 1.05 && !zoomHinted) { zoomHinted = true; showToast('Drag to turn \u00b7 Shift+drag to move \u00b7 Esc to reset'); }
     }, { passive: false });
     function panStart(e) {
       if (e.button > 0) return;
@@ -1242,7 +1247,7 @@
     });
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
-      if (!h) { if (view.z > 1.05) panStart(e); else spinStart(e); return; }
+      if (!h) { if (view.z > 1.05 && e.shiftKey) panStart(e); else spinStart(e, view.z > 1.05); return; }
       var i = h.idx;
       if (h.auto !== undefined) {               // take over the automatic ornaments as individual ones
         var autos = tree.autoAsPlaced();
