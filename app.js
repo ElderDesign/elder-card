@@ -37,11 +37,14 @@
   };
   // Figma "ORNAMENTI NORMAL" / "ORNAMENTI GLASS" (node 18041-67), in the order they are laid out there
   var ORN_NAMES = ['Pink star', 'Orange star', 'Lilac bauble', 'Blue bauble', 'Wine sparkle', 'Yellow sparkle',
-    'Red diamond', 'Lilac diamond', 'Lilac flower', 'Wine flower', 'Blue e', 'Yellow e'];
+    'Red diamond', 'Lilac diamond', 'Lilac flower', 'Wine flower', 'Blue e', 'Yellow e', 'Snowflake'];
+  // main colour of each ornament (same order), and the colours of each theme, so the picker can sort by theme
+  var ORN_COLORS = ['pink', 'orange', 'lilac', 'blue', 'wine', 'yellow', 'red', 'lilac', 'lilac', 'wine', 'blue', 'yellow', 'snow'];
+  var THEME_COLORS = { '1': ['wine', 'lilac', 'blue'], '2': ['yellow', 'pink', 'lilac'], '3': ['orange', 'red', 'blue'] };
   var ORNS = {};
   ['1', '2', '3'].forEach(function (t) { ['a', 'b'].forEach(function (x) { ORNS['t' + t + x] = { src: 'assets/orn/t' + t + x + '.svg', name: 'theme ornament' }; }); });
   ['n', 'g'].forEach(function (pre) {
-    ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase() }; });
+    ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase(), color: ORN_COLORS[i] }; });
   });
   // ornament sizes: S / M / L (factor for the automatic ones, width as a share of the tree for placed ones)
   var OSZ = { s: { factor: 0.65, w: 0.065 }, m: { factor: 1, w: 0.1 }, l: { factor: 1.4, w: 0.14 } };
@@ -120,20 +123,36 @@
   });
 
   // ---- ornaments dropdown: pick any of the Figma ornaments --------------
-  ['n', 'g'].forEach(function (pre) {
-    for (var i = 1; i <= 12; i++) (function (key) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'orn'; b.dataset.orn = key;
-      b.setAttribute('aria-label', ORNS[key].name);
-      b.innerHTML = '<img src="' + ORNS[key].src + '" alt="">';
-      b.addEventListener('click', function () {
-        if (Date.now() < blockClickUntil) return;
-        var list = state.orn.slice(), at = list.indexOf(key);
-        if (at >= 0) list.splice(at, 1); else list.push(key);
-        set({ orn: list, baubles: true });
+  // the picker shows the ornaments in the current theme's colours first, then snow, then the rest
+  var gridTheme = null;
+  function buildOrnGrid() {
+    if (gridTheme === state.theme) return;
+    gridTheme = state.theme;
+    var box = $('orn-sections'), cols = THEME_COLORS[state.theme], keys = [];
+    for (var i = 1; i <= ORN_NAMES.length; i++) keys.push('n' + i, 'g' + i);
+    var theme = keys.filter(function (k) { return cols.indexOf(ORNS[k].color) >= 0; });
+    theme.sort(function (a, b) { return cols.indexOf(ORNS[a].color) - cols.indexOf(ORNS[b].color) || (a[0] === 'n' ? -1 : 1); });
+    var snow = keys.filter(function (k) { return ORNS[k].color === 'snow'; });
+    var rest = keys.filter(function (k) { return theme.indexOf(k) < 0 && snow.indexOf(k) < 0; });
+    box.innerHTML = '';
+    [['In ' + THEMES[state.theme].name + ' colours', theme], ['Snow', snow], ['More ornaments', rest]].forEach(function (sec) {
+      var h = document.createElement('div'); h.className = 'orn-sub'; h.textContent = sec[0]; box.appendChild(h);
+      var g = document.createElement('div'); g.className = 'orn-grid'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', sec[0]);
+      sec[1].forEach(function (key) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'orn'; b.dataset.orn = key;
+        b.setAttribute('aria-label', ORNS[key].name);
+        b.innerHTML = '<img src="' + ORNS[key].src + '" alt="">';
+        g.appendChild(b);
       });
-      $('orn-grid-' + pre).appendChild(b);
-    })(pre + i);
+      box.appendChild(g);
+    });
+  }
+  $('orn-sections').addEventListener('click', function (e) {
+    var b = e.target.closest('.orn'); if (!b || Date.now() < blockClickUntil) return;
+    var key = b.dataset.orn, list = state.orn.slice(), at = list.indexOf(key);
+    if (at >= 0) list.splice(at, 1); else list.push(key);
+    set({ orn: list, baubles: true });
   });
   $('orn-btn').addEventListener('click', function () {
     var pop = $('orn-pop'), open = pop.hidden;
@@ -243,6 +262,10 @@
             pts.push({ a: a, j: j, cx: cx, r: r, lum: lum, v: (Math.random() * 3) | 0 });
           }
         }
+        // stand the tree up straight: pull every row's centre most of the way under the tip
+        var tipCx = ring[first][0];
+        ring = ring.map(function (g) { return g ? [tipCx + (g[0] - tipCx) * 0.3, g[1]] : g; });
+        pts.forEach(function (p) { p.cx = tipCx + (p.cx - tipCx) * 0.3; });
         // texture brightness 0..1 across this tree, so the tiers and shading of the Figma drawing still read
         var lo = 255, hi = 0;
         pts.forEach(function (p) { if (p.lum < lo) lo = p.lum; if (p.lum > hi) hi = p.lum; });
@@ -363,7 +386,7 @@
       if (base) {
         var maxR = 0; model.ring.forEach(function (g) { if (g && g[1] > maxR) maxR = g[1]; });
         var br = branches(style, cell, Math.min(maxR * 2 * cell * 1.05, cv.width * 0.96));
-        ctx.drawImage(br, Math.round(ox + base[0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
+        ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
       for (var pass = 0; pass < 2; pass++) {
@@ -494,6 +517,7 @@
         crisp(src, function (c) { imgs[i] = c; if (--left === 0 && token === ornToken) ornImg = imgs.filter(Boolean); });
       });
     };
+    api.nudge = function (d) { phi += d; };
     api.setTopper = function (src) { crisp(src, function (c) { if (c) topImg = c; }); };
     // a still picture of a tree exactly as it is drawn here, for the tree chips in the panel
     api.preview = function (key, hpx, cb) {
@@ -504,6 +528,9 @@
         var keep = { cv: cv, ctx: ctx, model: model, phi: phi, b: api.baubles, l: api.lights, placed: state.placed };
         cv = c; ctx = c.getContext('2d'); model = m; phi = 0.35; api.lights = false; state.placed = [];
         draw(0, true);
+        var px = c.getContext('2d');                       // a little pixel snow in the preview
+        px.fillStyle = 'rgba(230,232,224,.75)';
+        for (var f = 0; f < 34; f++) { var q = 2 + (f % 3); px.fillRect(Math.round(Math.random() * c.width), Math.round(Math.random() * c.height), q, q); }
         cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; state.placed = keep.placed;
         cb(c.toDataURL('image/png'));
       });
@@ -558,6 +585,7 @@
     document.querySelectorAll('[data-theme]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.theme === state.theme ? 'true' : 'false'); });
     document.querySelectorAll('.sw').forEach(function (c) { c.setAttribute('aria-pressed', state[c.dataset.field] === c.dataset.key ? 'true' : 'false'); });
     document.querySelectorAll('[data-font]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.font === state.font ? 'true' : 'false'); });
+    buildOrnGrid();
     document.querySelectorAll('.orn').forEach(function (b) { b.setAttribute('aria-pressed', state.orn.indexOf(b.dataset.orn) >= 0 ? 'true' : 'false'); });
     var thumbs = ornList().slice(0, 4);
     $('orn-thumbs').innerHTML = thumbs.map(function (src) { return '<img src="' + src + '" alt="">'; }).join('');
@@ -974,10 +1002,24 @@
       document.addEventListener('pointerup', end);
       document.addEventListener('pointercancel', end);
     }
-    document.querySelectorAll('.orn').forEach(function (b) {
-      b.addEventListener('pointerdown', function (e) { start(e, b.dataset.orn, -1); });
-      b.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    });
+    $('orn-sections').addEventListener('pointerdown', function (e) { var b = e.target.closest('.orn'); if (b) start(e, b.dataset.orn, -1); });
+    $('orn-sections').addEventListener('dragstart', function (e) { e.preventDefault(); });
+    // drag on the tree itself to turn it a little (gentle, and it keeps turning on its own afterwards)
+    function spinStart(e) {
+      if (e.button > 0) return;
+      var x0 = e.clientX, used = 0, moved = false;
+      function mv(ev) {
+        var dx = ev.clientX - x0; x0 = ev.clientX;
+        var step = Math.max(-1.2 - used, Math.min(1.2 - used, dx * 0.006));   // at most ~70 degrees per drag
+        used += step; if (Math.abs(dx) > 1) moved = true;
+        tree.nudge(step);
+      }
+      function up() {
+        document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+        if (moved) blockClickUntil = Date.now() + 300;
+      }
+      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    }
     // small menu next to a clicked ornament: S / M / L / Remove
     var menuEl = $('orn-menu'), menuIdx = -1;
     function openOrnMenu(i, x, y) {
@@ -1003,7 +1045,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOrnMenu(); });
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
-      if (!h) return;
+      if (!h) { spinStart(e); return; }
       var i = h.idx;
       if (h.auto !== undefined) {               // take over the automatic ornaments as individual ones
         var autos = tree.autoAsPlaced();

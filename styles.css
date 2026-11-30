@@ -140,6 +140,8 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .orn[aria-pressed="true"] img { opacity: 1; transform: scale(1.05); }
 .orn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 2px; }
+.label-note { font: 400 11px var(--sans); color: var(--muted); }
+#orn-sections { display: flex; flex-direction: column; gap: 6px; }
 .mini-select { display: flex; align-items: center; gap: 6px; font: 500 11px var(--sans); color: var(--muted); }
 .mini-select select { font: 500 12px var(--sans); color: var(--text); background: var(--graphite); border: 1px solid var(--line); border-radius: 8px;
   padding: 4px 6px; cursor: pointer; }
