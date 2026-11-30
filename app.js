@@ -332,6 +332,51 @@
       im.onerror = function () { cb(null); };
       im.src = src;
     }
+    // Turning the flat tree: each pixel row of the Figma picture is the front of a ring. For a pixel at angle t on
+    // the ring we show the picture's colour from angle t - phi, so the texture travels round while the outline
+    // (and its anti-aliased edge) stays exactly the Figma one.
+    var spinCache = {};
+    function spinData(key, src, w, h) {
+      var id = key + '|' + w + 'x' + h;
+      if (spinCache[id]) return spinCache[id];
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
+      var img; try { img = g.getImageData(0, 0, w, h); } catch (e) { return null; }
+      var px = new Uint32Array(img.data.buffer.slice(0)), rows = [];
+      for (var y = 0; y < h; y++) {
+        var L = -1, R = -1, o = y * w;
+        for (var x = 0; x < w; x++) if ((px[o + x] >>> 24) > 8) { if (L < 0) L = x; R = x; }
+        if (L < 0) { rows.push(null); continue; }
+        var cx = (L + R) / 2, r = Math.max(1, (R - L) / 2 + 0.5), n = R - L + 1, U = new Float32Array(n), V = new Float32Array(n);
+        for (var k = 0; k < n; k++) { var u = Math.max(-1, Math.min(1, (L + k - cx) / r)); U[k] = u; V[k] = Math.sqrt(1 - u * u); }
+        rows.push({ L: L, R: R, cx: cx, r: r, U: U, V: V });
+      }
+      var out = document.createElement('canvas'); out.width = w; out.height = h;
+      var octx = out.getContext('2d'), oimg = octx.createImageData(w, h);
+      var d = { px: px, rows: rows, w: w, h: h, out: out, octx: octx, oimg: oimg, o32: new Uint32Array(oimg.data.buffer) };
+      var keys = Object.keys(spinCache); if (keys.length > 6) delete spinCache[keys[0]];
+      return (spinCache[id] = d);
+    }
+    function drawFlatSpin(key, ox, oy, dw, dh) {
+      var w = Math.max(8, Math.round(Math.min(dw, 1100 * model.flatImg.width / model.flatImg.height))), h = Math.round(w * dh / dw);
+      var d = spinData(key, model.flatImg, w, h); if (!d) return;
+      var cp = Math.cos(phi - 0.35), sp = Math.sin(phi - 0.35), px = d.px, o32 = d.o32;
+      o32.fill(0);
+      for (var y = 0; y < h; y++) {
+        var row = d.rows[y]; if (!row) continue;
+        var base = y * w, L = row.L, n = row.R - L + 1, cx = row.cx, r = row.r, U = row.U, V = row.V;
+        for (var k = 0; k < n; k++) {
+          var a = px[base + L + k] >>> 24; if (!a) continue;
+          var sx = Math.round(cx + r * (U[k] * cp - V[k] * sp));
+          var col = px[base + sx];
+          if ((col >>> 24) < 200) col = px[base + L + k];             // borrow from the spot itself near holes in the outline
+          o32[base + L + k] = (col & 0x00FFFFFF) | (a << 24);          // keep the Figma edge's own alpha
+        }
+      }
+      d.octx.putImageData(d.oimg, 0, 0);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(d.out, ox, oy, dw, dh);
+    }
     function ff(j) { return 1 + FLARE * Math.pow(Math.max(0, j) / model.rows, 2); }   // the digital tree's flare, undone for flat
     function dxAt(j) { return model.dx[Math.max(0, Math.min(model.rows - 1, Math.round(j)))] || 0; }
     // x (in cells) of a point on the tree's surface, for the current look
@@ -436,7 +481,7 @@
         ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
-      if (flat) { ctx.imageSmoothingEnabled = true; ctx.drawImage(model.flatImg, ox, oy, treeW, model.rows * cell); }
+      if (flat) drawFlatSpin(state.tree, ox, oy, treeW, model.rows * cell);
       else for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
           p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
@@ -917,7 +962,7 @@
         var oc = document.createElement('canvas'); oc.width = w; oc.height = h;
         var octx = oc.getContext('2d'); octx.drawImage(img, 0, 0, w, h);
         var d = octx.getImageData(0, 0, w, h).data;
-        for (var y = 0; y < h; y += 4) for (var x = 0; x < w; x += 4) if (d[(y * w + x) * 4 + 3] > 140) out.push([x, y]);
+        for (var y = 0; y < h; y += 4) for (var x = 0; x < w; x += 4) { var q = (y * w + x) * 4; if (d[q + 3] > 140) out.push([x, y, 0.3 * d[q] + 0.59 * d[q + 1] + 0.11 * d[q + 2]]); }
       } catch (e) { /* image not ready */ }
       if (!out.length) for (var i = 0; i < 400; i++) { var yy = Math.random(), xx = 0.5 + (Math.random() - 0.5) * yy; out.push([xx * g.t.w, yy * g.t.h]); }
       ptsKey = key; pts = out; return out;
@@ -940,16 +985,22 @@
     // opening: squares appear scattered around and settle into the tree, bottom row first
     function buildIntro() {
       url = cardURL(true);
-      var g = geo(), tp = treePoints(g), cols = ['#73DB57', '#9BEE6C', '#52C447', '#CCFF9A', '#9C7DFF', '#6196FF'];
+      var g = geo(), tp = treePoints(g), GR = ['#2F8F33', '#3CAA3C', '#52C447', '#73DB57', '#9BEE6C', '#CCFF9A'];
+      var lo = 255, hi = 0; tp.forEach(function (q) { if (q[2] < lo) lo = q[2]; if (q[2] > hi) hi = q[2]; });
       parts = [];
-      var count = Math.min(900, tp.length);
-      for (var i = 0; i < count; i++) {
-        var q = tp[(Math.random() * tp.length) | 0];
-        // start anywhere on the screen (a little beyond its edges too), so the pixels gather from everywhere
+      // one pixel for every spot of the tree (thinned to a sensible number), so together they draw its full shape
+      var step = Math.max(1, Math.floor(tp.length / 1700));
+      for (var i = 0; i < tp.length; i += step) {
+        var q = tp[i], v = q[2] === undefined ? 0.6 : (q[2] - lo) / Math.max(1, hi - lo);
         var sx = -W * 0.08 + Math.random() * W * 1.16, sy = -H * 0.08 + Math.random() * H * 1.16;
-        var sz = [3, 4, 5, 6, 8][(Math.random() * 5) | 0];
-        parts.push({ x0: Math.round(sx / 4) * 4, y0: Math.round(sy / 4) * 4, x1: g.t.x + q[0], y1: g.t.y + q[1], s0: sz, s1: 3,
-          col: cols[(Math.random() * cols.length) | 0], d: Math.random() * 0.4, arc: (Math.random() - 0.5) * 60, fade: true });
+        var fy = q[1] / g.t.h;
+        var accent = Math.random() < 0.06;
+        var midX = g.t.w / 2, tx1 = midX + (q[0] - midX) * (1 + 0.3 * fy * fy);   // same flare as the finished tree
+        parts.push({ x0: Math.round(sx / 4) * 4, y0: Math.round(sy / 4) * 4, x1: g.t.x + tx1 - 2, y1: g.t.y + q[1] - 2,
+          s0: [3, 4, 5, 6][(Math.random() * 4) | 0], s1: 5,
+          col: accent ? (Math.random() < 0.5 ? '#9C7DFF' : '#6196FF') : GR[Math.min(5, Math.max(0, Math.round(v * 5)))],
+          d: 0.03 + (1 - fy) * 0.36 + Math.random() * 0.1,           // the tree builds up from the bottom to the top
+          arc: (Math.random() - 0.5) * 70, fade: true });
       }
       api.g = g; plate = false;
     }
@@ -958,7 +1009,7 @@
     function draw() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      wrap.style.opacity = ease(clamp((p - 0.5) / 0.5));
+      wrap.style.opacity = plate ? ease(clamp((p - 0.5) / 0.5)) : ease(clamp((p - 0.88) / 0.12));
       if (p >= 1 || !parts.length) return;
       var g = api.g;
       if (plate) {
@@ -966,12 +1017,12 @@
         ctx.fillStyle = DARK; ctx.fillRect(g.x, g.y, g.side, g.side);
       }
       for (var i = 0; i < parts.length; i++) {
-        var o = parts[i], l = ease(clamp((p - o.d) / 0.55));
+        var o = parts[i], l = ease(clamp((p - o.d) / (plate ? 0.55 : 0.4)));
         var s = o.s0 + (o.s1 - o.s0) * l;
         var x = o.x0 + (o.x1 - o.x0) * l + Math.sin(l * Math.PI) * o.arc;
         var y = o.y0 + (o.y1 - o.y0) * l;
-        var a = 1 - clamp((l - 0.6) / 0.4);
-        if (o.fade) a *= clamp((p - o.d * 0.5) / 0.12); // pixels blink into existence before they move
+        var a = plate ? 1 - clamp((l - 0.6) / 0.4) : 1 - clamp((p - 0.9) / 0.1);   // intro pixels stay until the tree takes over
+        if (o.fade) a *= clamp((p - o.d * 0.4) / 0.1); // pixels blink into existence before they move
         ctx.globalAlpha = a;
         ctx.fillStyle = o.col;
         ctx.fillRect(o.fade ? Math.round(x) : x, o.fade ? Math.round(y) : y, s, s);
@@ -990,7 +1041,7 @@
       }
       raf = requestAnimationFrame(step);
     }
-    api.intro = function () { api.mode = 'tree'; buildIntro(); p = 0; draw(); run(1, 2000); };
+    api.intro = function () { api.mode = 'tree'; buildIntro(); p = 0; draw(); run(1, 4800); };
     api.toTree = function () { api.mode = 'tree'; wrap.setAttribute('aria-label', 'Show the QR code'); if (!plate) buildQR(); run(1, 1500); apply(); };
     api.toQR = function () { api.mode = 'qr'; wrap.setAttribute('aria-label', 'Show the tree'); buildQR(); p = Math.min(p, 1); run(0, 1300); apply(); };
     api.toggle = function () { if (api.mode === 'qr') api.toTree(); else api.toQR(); };
