@@ -599,6 +599,45 @@
     return api;
   })();
 
+  // ---- custom cursor: lilac pixel + fading lilac line (mouse only) -----
+  (function () {
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    var cv = $('trail'), ctx = cv.getContext('2d'), dpr = 1, W = 0, H = 0;
+    var pts = [], mouse = null, overUI = false, LIFE = 0.55; // seconds a piece of line stays
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    window.addEventListener('resize', size); size();
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      overUI = !!(e.target.closest && e.target.closest('.panel, .viewer-bar, .brand, .menu'));
+      mouse = { x: e.clientX, y: e.clientY };
+      if (!reduce) pts.push({ x: e.clientX, y: e.clientY, t: performance.now() / 1000 });
+    });
+    document.addEventListener('pointerleave', function () { mouse = null; });
+    document.documentElement.addEventListener('mouseleave', function () { mouse = null; });
+    function frame() {
+      var now = performance.now() / 1000;
+      while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (var i = 1; i < pts.length; i++) {
+        var k = 1 - (now - pts[i].t) / LIFE;           // 1 = fresh, 0 = gone
+        ctx.strokeStyle = 'rgba(156,125,255,' + (k * 0.9).toFixed(3) + ')';
+        ctx.lineWidth = 1 + k * 3;
+        ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
+      }
+      if (mouse && !overUI) {
+        ctx.fillStyle = '#9C7DFF';
+        ctx.fillRect(Math.round(mouse.x) - 5, Math.round(mouse.y) - 5, 10, 10);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+
   renderTree(false);
   apply();
   // colour transitions only after the first paint, so a card opens in its own colours

@@ -186,6 +186,13 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
   .toast { bottom: auto; top: 96px; }
 }
 
+/* ---- custom cursor: a lilac pixel that leaves a fading lilac line (mouse only) ---- */
+.trail { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .trail { display: block; }
+  .stage, .tree-wrap, .greeting { cursor: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .topper, .tree-wrap.grow .tree-cv, .tree-wrap.grow .topper { animation: none; }
 }
