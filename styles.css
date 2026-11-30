@@ -78,10 +78,14 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 
 /* ---- panel ---- */
 .panel { position: absolute; top: 50%; right: 24px; transform: translateY(-50%); width: 332px; max-width: calc(100% - 32px);
-  max-height: calc(100% - 40px); overflow-y: auto; z-index: 3; scrollbar-width: thin;
+  max-height: calc(100% - 40px); overflow-y: auto; z-index: 3; scrollbar-width: thin; scrollbar-color: #6E6872 transparent; scrollbar-gutter: stable;
   background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 
+.panel::-webkit-scrollbar { width: 8px; }
+.panel::-webkit-scrollbar-track { background: transparent; margin: 12px 0; }
+.panel::-webkit-scrollbar-thumb { background: #5A545C; border-radius: 999px; border: 2px solid var(--panel); }
+.panel::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 .url-row { position: relative; display: flex; gap: 6px; }
 .url-row input { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 10px 12px; font: 13px var(--sans); color: var(--text);
   background: var(--graphite); border: 1px solid var(--line); border-radius: 10px; }
@@ -171,7 +175,9 @@ body.light .greeting.glass {
 .orn-menu .orn-del { color: #FF9DB1; }
 .orn-help { margin: 0 2px 2px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .orn { touch-action: none; -webkit-user-drag: none; user-select: none; }
-.orn-none { margin-top: 2px; }
+.orn-none { margin-top: 0; }
+.orn-random { color: var(--text); border-color: var(--accent); }
+.orn-random:hover { background: rgba(156, 125, 255, .16); }
 .orn-none[hidden], .orn-reset[hidden] { display: none; }
 .orn-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .drag-ghost { position: fixed; left: 0; top: 0; width: 48px; height: 48px; object-fit: contain; pointer-events: none; z-index: 30;

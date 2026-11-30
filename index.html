@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Junge&family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
 <main class="app">
@@ -102,7 +102,10 @@
         <span class="dd-text" id="orn-summary">Theme ornaments</span>
         <span class="dd-caret" aria-hidden="true"></span>
       </button>
-      <button id="orn-none" class="orn-reset orn-none" type="button">Remove all ornaments</button>
+      <div class="orn-actions">
+        <button id="orn-random" class="orn-reset orn-random" type="button">&#x2728; Random ornaments</button>
+        <button id="orn-none" class="orn-reset orn-none" type="button">Remove all ornaments</button>
+      </div>
       <div id="orn-pop" class="orn-pop" hidden>
         <p class="orn-help">Click to add to the tree, or drag one onto the exact spot you want. On the tree: click an ornament to resize or remove it, drag it to move it.</p>
         <div id="orn-sections"></div>
@@ -146,6 +149,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=34"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>

@@ -166,6 +166,22 @@
     set({ osz: k, placed: state.placed.map(function (o) { return Object.assign({}, o, { s: OSZ[k].w }); }) });
   });
   $('orn-clear').addEventListener('click', function () { set({ placed: [] }); });
+  // random decoration: mostly the theme's colours, a little snow and a few others, spread evenly over the tree
+  $('orn-random').addEventListener('click', function () {
+    var cols = THEME_COLORS[state.theme], all = [];
+    for (var i = 1; i <= ORN_NAMES.length; i++) all.push('n' + i, 'g' + i);
+    var themed = all.filter(function (k) { return cols.indexOf(ORNS[k].color) >= 0; });
+    var snow = all.filter(function (k) { return ORNS[k].color === 'snow'; });
+    var any = function (list) { return list[(Math.random() * list.length) | 0]; };
+    var n = 12 + ((Math.random() * 7) | 0), list = [], sizes = [OSZ.s.w, OSZ.m.w, OSZ.m.w, OSZ.l.w];
+    for (var j = 0; j < n; j++) {
+      var r = Math.random(), key = r < 0.72 ? any(themed) : r < 0.85 ? any(snow) : any(all);
+      var fy = 0.16 + 0.76 * ((j + Math.random()) / n);              // even spread from top to bottom
+      list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: sizes[(Math.random() * sizes.length) | 0] * (fy < 0.35 ? 0.8 : 1) });
+    }
+    set({ placed: list, baubles: false });
+    showToast('New ornaments');
+  });
   $('orn-none').addEventListener('click', function () { set({ placed: [], baubles: false }); showToast('All ornaments removed'); });
 
   // ---- the tree: the Figma tree re-drawn as ASCII on a slowly turning cone --
