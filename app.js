@@ -38,7 +38,17 @@
   var FONTS = {
     poppins: { name: 'Poppins', family: '"Poppins", system-ui, sans-serif', weight: 200 },
     junge: { name: 'Junge', family: '"Junge", Georgia, serif', weight: 400 },
-    jura: { name: 'Jura', family: '"Jura", system-ui, sans-serif', weight: 300 }
+    jura: { name: 'Jura', family: '"Jura", system-ui, sans-serif', weight: 300 },
+    playfair: { name: 'Playfair', family: '"Playfair Display", Georgia, serif', weight: 400 },
+    fraunces: { name: 'Fraunces', family: '"Fraunces", Georgia, serif', weight: 300 },
+    cormorant: { name: 'Cormorant', family: '"Cormorant Garamond", Georgia, serif', weight: 500 },
+    dmserif: { name: 'DM Serif', family: '"DM Serif Display", Georgia, serif', weight: 400 },
+    grotesk: { name: 'Grotesk', family: '"Space Grotesk", system-ui, sans-serif', weight: 300 },
+    syne: { name: 'Syne', family: '"Syne", system-ui, sans-serif', weight: 500 },
+    unbounded: { name: 'Unbounded', family: '"Unbounded", system-ui, sans-serif', weight: 300 },
+    bebas: { name: 'Bebas Neue', family: '"Bebas Neue", Impact, sans-serif', weight: 400 },
+    vibes: { name: 'Great Vibes', family: '"Great Vibes", cursive', weight: 400 },
+    pacifico: { name: 'Pacifico', family: '"Pacifico", cursive', weight: 400 }
   };
   // Figma "ORNAMENTI NORMAL" / "ORNAMENTI GLASS" (node 18041-67), in the order they are laid out there
   var ORN_NAMES = ['Pink star', 'Orange star', 'Lilac bauble', 'Blue bauble', 'Wine sparkle', 'Yellow sparkle',
@@ -125,7 +135,7 @@
   Object.keys(FONTS).forEach(function (k) {
     var f = FONTS[k], b = document.createElement('button');
     b.type = 'button'; b.className = 'font-btn'; b.dataset.font = k;
-    b.style.fontFamily = f.family; b.style.fontWeight = Math.max(300, f.weight);
+    b.style.fontFamily = f.family; b.style.fontWeight = Math.max(300, f.weight); b.title = f.name;
     b.textContent = f.name;
     b.addEventListener('click', function () { set({ font: k }); });
     $('fonts').appendChild(b);
