@@ -265,8 +265,8 @@
           }
         }
         // stand the tree up straight: pull every row's centre most of the way under the tip
-        var tipCx = ring[first][0];
-        ring = ring.map(function (g) { return g ? [tipCx + (g[0] - tipCx) * 0.3, g[1]] : g; });
+        var tipCx = ring[first][0], dx = [];
+        ring = ring.map(function (g, jj) { if (!g) return g; var nx = tipCx + (g[0] - tipCx) * 0.3; dx[jj] = g[0] - nx; return [nx, g[1]]; });
         pts.forEach(function (p) { p.cx = tipCx + (p.cx - tipCx) * 0.3; });
         // texture brightness 0..1 across this tree, so the tiers and shading of the Figma drawing still read
         var lo = 255, hi = 0;
@@ -298,65 +298,30 @@
           lastP = wp;
         }
         cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
-          flat: buildFlat(im, t.ar) };
-        done(cache[key]);
+          dx: dx, flatImg: null };
+        hiRes('assets/trees/flat' + key + '.svg', 1500, function (c) { cache[key].flatImg = c; done(cache[key]); });
       };
       im.src = t.src;
     }
 
-    // ---- flat look: the Figma drawing wrapped round the same cone, smooth instead of glyphs ----
-    // Each fine row gets an "unwrapped" strip of texture (once round the tree); drawing the front half of it,
-    // shifted by the turn angle, makes the flat tree turn in 3D like the digital one.
-    function buildFlat(im, ar) {
-      var cols = 220, rows = Math.round(cols / ar), U = 512;
-      var oc = document.createElement('canvas'); oc.width = cols; oc.height = rows;
-      var o = oc.getContext('2d'); o.drawImage(im, 0, 0, cols, rows);
-      var d; try { d = o.getImageData(0, 0, cols, rows).data; } catch (e) { return null; }
-      var ring = [], first = -1;
-      var tex = document.createElement('canvas'); tex.width = U * 2; tex.height = rows;
-      var tctx = tex.getContext('2d'), out = tctx.createImageData(U * 2, rows), od = out.data;
-      for (var j = 0; j < rows; j++) {
-        var L = -1, R = -1;
-        for (var i = 0; i < cols; i++) if (d[(j * cols + i) * 4 + 3] > 120) { if (L < 0) L = i; R = i; }
-        if (L < 0) { ring.push(null); continue; }
-        if (first < 0) first = j;
-        var cx = (L + R + 1) / 2, r0 = Math.max(0.5, (R - L + 1) / 2);
-        ring.push([cx, r0 * (1 + FLARE * Math.pow(j / rows, 2))]);
-        for (var u = 0; u < U; u++) {
-          var a = (u / U) * Math.PI * 2, ix = Math.min(R, Math.max(L, Math.round(cx - 0.5 + r0 * Math.sin(a))));
-          var q = (j * cols + ix) * 4, step = ix < cx ? 1 : -1, tries = 0;
-          while (d[q + 3] < 160 && tries < 6) { ix += step; q = (j * cols + ix) * 4; tries++; }
-          for (var rep = 0; rep < 2; rep++) {
-            var w = (j * U * 2 + u + rep * U) * 4;
-            od[w] = d[q]; od[w + 1] = d[q + 1]; od[w + 2] = d[q + 2]; od[w + 3] = 255;
-          }
-        }
-      }
-      tctx.putImageData(out, 0, 0);
-      var tip = ring[first][0];
-      ring = ring.map(function (g) { return g ? [tip + (g[0] - tip) * 0.3, g[1]] : g; });   // stand it up straight, like the digital one
-      var shade = document.createElement('canvas'); shade.width = 256; shade.height = 1;
-      var sg = shade.getContext('2d'), gr = sg.createLinearGradient(0, 0, 256, 0);
-      gr.addColorStop(0, 'rgba(10,20,8,.42)'); gr.addColorStop(0.22, 'rgba(10,20,8,.08)'); gr.addColorStop(0.42, 'rgba(255,255,255,.06)');
-      gr.addColorStop(0.7, 'rgba(10,20,8,.06)'); gr.addColorStop(1, 'rgba(10,20,8,.5)');
-      sg.fillStyle = gr; sg.fillRect(0, 0, 256, 1);
-      return { cols: cols, rows: rows, U: U, tex: tex, ring: ring, shade: shade };
+    // ---- flat look: the Figma tree itself (SVG drawn sharp at high resolution); ornaments and lights turn around it ----
+    function hiRes(src, maxSide, cb) {
+      var im = new Image();
+      im.onload = function () {
+        var w0 = im.naturalWidth || 600, h0 = im.naturalHeight || 800, k = maxSide / Math.max(w0, h0);
+        var c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+        var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+        cb(c);
+      };
+      im.onerror = function () { cb(null); };
+      im.src = src;
     }
-    function drawFlat(ox, oy, treeW) {
-      var F = model.flat; if (!F) return;
-      var s = treeW / F.cols, TAU = Math.PI * 2, SEG = 22, du = (Math.PI / SEG) / TAU * F.U;
-      ctx.imageSmoothingEnabled = true;
-      for (var j = 0; j < F.rows; j++) {
-        var g = F.ring[j]; if (!g) continue;
-        var cx = g[0], r = g[1], y = oy + j * s;
-        for (var k = 0; k < SEG; k++) {
-          var t1 = -Math.PI / 2 + Math.PI * k / SEG, t2 = t1 + Math.PI / SEG;
-          var x1 = ox + (cx + r * Math.sin(t1)) * s, x2 = ox + (cx + r * Math.sin(t2)) * s;
-          var u = (((t1 - phi) % TAU) + TAU) % TAU / TAU * F.U;
-          ctx.drawImage(F.tex, u, j, du, 1, x1, y, x2 - x1 + 0.6, s + 0.7);
-        }
-        ctx.drawImage(F.shade, 0, 0, 256, 1, ox + (cx - r) * s, y, 2 * r * s, s + 0.7);
-      }
+    function ff(j) { return 1 + FLARE * Math.pow(Math.max(0, j) / model.rows, 2); }   // the digital tree's flare, undone for flat
+    function dxAt(j) { return model.dx[Math.max(0, Math.min(model.rows - 1, Math.round(j)))] || 0; }
+    // x (in cells) of a point on the tree's surface, for the current look
+    function surfX(cx, r, a0, ang, j) {
+      if (api.look === 'flat' && model.flatImg) return cx + dxAt(j) + r / ff(j) * Math.sin(ang);
+      return cx + rad(model.style, r, a0, j) * Math.sin(ang);
     }
 
     // ---- branches under the tree, in the same ASCII style (different for each tree) ----
@@ -439,12 +404,12 @@
       var i, p, ang, c, x, y, rr;
       var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
 
-      var flat = api.look === 'flat' && model.flat;
+      var flat = api.look === 'flat' && model.flatImg;
       // under the tree: ASCII branches (digital) or a soft shadow (flat)
       var base = model.ring[model.last];
       if (base && flat) {
         var mr = 0; model.ring.forEach(function (g) { if (g && g[1] > mr) mr = g[1]; });
-        var sx0 = ox + model.ring[model.first][0] * cell, sy0 = oy + (model.last + 0.6) * cell;
+        var sx0 = ox + (model.ring[model.last][0] + dxAt(model.last)) * cell, sy0 = oy + (model.last + 0.6) * cell;
         ctx.save(); ctx.translate(sx0, sy0); ctx.scale(1, 0.16);
         var sh = ctx.createRadialGradient(0, 0, 0, 0, 0, mr * cell * 1.1);
         sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
@@ -455,7 +420,7 @@
         ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
-      if (flat) drawFlat(ox, oy, treeW);
+      if (flat) { ctx.imageSmoothingEnabled = true; ctx.drawImage(model.flatImg, ox, oy, treeW, model.rows * cell); }
       else for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
           p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
@@ -472,16 +437,14 @@
         var ws = Math.max(1, cell * 0.3);
         for (i = 0; i < model.wire.length; i++) {
           p = model.wire[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
-          rr = rad(style, p.r, p.a, p.jr);
           ctx.globalAlpha = Math.min(1, c * 4);
-          ctx.fillRect(ox + (p.cx + rr * Math.sin(ang)) * cell - ws / 2, oy + (p.j + 0.5) * cell - ws / 2, ws, ws);
+          ctx.fillRect(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell - ws / 2, oy + (p.j + 0.5) * cell - ws / 2, ws, ws);
         }
         var bs = cell * 1.0;
         for (i = 0; i < model.bulbs.length; i++) {
           p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
           var on = reduce ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(time * 2.2 + p.ph));
-          rr = rad(style, p.r, p.a, p.jr);
-          x = ox + (p.cx + rr * Math.sin(ang)) * cell; y = oy + (p.j + 0.5) * cell;
+          x = ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell; y = oy + (p.j + 0.5) * cell;
           var fade = Math.min(1, c * 4), gsz = cell * 4.2;
           ctx.globalAlpha = fade * on * 0.9;
           ctx.drawImage(sprite(p.col), x - gsz / 2, y + p.side * bs * 1.25 - gsz / 2, gsz, gsz);
@@ -500,8 +463,7 @@
         for (i = 0; i < model.orns.length; i++) {
           p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
           var im = ornImg[p.slot % ornImg.length], w = p.size * fct * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
-          rr = rad(style, p.r, p.a, p.j);
-          x = ox + (p.cx + rr * Math.sin(ang)) * cell;
+          x = ox + surfX(p.cx, p.r, p.a, ang, p.j) * cell;
           y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.7);
           ctx.globalAlpha = Math.min(1, (c - 0.08) * 5);
           ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
@@ -514,7 +476,7 @@
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
         var w = (o.s || PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;
-        var px = ox + (g.cx + rad(style, g.r * 1.03, o.a, g.j) * Math.sin(an)) * cell;
+        var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         ctx.globalAlpha = Math.min(1, (cc - 0.08) * 5);
         ctx.drawImage(im, px - w / 2, py - h / 2, w, h);
@@ -525,7 +487,7 @@
       var tip = model.ring[model.first];
       if (topImg && tip) {
         var tw = treeW * 0.06, thh = tw * topImg.height / topImg.width;
-        var tx = ox + tip[0] * cell, ty = oy + (model.first + 1.4) * cell - thh / 2;   // bottom of the e sits on the tip, no floating
+        var tx = ox + (tip[0] + (flat ? dxAt(model.first) : 0)) * cell, ty = oy + (model.first + 1.4) * cell - thh / 2;   // bottom of the e sits on the tip, no floating
         ctx.drawImage(topImg, tx - tw / 2, ty - thh / 2, tw, thh);
       }
     }
@@ -554,7 +516,8 @@
       var q = toCanvas(clientX, clientY), m = metrics();
       var j = Math.round((q.y - m.oy) / m.cell - 0.5);
       if (j < 0 || j >= model.rows || !model.ring[j]) return null;
-      var cx = model.ring[j][0], r = model.ring[j][1] * 1.03, u = ((q.x - m.ox) / m.cell - cx) / r;
+      var fl = api.look === 'flat' && model.flatImg;
+      var cx = model.ring[j][0] + (fl ? dxAt(j) : 0), r = model.ring[j][1] * 1.03 / (fl ? ff(j) : 1), u = ((q.x - m.ox) / m.cell - cx) / r;
       if (Math.abs(u) > 1) return null;
       return { fy: j / (model.rows - 1), a: Math.asin(u) - phi };
     };
