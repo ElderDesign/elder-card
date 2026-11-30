@@ -111,7 +111,8 @@
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
     var COLS = 46, PADX = 0.1, PADY = 0.04;
     // ASCII look (like the reference): characters from sparse to dense, on a vivid green ramp
-    var GLYPHS = [['.', ':'], [':', '-'], ['=', '+'], ['+', '*'], ['*', 'o'], ['%', '0'], ['#', '%'], ['@', '#']];
+    // current ASCII marks mixed with the letters of e-l-d-e-r (capitals on the brightest spots)
+    var GLYPHS = [['.', ':', '.'], [':', '-', '\u00b7'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']];
     var GREENS = ['#1E5B23', '#25732B', '#2F8F33', '#3CAA3C', '#52C447', '#73DB57', '#9BEE6C', '#CCFF9A'];
     var atlas = null, atlasCell = 0;
     function buildAtlas(cell) {
@@ -166,7 +167,7 @@
             while (d[q + 3] < 160 && tries < 4) { ix += step; q = (j * cols + ix) * 4; tries++; } // soft edge: borrow the colour just inside
             if (d[q + 3] < 160) continue;
             var lum = 0.3 * d[q] + 0.59 * d[q + 1] + 0.11 * d[q + 2];
-            pts.push({ a: a, j: j, cx: cx, r: r, lum: lum, v: Math.random() < 0.5 ? 0 : 1 });
+            pts.push({ a: a, j: j, cx: cx, r: r, lum: lum, v: (Math.random() * 3) | 0 });
           }
         }
         // texture brightness 0..1 across this tree, so the tiers and shading of the Figma drawing still read
@@ -416,7 +417,7 @@
         x.imageSmoothingEnabled = false; // keep the pixels crisp
         x.drawImage(pc, tx - tw * px, ty - th_ * py, tw * (1 + px * 2), th_ * (1 + py * 2));
         x.imageSmoothingEnabled = true;
-        if (state.baubles && r[1]) { var w2 = 0.09 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
+        if (state.baubles && r[1]) { var w2 = 0.06 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
         x.fillStyle = light ? '#262224' : '#FFFFFF';
         x.textAlign = 'center'; x.textBaseline = 'alphabetic';
         var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
