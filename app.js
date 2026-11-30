@@ -879,12 +879,12 @@
       parts = [];
       var count = Math.min(900, tp.length);
       for (var i = 0; i < count; i++) {
-        var q = tp[(Math.random() * tp.length) | 0], fy = q[1] / g.t.h;
-        var sx = g.t.x + g.t.w / 2 + (Math.random() - 0.5) * Math.max(g.t.w * 2.2, 500);
-        var sy = g.t.y + (Math.random() * 1.3 - 0.15) * g.t.h;
+        var q = tp[(Math.random() * tp.length) | 0];
+        // start anywhere on the screen (a little beyond its edges too), so the pixels gather from everywhere
+        var sx = -W * 0.08 + Math.random() * W * 1.16, sy = -H * 0.08 + Math.random() * H * 1.16;
         var sz = [3, 4, 5, 6, 8][(Math.random() * 5) | 0];
         parts.push({ x0: Math.round(sx / 4) * 4, y0: Math.round(sy / 4) * 4, x1: g.t.x + q[0], y1: g.t.y + q[1], s0: sz, s1: 3,
-          col: cols[(Math.random() * cols.length) | 0], d: (1 - fy) * 0.32 + Math.random() * 0.12, arc: (Math.random() - 0.5) * 40, fade: true });
+          col: cols[(Math.random() * cols.length) | 0], d: Math.random() * 0.4, arc: (Math.random() - 0.5) * 60, fade: true });
       }
       api.g = g; plate = false;
     }
