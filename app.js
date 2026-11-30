@@ -1224,7 +1224,7 @@
       var cx = r.left + r.width / 2 - view.x, cy = r.top + r.height / 2 - view.y;   // the tree's centre with no pan
       var z1 = Math.max(1, Math.min(4, view.z * Math.exp(-e.deltaY * 0.0022)));
       // keep the point under the pointer where it is
-      view.x = e.clientX - cx - (z1 / view.z) * (e.clientX - cx - view.x);
+      view.x = 0;                                                   // always centred left-right
       view.y = e.clientY - cy - (z1 / view.z) * (e.clientY - cy - view.y);
       view.z = z1;
       if (z1 === 1) { view.x = 0; view.y = 0; }
@@ -1235,7 +1235,7 @@
       if (e.button > 0) return;
       var x0 = e.clientX, y0 = e.clientY, vx = view.x, vy = view.y, moved = false;
       document.body.classList.add('panning');
-      function mv(ev) { view.x = vx + ev.clientX - x0; view.y = vy + ev.clientY - y0; if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 3) moved = true; applyView(false); }
+      function mv(ev) { view.x = 0; view.y = vy + ev.clientY - y0; if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 3) moved = true; applyView(false); }
       function up() {
         document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
         document.body.classList.remove('panning'); if (moved) blockClickUntil = Date.now() + 300;
