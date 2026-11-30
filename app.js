@@ -306,7 +306,7 @@
         x.fillStyle = bg; x.fillRect(0, 0, W, H);
         var gridC = GRIDS[state.grid];
         if (gridC) {
-          x.strokeStyle = rgba(gridC, (light ? 0.55 : 0.32) * 0.3); x.lineWidth = 1.5; // same 30% as on screen
+          x.strokeStyle = rgba(gridC, light ? 0.55 : 0.32); x.lineWidth = 1.5;
           for (var gx = (W / 2) % 72; gx < W; gx += 72) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
           for (var gy = (H / 2) % 72; gy < H; gy += 72) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
         }
