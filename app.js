@@ -109,7 +109,29 @@
   // Ornaments and lights sit on the same rings, so they turn with the tree and hide behind it.
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
-    var COLS = 72, PADX = 0.1, PADY = 0.04;
+    var COLS = 46, PADX = 0.1, PADY = 0.04;
+    // ASCII look (like the reference): characters from sparse to dense, on a vivid green ramp
+    var GLYPHS = [['.', ':'], [':', '-'], ['=', '+'], ['+', '*'], ['*', 'o'], ['%', '0'], ['#', '%'], ['@', '#']];
+    var GREENS = ['#1E5B23', '#25732B', '#2F8F33', '#3CAA3C', '#52C447', '#73DB57', '#9BEE6C', '#CCFF9A'];
+    var atlas = null, atlasCell = 0;
+    function buildAtlas(cell) {
+      atlas = []; atlasCell = cell;
+      var S = Math.ceil(cell * 2.2), font = '700 ' + Math.max(7, cell * 1.12).toFixed(1) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+      for (var b = 0; b < GLYPHS.length; b++) {
+        atlas.push(GLYPHS[b].map(function (ch) {
+          var c = document.createElement('canvas'); c.width = c.height = S;
+          var g = c.getContext('2d');
+          g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.shadowColor = GREENS[b]; g.shadowBlur = cell * (0.15 + b * 0.07);   // soft glow, stronger on bright glyphs
+          g.fillStyle = GREENS[b]; g.fillText(ch, S / 2, S / 2);
+          return c;
+        }));
+      }
+      var w = document.createElement('canvas'); w.width = w.height = S;
+      var wg = w.getContext('2d'); wg.font = font; wg.textAlign = 'center'; wg.textBaseline = 'middle';
+      wg.shadowColor = '#E6FFD0'; wg.shadowBlur = cell; wg.fillStyle = '#F4FFE6'; wg.fillText('@', S / 2, S / 2);
+      atlas.spark = w;
+    }
     var model = null, ornImg = [null, null], glow = {}, phi = 0.35, last = 0, dpr = 1, cache = {};
     var api = { baubles: true, lights: true };
 
@@ -136,23 +158,21 @@
           if (L < 0) { ring.push(null); continue; }
           var cx = (L + R + 1) / 2, r = Math.max(0.5, (R - L + 1) / 2);
           ring.push([cx, r]);
-          var n = Math.max(6, Math.round(Math.PI * 2 * r * 1.7));
+          var n = Math.max(6, Math.round(Math.PI * 2 * r * 1.0));
           for (var k = 0; k < n; k++) {
             var a = (k / n) * Math.PI * 2;
             var ix = Math.min(R, Math.max(L, Math.floor(cx + r * Math.sin(a))));
             var q = (j * cols + ix) * 4, step = ix < cx ? 1 : -1, tries = 0;
             while (d[q + 3] < 160 && tries < 4) { ix += step; q = (j * cols + ix) * 4; tries++; } // soft edge: borrow the colour just inside
             if (d[q + 3] < 160) continue;
-            var st = [], cr = d[q], cg = d[q + 1], cb = d[q + 2];
-            var lum = 0.3 * cr + 0.59 * cg + 0.11 * cb;
-            if (lum < 150) { var k2 = (150 - lum) / 150; cr += (200 - cr) * k2; cg += (224 - cg) * k2; cb += (154 - cb) * k2; } // lift deep shadows
-            for (var lv = 0; lv < 6; lv++) {
-              var m = 0.62 + lv * 0.085;
-              st.push('rgb(' + Math.min(255, cr * m | 0) + ',' + Math.min(255, cg * m | 0) + ',' + Math.min(255, cb * m | 0) + ')');
-            }
-            pts.push({ a: a, j: j, cx: cx, r: r, st: st });
+            var lum = 0.3 * d[q] + 0.59 * d[q + 1] + 0.11 * d[q + 2];
+            pts.push({ a: a, j: j, cx: cx, r: r, lum: lum, v: Math.random() < 0.5 ? 0 : 1 });
           }
         }
+        // texture brightness 0..1 across this tree, so the tiers and shading of the Figma drawing still read
+        var lo = 255, hi = 0;
+        pts.forEach(function (p) { if (p.lum < lo) lo = p.lum; if (p.lum > hi) hi = p.lum; });
+        pts.forEach(function (p) { p.lum = (p.lum - lo) / Math.max(1, hi - lo); });
         function nearest(j) { for (var dj = 0; dj < 6; dj++) { if (ring[j + dj]) return j + dj; if (ring[j - dj]) return j - dj; } return -1; }
         // ornaments: the Figma spots on the front, and the same number on the back
         var orns = [];
@@ -193,15 +213,18 @@
       if (!model || (!force && wrap.style.opacity === '0')) return;
       var treeW = cv.width / (1 + PADX * 2), cell = treeW / model.cols;
       var ox = treeW * PADX, oy = (cv.height / (1 + PADY * 2)) * PADY;
-      var sz = Math.max(1, cell + 0.6), i, p, ang, c, x, y; // no seams: the grid must not show through
-      // tree pixels: sides first, front last
+      var sz = Math.max(1, cell), i, p, ang, c, x, y;
+      if (!atlas || Math.abs(atlasCell - cell) > 0.25) buildAtlas(cell);
+      var S = atlas[0][0].width, top = GLYPHS.length - 1;
+      // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
       for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
           p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
           if (c < 0 || (c < 0.45) !== (pass === 0)) continue;
-          x = ox + (p.cx + p.r * Math.sin(ang)) * cell; y = oy + p.j * cell;
-          ctx.fillStyle = (!reduce && Math.random() < 0.002) ? '#F4FFE6' : p.st[Math.min(5, c * 6 | 0)];
-          ctx.fillRect(Math.round(x - sz / 2), Math.round(y), Math.ceil(sz), Math.ceil(sz));
+          x = ox + (p.cx + p.r * Math.sin(ang)) * cell; y = oy + (p.j + 0.5) * cell;
+          var b = (0.25 + 0.75 * p.lum) * (0.35 + 0.65 * c);
+          var spr = (!reduce && Math.random() < 0.0025) ? atlas.spark : atlas[Math.min(top, b * (top + 1) | 0)][p.v];
+          ctx.drawImage(spr, Math.round(x - S / 2), Math.round(y - S / 2));
         }
       }
       if (api.lights) {
@@ -523,7 +546,7 @@
     // opening: squares appear scattered around and settle into the tree, bottom row first
     function buildIntro() {
       url = cardURL(true);
-      var g = geo(), tp = treePoints(g), cols = ['#D7F4AE', '#D7F4AE', '#BFE39A', '#E6E8E0', '#9C7DFF', '#6196FF'];
+      var g = geo(), tp = treePoints(g), cols = ['#73DB57', '#9BEE6C', '#52C447', '#CCFF9A', '#9C7DFF', '#6196FF'];
       parts = [];
       var count = Math.min(900, tp.length);
       for (var i = 0; i < count; i++) {
