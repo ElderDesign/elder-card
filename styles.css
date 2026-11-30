@@ -164,7 +164,7 @@ body.light .greeting.glass {
 body.zoomed .stage { cursor: grab; }
 body.zoomed .tree-wrap { cursor: ew-resize; }
 body.panning, body.panning * { cursor: grabbing !important; user-select: none; }
-.tree-wrap { will-change: transform; transform-origin: 50% 50%; }
+.tree-wrap { will-change: transform; transform-origin: 50% 50%; touch-action: none; }
 .label-note { font: 400 11px var(--sans); color: var(--muted); }
 #orn-sections { display: flex; flex-direction: column; gap: 6px; }
 .mini-select { display: flex; align-items: center; gap: 6px; font: 500 11px var(--sans); color: var(--muted); }
@@ -202,6 +202,8 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .sw.pattern { background-size: cover; background-position: center; }
 
 .fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.font-current { font-size: 17px; }
+.font-pop .fonts { grid-template-columns: 1fr 1fr; max-height: 260px; overflow-y: auto; }
 .font-btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; }
 .font-btn:hover { color: var(--text); background: var(--panel-2); }
 .font-btn[aria-pressed="true"] { color: var(--text); background: var(--panel-2); border-color: var(--accent); }

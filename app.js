@@ -137,7 +137,7 @@
     b.type = 'button'; b.className = 'font-btn'; b.dataset.font = k;
     b.style.fontFamily = f.family; b.style.fontWeight = Math.max(300, f.weight); b.title = f.name;
     b.textContent = f.name;
-    b.addEventListener('click', function () { set({ font: k }); });
+    b.addEventListener('click', function () { set({ font: k }); $('font-pop').hidden = true; $('font-btn').setAttribute('aria-expanded', 'false'); });
     $('fonts').appendChild(b);
   });
 
@@ -172,6 +172,13 @@
     var key = b.dataset.orn, list = state.orn.slice(), at = list.indexOf(key);
     if (at >= 0) list.splice(at, 1); else list.push(key);
     set({ orn: list, baubles: true });
+  });
+  $('font-btn').addEventListener('click', function () {
+    var pop = $('font-pop'), open = pop.hidden;
+    pop.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.addEventListener('pointerdown', function (e) {
+    if (!$('font-pop').hidden && !e.target.closest('#font-pop, #font-btn')) { $('font-pop').hidden = true; $('font-btn').setAttribute('aria-expanded', 'false'); }
   });
   $('orn-btn').addEventListener('click', function () {
     var pop = $('orn-pop'), open = pop.hidden;
@@ -256,7 +263,7 @@
       return (atlases[akey] = at);
     }
     var model = null, ornImg = [], topImg = null, glow = {}, phi = 0.35, last = 0, dpr = 1, cache = {};
-    var api = { baubles: true, lights: true, sizeFactor: 1, look: 'digital' };
+    var api = { baubles: true, lights: true, sizeFactor: 1, look: 'digital', pitch: 0 };
 
     // SVGs are drawn into a big canvas once, so ornaments stay sharp at any size and on retina screens
     var crispCache = {}, CRISP = 384;
@@ -498,6 +505,7 @@
       var m = metrics(), treeW = m.treeW, cell = m.cell, ox = m.ox, oy = m.oy, style = model.style;
       var i, p, ang, c, x, y, rr;
       var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
+      if (Math.abs(api.pitch) > 0.01) { draw3D(time, m, at, S, top); return; }
 
       var flat = api.look === 'flat' && model.flatImg;
       // under the tree: ASCII branches (digital) or a soft shadow (flat)
@@ -586,6 +594,82 @@
         ctx.drawImage(topImg, tx - tw / 2, ty - thh / 2, tw, thh);
       }
     }
+    // ---- camera orbit (when zoomed in): the tree as a real 3D body, tilted towards a bird's-eye view ----
+    // Every glyph, bulb and ornament is projected with yaw (phi) and pitch, then drawn far-to-near.
+    function flatColours() {
+      if (model.fcols || !model.flatImg) return model.fcols;
+      var W = 300, H = Math.round(W * model.flatImg.height / model.flatImg.width), c = document.createElement('canvas');
+      c.width = W; c.height = H; var g = c.getContext('2d'); g.drawImage(model.flatImg, 0, 0, W, H);
+      var d; try { d = g.getImageData(0, 0, W, H).data; } catch (e) { return null; }
+      model.fcols = model.pts.map(function (p) {
+        var fx = (p.cx + dxAt(p.j) + (p.r / ff(p.j)) * Math.sin(p.a)) / model.cols, fy = (p.j + 0.5) / model.rows;
+        var ix = Math.max(0, Math.min(W - 1, Math.round(fx * W))), iy = Math.max(0, Math.min(H - 1, Math.round(fy * H))), q = (iy * W + ix) * 4;
+        if (d[q + 3] < 100) { var step = fx < 0.5 ? 1 : -1; for (var t = 0; t < 30 && d[q + 3] < 100; t++) { ix += step; q = (iy * W + ix) * 4; } }
+        return [d[q], d[q + 1], d[q + 2]];
+      });
+      return model.fcols;
+    }
+    function draw3D(time, m, at, S, top) {
+      var cell = m.cell, ox = m.ox, oy = m.oy, treeW = m.treeW, style = model.style;
+      var jc = (model.first + model.last) / 2, ct = Math.cos(api.pitch), st = Math.sin(api.pitch);
+      var flat = api.look === 'flat' && model.flatImg, fc = flat ? flatColours() : null;
+      function P(cxv, rr, ang, j) {
+        var X = rr * Math.sin(ang), Z = rr * Math.cos(ang), Y = j - jc;
+        return { x: ox + (cxv + X) * cell, y: oy + (jc + Y * ct + Z * st + 0.5) * cell, z: -Y * st + Z * ct };
+      }
+      function facing(ang) { return Math.max(0, Math.min(1, Math.cos(ang) * ct * 0.92 + 0.42 * st)); }
+      var items = [], i, p, ang, q;
+      for (i = 0; i < model.pts.length; i++) {
+        p = model.pts[i]; ang = p.a + phi; q = P(p.cx, rad(style, p.r, p.a, p.j), ang, p.j);
+        items.push({ t: 0, z: q.z, x: q.x, y: q.y, p: p, i: i, f: facing(ang) });
+        if (st > 0.12) { var q2 = P(p.cx, rad(style, p.r, p.a, p.j), ang + 0.5 / Math.max(1, p.r), p.j + 0.5); items.push({ t: 0, z: q2.z, x: q2.x, y: q2.y, p: p, i: i, f: facing(ang) }); }   // fill between rows when tilted
+      }
+      if (api.lights) {
+        for (i = 0; i < model.wire.length; i += 2) { p = model.wire[i]; q = P(p.cx, rad(style, p.r, p.a, p.jr), p.a + phi, p.j); items.push({ t: 1, z: q.z + 0.01, x: q.x, y: q.y }); }
+        for (i = 0; i < model.bulbs.length; i++) { p = model.bulbs[i]; q = P(p.cx, rad(style, p.r, p.a, p.jr) * 1.03, p.a + phi, p.j); items.push({ t: 2, z: q.z + 0.02, x: q.x, y: q.y, p: p }); }
+      }
+      var fct = api.sizeFactor;
+      if (api.baubles && ornImg.length) for (i = 0; i < model.orns.length; i++) {
+        p = model.orns[i]; ang = p.a + phi; q = P(p.cx, rad(style, p.r, p.a, p.j) * 1.04, ang, p.j);
+        items.push({ t: 3, z: q.z + 0.03, x: q.x, y: q.y + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.5), im: ornImg[p.slot % ornImg.length], w: p.size * fct * treeW, auto: i });
+      }
+      state.placed.forEach(function (o, idx) {
+        var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
+        var qq = P(g.cx, rad(style, g.r * 1.05, o.a, g.j), o.a + phi, g.j);
+        items.push({ t: 3, z: qq.z + 0.03, x: qq.x, y: qq.y, im: im, w: (o.s || PLACED_SIZE) * treeW, idx: idx });
+      });
+      items.sort(function (a, b) { return a.z - b.z; });
+      api.hits = [];
+      var bs = cell * 1.0, cs = Math.ceil(cell * 1.15);
+      for (i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (it.t === 0) {
+          var b = (0.25 + 0.75 * it.p.lum) * (0.35 + 0.65 * it.f);
+          if (fc) {
+            var col = fc[it.i], k = 0.55 + 0.45 * it.f;
+            ctx.fillStyle = 'rgb(' + (col[0] * k | 0) + ',' + (col[1] * k | 0) + ',' + (col[2] * k | 0) + ')';
+            ctx.fillRect(Math.round(it.x - cs / 2), Math.round(it.y - cs / 2), cs, cs);
+          } else ctx.drawImage(at[Math.min(top, b * (top + 1) | 0)][it.p.v], Math.round(it.x - S / 2), Math.round(it.y - S / 2));
+        } else if (it.t === 1) {
+          ctx.fillStyle = '#424F2F'; ctx.fillRect(it.x - cell * 0.15, it.y - cell * 0.15, cell * 0.3, cell * 0.3);
+        } else if (it.t === 2) {
+          var on = reduce ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(time * 2.2 + it.p.ph)), gsz = cell * 4;
+          ctx.globalAlpha = on * 0.85; ctx.drawImage(sprite(it.p.col), it.x - gsz / 2, it.y - gsz / 2, gsz, gsz);
+          ctx.globalAlpha = 0.6 + 0.4 * on; ctx.fillStyle = it.p.col; ctx.beginPath(); ctx.ellipse(it.x, it.y, bs * 0.62, bs * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+        } else {
+          var h = it.w * it.im.height / it.im.width;
+          ctx.drawImage(it.im, it.x - it.w / 2, it.y - h / 2, it.w, h);
+          if (it.z > 0) api.hits.push(it.idx !== undefined ? { idx: it.idx, x: it.x, y: it.y, r: Math.max(it.w * 0.55, cell * 1.5) } : { auto: it.auto, x: it.x, y: it.y, r: Math.max(it.w * 0.55, cell * 1.5) });
+        }
+      }
+      // the top "e" on the tip
+      var tip = model.ring[model.first];
+      if (topImg && tip) {
+        var tq = P(tip[0], 0, 0, model.first - 0.4), tw = treeW * 0.06, th = tw * topImg.height / topImg.width;
+        ctx.drawImage(topImg, tq.x - tw / 2, tq.y - th * 0.85, tw, th);
+      }
+    }
     var PLACED_SIZE = 0.1, placedCache = {};
     function placedImg(k) {
       if (placedCache[k] !== undefined) return placedCache[k];
@@ -643,6 +727,12 @@
       });
     };
     api.nudge = function (d) { phi += d; };
+    api.tilt = function (d) { api.pitch = Math.max(-0.5, Math.min(1.45, api.pitch + d)); };
+    var tiltRaf = 0;
+    api.resetTilt = function () {
+      cancelAnimationFrame(tiltRaf);
+      (function step() { api.pitch *= 0.8; if (Math.abs(api.pitch) < 0.005) { api.pitch = 0; return; } tiltRaf = requestAnimationFrame(step); })();
+    };
     api.setTopper = function (src) { crisp(src, function (c) { if (c) topImg = c; }); };
     // a still picture of a tree exactly as it is drawn here, for the tree chips in the panel
     api.preview = function (key, hpx, cb) {
@@ -720,6 +810,7 @@
     document.querySelectorAll('[data-tree]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.tree === state.tree ? 'true' : 'false'); });
     document.querySelectorAll('[data-theme]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.theme === state.theme ? 'true' : 'false'); });
     document.querySelectorAll('.sw').forEach(function (c) { c.setAttribute('aria-pressed', state[c.dataset.field] === c.dataset.key ? 'true' : 'false'); });
+    var fcur = $('font-current'), fsel = FONTS[state.font]; fcur.textContent = fsel.name; fcur.style.fontFamily = fsel.family; fcur.style.fontWeight = Math.max(300, fsel.weight);
     document.querySelectorAll('[data-font]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.font === state.font ? 'true' : 'false'); });
     buildOrnGrid();
     document.querySelectorAll('.orn').forEach(function (b) { b.setAttribute('aria-pressed', state.orn.indexOf(b.dataset.orn) >= 0 ? 'true' : 'false'); });
@@ -1173,9 +1264,10 @@
     // drag on the tree itself to turn it a little (gentle, and it keeps turning on its own afterwards)
     function spinStart(e, free) {
       if (e.button > 0) return;
-      var x0 = e.clientX, used = 0, moved = false, lim = free ? 1e9 : 1.2;   // zoomed in: turn all the way round
+      var x0 = e.clientX, y0 = e.clientY, used = 0, moved = false, lim = free ? 1e9 : 1.2;   // zoomed in: turn all the way round
       function mv(ev) {
         var dx = ev.clientX - x0; x0 = ev.clientX;
+        if (free) { var dy = ev.clientY - y0; y0 = ev.clientY; tree.tilt(dy * 0.006); if (Math.abs(dy) > 1) moved = true; }   // up/down: bird's-eye view
         var step = Math.max(-lim - used, Math.min(lim - used, dx * (free ? 0.004 : 0.006)));
         used += step; if (Math.abs(dx) > 1) moved = true;
         tree.nudge(step);
@@ -1225,7 +1317,7 @@
       clearTimeout(sharpT);
       sharpT = setTimeout(function () { tree.zoom = view.z; tree.resize(); }, 140);   // re-render sharp once zooming settles
     }
-    function resetView() { if (view.z === 1 && !view.x && !view.y) return; view = { z: 1, x: 0, y: 0 }; applyView(true); }
+    function resetView() { tree.resetTilt(); if (view.z === 1 && !view.x && !view.y) return; view = { z: 1, x: 0, y: 0 }; applyView(true); }
     window.resetView = resetView;
     stage.addEventListener('wheel', function (e) {
       if (e.target.closest('.panel, .menu, .orn-menu')) return;
@@ -1239,7 +1331,7 @@
       view.z = z1;
       if (z1 === 1) { view.x = 0; view.y = 0; }
       applyView(false);
-      if (z1 > 1.05 && !zoomHinted) { zoomHinted = true; showToast('Drag to turn \u00b7 Shift+drag to move \u00b7 Esc to reset'); }
+      if (z1 > 1.05 && !zoomHinted) { zoomHinted = true; showToast('Drag to turn and tilt \u00b7 Shift+drag to move \u00b7 Esc to reset'); }
     }, { passive: false });
     function panStart(e) {
       if (e.button > 0) return;
@@ -1257,7 +1349,7 @@
     });
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
-      if (!h) { if (view.z > 1.05 && e.shiftKey) panStart(e); else spinStart(e, view.z > 1.05); return; }
+      if (!h) { if (view.z > 1.05 && e.shiftKey) panStart(e); else spinStart(e, view.z > 1.05 || e.pointerType === 'touch'); return; }   // touch: turn and tilt freely
       var i = h.idx;
       if (h.auto !== undefined) {               // take over the automatic ornaments as individual ones
         var autos = tree.autoAsPlaced();
