@@ -1,0 +1,9 @@
+<svg width="120" height="119" viewBox="0 0 120 119" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="ornament2" d="M60 0L82.7406 36.949L120 59.5L82.7406 82.051L60 119L37.2594 82.051L0 59.5L37.2594 36.949L60 0Z" fill="url(#paint0_radial_0_8)"/>
+<defs>
+<radialGradient id="paint0_radial_0_8" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(60 59.5) rotate(90) scale(59.5 60)">
+<stop stop-color="#E6E8E0"/>
+<stop offset="1" stop-color="#7F003A"/>
+</radialGradient>
+</defs>
+</svg>
