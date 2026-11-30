@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Junge&family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 <main class="app">
@@ -21,7 +21,6 @@
     <figure class="tree-wrap" id="tree-wrap" aria-hidden="true">
       <img id="tree-img" class="tree-src" src="assets/trees/tree1.svg" alt="">
       <canvas id="tree-cv" class="tree-cv" aria-hidden="true"></canvas>
-      <img id="topper" class="topper" src="assets/top/t1.svg" alt="">
     </figure>
     <canvas id="qr" class="qr" aria-hidden="true"></canvas>
     <p class="greeting" id="greeting">Happy New Year!</p>
@@ -71,7 +70,16 @@
     </div>
 
     <div class="group">
-      <div class="section-label" id="orn-label">Ornaments</div>
+      <div class="label-row">
+        <div class="section-label" id="orn-label">Ornaments</div>
+        <label class="mini-select">Size
+          <select id="osz" aria-label="Ornament size">
+            <option value="s">Small</option>
+            <option value="m">Medium</option>
+            <option value="l">Large</option>
+          </select>
+        </label>
+      </div>
       <button id="orn-btn" class="dropdown" type="button" aria-expanded="false" aria-controls="orn-pop" aria-labelledby="orn-label orn-summary">
         <span class="dd-thumbs" id="orn-thumbs" aria-hidden="true"></span>
         <span class="dd-text" id="orn-summary">Theme ornaments</span>
@@ -79,7 +87,7 @@
       </button>
       <button id="orn-none" class="orn-reset orn-none" type="button">Remove all ornaments</button>
       <div id="orn-pop" class="orn-pop" hidden>
-        <p class="orn-help">Click to add to the tree, or drag one onto the exact spot you want. On the tree: click an ornament to remove it, or drag it to move it.</p>
+        <p class="orn-help">Click to add to the tree, or drag one onto the exact spot you want. On the tree: click an ornament to resize or remove it, drag it to move it.</p>
         <div class="orn-sub">Classic</div>
         <div class="orn-grid" id="orn-grid-n" role="group" aria-label="Classic ornaments"></div>
         <div class="orn-sub">Glass</div>
@@ -119,10 +127,16 @@
   </aside>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="orn-menu" class="orn-menu" role="menu" aria-label="Ornament" hidden>
+    <button type="button" role="menuitem" data-size="s" aria-label="Small">S</button>
+    <button type="button" role="menuitem" data-size="m" aria-label="Medium">M</button>
+    <button type="button" role="menuitem" data-size="l" aria-label="Large">L</button>
+    <button type="button" role="menuitem" data-size="x" class="orn-del">Remove</button>
+  </div>
   <canvas id="trail" class="trail" aria-hidden="true"></canvas>
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

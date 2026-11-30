@@ -43,6 +43,8 @@
   ['n', 'g'].forEach(function (pre) {
     ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase() }; });
   });
+  // ornament sizes: S / M / L (factor for the automatic ones, width as a share of the tree for placed ones)
+  var OSZ = { s: { factor: 0.65, w: 0.065 }, m: { factor: 1, w: 0.1 }, l: { factor: 1.4, w: 0.14 } };
   var LIGHT_COLORS = ['#E24A6A', '#FFB368', '#FFE885', '#9C7DFF', '#6196FF'];
   var DEFAULT_MSG = 'Happy New Year!';
 
@@ -59,6 +61,7 @@
     baubles: params.get('baubles') !== '0',
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 40),
+    osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
@@ -66,7 +69,7 @@
     view: params.get('s') === '1'
   };
 
-  var wrap = $('tree-wrap'), img = $('tree-img'), topper = $('topper');
+  var wrap = $('tree-wrap'), img = $('tree-img');
   var msgInput = $('msg'), greeting = $('greeting'), stage = $('stage');
   var qr = null, fx = null; // set up below
 
@@ -137,25 +140,39 @@
     pop.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
   $('orn-reset').addEventListener('click', function () { set({ orn: [] }); });
+  $('osz').addEventListener('change', function (e) {
+    var k = e.target.value;
+    set({ osz: k, placed: state.placed.map(function (o) { return Object.assign({}, o, { s: OSZ[k].w }); }) });
+  });
   $('orn-clear').addEventListener('click', function () { set({ placed: [] }); });
   $('orn-none').addEventListener('click', function () { set({ placed: [], baubles: false }); showToast('All ornaments removed'); });
 
-  // ---- the tree: the Figma tree re-drawn as pixels on a slowly turning cone --
-  // Each row of the drawing becomes a ring of pixels; turning the rings gives the 3D spin.
+  // ---- the tree: the Figma tree re-drawn as ASCII on a slowly turning cone --
+  // Each row of the drawing becomes a ring of glyphs; turning the rings gives the 3D spin.
   // Ornaments and lights sit on the same rings, so they turn with the tree and hide behind it.
+  // The top "e" is drawn at the tip of the top ring, so it stays exactly on top while the tree turns.
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
-    var COLS = 46, PADX = 0.17, PADY = 0.04, FLARE = 0.3; // FLARE: how much wider the bottom gets
-    // ASCII look (like the reference): characters from sparse to dense, on a vivid green ramp
-    // current ASCII marks mixed with the letters of e-l-d-e-r (capitals on the brightest spots)
-    var GLYPHS = [['.', ':', '.'], [':', '-', '\u00b7'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']];
+    var COLS = 46, PADX = 0.17, PADT = 0.08, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
+    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave' };
+    // glyphs from sparse to dense; each tree has its own set (all mixed with the letters of e-l-d-e-r)
+    var GLYPH_SETS = {
+      classic: [['.', ':', '.'], [':', '-', '·'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']],
+      swirl: [['.', '·', '.'], ['·', '~', ':'], ['o', '~', 'l'], ['o', 'c', 'r'], ['@', 'e', 'o'], ['@', 'e', 'd'], ['0', 'd', 'e'], ['@', 'E', 'D']],
+      wave: [['.', ',', '.'], [',', '-', '·'], ['^', '=', 'l'], ['^', '*', 'r'], ['*', 'v', 'l'], ['#', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']]
+    };
     var GREENS = ['#1E5B23', '#25732B', '#2F8F33', '#3CAA3C', '#52C447', '#73DB57', '#9BEE6C', '#CCFF9A'];
-    var atlas = null, atlasCell = 0;
-    function buildAtlas(cell) {
-      atlas = []; atlasCell = cell;
-      var S = Math.ceil(cell * 2.2), font = '700 ' + Math.max(7, cell * 1.12).toFixed(1) + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
-      for (var b = 0; b < GLYPHS.length; b++) {
-        atlas.push(GLYPHS[b].map(function (ch) {
+    // bulbs as in Figma "LAMPICE": lilac, pink, blue, orange, wine, yellow; hanging below and above the wire
+    var BULBS = ['#9C7DFF', '#E24A6A', '#6196FF', '#FFB368', '#7F003A', '#FFE885'];
+    var FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    var atlases = {}, atlasCell = 0;
+    function atlasFor(style, cell) {
+      if (Math.abs(atlasCell - cell) > 0.25) { atlases = {}; atlasCell = cell; }
+      if (atlases[style]) return atlases[style];
+      var set = GLYPH_SETS[style], at = [];
+      var S = Math.ceil(cell * 2.2), font = '700 ' + Math.max(7, cell * 1.12).toFixed(1) + 'px ' + FONT;
+      for (var b = 0; b < set.length; b++) {
+        at.push(set[b].map(function (ch) {
           var c = document.createElement('canvas'); c.width = c.height = S;
           var g = c.getContext('2d');
           g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -167,32 +184,51 @@
       var w = document.createElement('canvas'); w.width = w.height = S;
       var wg = w.getContext('2d'); wg.font = font; wg.textAlign = 'center'; wg.textBaseline = 'middle';
       wg.shadowColor = '#E6FFD0'; wg.shadowBlur = cell; wg.fillStyle = '#F4FFE6'; wg.fillText('@', S / 2, S / 2);
-      atlas.spark = w;
+      at.spark = w;
+      return (atlases[style] = at);
     }
-    var model = null, ornImg = [], glow = {}, phi = 0.35, last = 0, dpr = 1, cache = {};
-    var api = { baubles: true, lights: true };
+    var model = null, ornImg = [], topImg = null, glow = {}, phi = 0.35, last = 0, dpr = 1, cache = {};
+    var api = { baubles: true, lights: true, sizeFactor: 1 };
 
+    // SVGs are drawn into a big canvas once, so ornaments stay sharp at any size and on retina screens
+    var crispCache = {}, CRISP = 384;
+    function crisp(src, cb) {
+      if (crispCache[src]) return cb(crispCache[src]);
+      var im = new Image();
+      im.onload = function () {
+        var w0 = im.naturalWidth || 100, h0 = im.naturalHeight || 100, k = CRISP / Math.max(w0, h0);
+        var c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        crispCache[src] = c; cb(c);
+      };
+      im.onerror = function () { cb(null); };
+      im.src = src;
+    }
     function sprite(col) {
       if (glow[col]) return glow[col];
       var s = document.createElement('canvas'); s.width = s.height = 64;
       var g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gr.addColorStop(0, rgba(col, 0.85)); gr.addColorStop(0.3, rgba(col, 0.35)); gr.addColorStop(1, rgba(col, 0));
+      gr.addColorStop(0, rgba(col, 0.8)); gr.addColorStop(0.3, rgba(col, 0.3)); gr.addColorStop(1, rgba(col, 0));
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
       return (glow[col] = s);
     }
+    // the radius of a ring at an angle: the Wave tree gets a rippled outline
+    function rad(style, r, a, j) { return style === 'wave' ? r * (1 + 0.075 * Math.sin(4 * a + j * 0.28)) : r; }
+
     function build(key, done) {
       if (cache[key]) return done(cache[key]);
-      var t = TREES[key], im = new Image();
+      var t = TREES[key], style = STYLE[key], im = new Image();
       im.onload = function () {
         var cols = COLS, rows = Math.round(cols / t.ar);
         var oc = document.createElement('canvas'); oc.width = cols; oc.height = rows;
         var o = oc.getContext('2d'); o.drawImage(im, 0, 0, cols, rows);
         var d; try { d = o.getImageData(0, 0, cols, rows).data; } catch (e) { return; }
-        var pts = [], ring = [];
+        var pts = [], ring = [], first = -1, lastRow = -1;
         for (var j = 0; j < rows; j++) {
           var L = -1, R = -1;
           for (var i = 0; i < cols; i++) if (d[(j * cols + i) * 4 + 3] > 120) { if (L < 0) L = i; R = i; }
           if (L < 0) { ring.push(null); continue; }
+          if (first < 0) first = j; lastRow = j;
           var cx = (L + R + 1) / 2, r0 = Math.max(0.5, (R - L + 1) / 2);
           var r = r0 * (1 + FLARE * Math.pow(j / rows, 2));     // wider towards the bottom
           ring.push([cx, r]);
@@ -210,7 +246,11 @@
         // texture brightness 0..1 across this tree, so the tiers and shading of the Figma drawing still read
         var lo = 255, hi = 0;
         pts.forEach(function (p) { if (p.lum < lo) lo = p.lum; if (p.lum > hi) hi = p.lum; });
-        pts.forEach(function (p) { p.lum = (p.lum - lo) / Math.max(1, hi - lo); });
+        pts.forEach(function (p) {
+          p.lum = (p.lum - lo) / Math.max(1, hi - lo);
+          if (style === 'swirl') p.lum *= 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(p.a * 2 - p.j * 0.42));   // spiral bands
+          if (style === 'classic') { var f = ((p.j - first) / Math.max(1, lastRow - first)) * 4 % 1; p.lum *= 0.55 + 0.45 * f; } // stepped tiers
+        });
         function nearest(j) { for (var dj = 0; dj < 6; dj++) { if (ring[j + dj]) return j + dj; if (ring[j - dj]) return j - dj; } return -1; }
         // ornaments: the Figma spots on the front, and the same number on the back
         var orns = [];
@@ -218,85 +258,161 @@
           var j = nearest(Math.round(sp[1] * rows)); if (j < 0) return;
           var cx = ring[j][0], r = ring[j][1];
           var a = Math.asin(Math.max(-1, Math.min(1, (sp[0] * cols - cx) / r)));
-          orns.push({ a: a, j: j, cx: cx, r: r * 1.03, size: sp[2], slot: i * 2, ph: i * 0.9 });
-          orns.push({ a: a + Math.PI + 0.4, j: j, cx: cx, r: r * 1.03, size: sp[2], slot: i * 2 + 1, ph: i * 1.3 });
+          orns.push({ a: a, j: j, cx: cx, r: r * 1.03, size: sp[2], slot: i, ph: i * 0.9 });
+          orns.push({ a: a + Math.PI + 0.4, j: j, cx: cx, r: r * 1.03, size: sp[2], slot: i + 1, ph: i * 1.3 });
         });
-        // lights: four garlands around the tree, bulbs hanging between the wire's anchor points
-        var bulbs = [], wire = [], n = 0;
-        [0.30, 0.50, 0.69, 0.87].forEach(function (fy) {
-          var j = nearest(Math.round(fy * rows)); if (j < 0) return;
-          var cx = ring[j][0], r = ring[j][1] * 1.02, m = Math.max(7, Math.round(Math.PI * 2 * r / 4.6));
-          for (var k = 0; k < m; k++) {
-            var a = ((k + 0.5) / m) * Math.PI * 2;
-            bulbs.push({ a: a, j: j + 2.2, cx: cx, r: r, col: LIGHT_COLORS[n % LIGHT_COLORS.length], ph: n * 1.7 }); n++;
-          }
-          for (var w = 0; w < m * 6; w++) {
-            var aw = (w / (m * 6)) * Math.PI * 2;
-            wire.push({ a: aw, j: j + 2.2 * Math.abs(Math.sin(aw * m / 2)), cx: cx, r: r });
-          }
-        });
-        cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring };
+        // lights: one garland spiralling down around the tree, following its outline
+        var wire = [], bulbs = [], TURNS = 3.3, N = 900, acc = 0, lastP = null, nb = 0;
+        for (var w = 0; w <= N; w++) {
+          var u = w / N, fy = 0.13 + 0.8 * u, jj = nearest(Math.round(fy * (rows - 1))); if (jj < 0) continue;
+          var aw = u * TURNS * Math.PI * 2, g = ring[jj];
+          var wp = { a: aw, j: fy * (rows - 1), cx: g[0], r: g[1] * 1.04, jr: jj };
+          wire.push(wp);
+          if (lastP) acc += Math.hypot(g[1] * Math.abs(aw - lastP.a), wp.j - lastP.j);
+          if (acc > 4.2) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: g[1] * 1.04, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
+          lastP = wp;
+        }
+        cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style };
         done(cache[key]);
       };
       im.src = t.src;
     }
+
+    // ---- branches under the tree, in the same ASCII style (different for each tree) ----
+    // a bough is three rows (needles / stem / needles), built to any length from a repeating pattern
+    var BOUGH_UNITS = {
+      classic: [' \\', '=#', ' /', '>'],
+      swirl: [' (', '~o', ' )', ')'],
+      wave: [' ^', '~*', ' v', '>']
+    };
+    function bough(style, n) {
+      var u = BOUGH_UNITS[style], rows = ['', '', ''];
+      for (var i = 0; i < n; i++) for (var r = 0; r < 3; r++) rows[r] += u[r][i % u[r].length];
+      rows[1] = rows[1].slice(0, -1) + u[3];
+      return rows;
+    }
+    var branchCache = null;
+    function mirror(str) {
+      return str.split('').reverse().map(function (ch) { return { '\\': '/', '/': '\\', '>': '<', '<': '>', '(': ')', ')': '(' }[ch] || ch; }).join('');
+    }
+    function branches(style, cell, baseW) {
+      var key = style + '|' + cell.toFixed(2) + '|' + baseW.toFixed(1);
+      if (branchCache && branchCache.key === key) return branchCache.c;
+      var c = document.createElement('canvas'), W = Math.ceil(baseW * 1.5), H = Math.ceil(cell * 6);
+      c.width = W; c.height = H;
+      var g = c.getContext('2d');
+      g.font = '700 ' + Math.max(7, cell * 1.12).toFixed(1) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var cw = cell * 0.95, art = bough(style, Math.max(10, Math.round(baseW * 0.62 / cw)));
+      // four boughs: two long ones angled slightly down, two shorter ones further out and lower
+      [[-1, 0.1, 1.0, 1.3], [1, 0.1, 1.0, 1.3], [-1, 0.26, 0.7, 3.2], [1, 0.26, 0.7, 3.2]].forEach(function (b) {
+        var dir = b[0], ang = b[1] * dir, scale = b[2], y0 = cell * b[3];
+        var lines = dir < 0 ? art.map(mirror) : art;
+        var len = Math.round(lines[1].length * scale);
+        g.save(); g.translate(W / 2, y0); g.rotate(ang);
+        lines.forEach(function (line, li) {
+          var row = dir < 0 ? line.slice(line.length - len) : line.slice(0, len);
+          for (var k = 0; k < row.length; k++) {
+            var ch = row[k]; if (ch === ' ') continue;
+            var along = dir < 0 ? (row.length - 1 - k) : k;                 // 0 at the trunk, rising outwards
+            var lv = Math.max(3, Math.min(7, Math.round(7 - along / len * 3.5 - (li === 1 ? 0 : 1))));
+            g.fillStyle = GREENS[lv]; g.shadowColor = GREENS[lv]; g.shadowBlur = cell * 0.35;
+            var x = dir < 0 ? -(len - k) * cw : (k + 0.6) * cw;
+            g.fillText(ch, x, (li - 1) * cell * 1.05);
+          }
+        });
+        g.restore();
+      });
+      // a few loose needles on the ground
+      g.shadowBlur = 0;
+      for (var i = 0; i < 26; i++) {
+        var nx = W / 2 + (Math.random() - 0.5) * W * 0.9, ny = cell * (4.3 + Math.random() * 1.4);
+        g.fillStyle = GREENS[1 + (Math.random() * 3 | 0)];
+        g.fillText(['.', ',', '·', "'", '-'][i % 5], nx, ny);
+      }
+      branchCache = { key: key, c: c };
+      return c;
+    }
+
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       var w = wrap.clientWidth, h = wrap.clientHeight;
-      cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADY * 2) * dpr);
+      cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADT + PADB) * dpr);
+    }
+    function metrics() {
+      var treeW = cv.width / (1 + PADX * 2), treeH = cv.height / (1 + PADT + PADB);
+      return { treeW: treeW, cell: treeW / model.cols, ox: treeW * PADX, oy: treeH * PADT };
+    }
+    function bulbPath(x, y, s, side) {
+      // the Figma bulb: an egg on a short dark cap, pointing away from the wire
+      ctx.beginPath();
+      ctx.ellipse(x, y + side * s * 1.25, s * 0.62, s * 0.8, 0, 0, Math.PI * 2);
     }
     function draw(time, force) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
       if (!model || (!force && wrap.style.opacity === '0')) return;
-      var treeW = cv.width / (1 + PADX * 2), cell = treeW / model.cols;
-      var ox = treeW * PADX, oy = (cv.height / (1 + PADY * 2)) * PADY;
-      var sz = Math.max(1, cell), i, p, ang, c, x, y;
-      if (!atlas || Math.abs(atlasCell - cell) > 0.25) buildAtlas(cell);
-      var S = atlas[0][0].width, top = GLYPHS.length - 1;
+      var m = metrics(), treeW = m.treeW, cell = m.cell, ox = m.ox, oy = m.oy, style = model.style;
+      var i, p, ang, c, x, y, rr;
+      var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
+
+      // branches under the tree
+      var base = model.ring[model.last];
+      if (base) {
+        var maxR = 0; model.ring.forEach(function (g) { if (g && g[1] > maxR) maxR = g[1]; });
+        var br = branches(style, cell, maxR * 2 * cell);
+        ctx.drawImage(br, Math.round(ox + base[0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
+      }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
       for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
           p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
           if (c < 0 || (c < 0.45) !== (pass === 0)) continue;
-          x = ox + (p.cx + p.r * Math.sin(ang)) * cell; y = oy + (p.j + 0.5) * cell;
+          rr = rad(style, p.r, p.a, p.j);
+          x = ox + (p.cx + rr * Math.sin(ang)) * cell; y = oy + (p.j + 0.5) * cell;
           var b = (0.25 + 0.75 * p.lum) * (0.35 + 0.65 * c);
-          var spr = (!reduce && Math.random() < 0.0025) ? atlas.spark : atlas[Math.min(top, b * (top + 1) | 0)][p.v];
+          var spr = (!reduce && Math.random() < 0.0025) ? at.spark : at[Math.min(top, b * (top + 1) | 0)][p.v];
           ctx.drawImage(spr, Math.round(x - S / 2), Math.round(y - S / 2));
         }
       }
       if (api.lights) {
-        ctx.fillStyle = '#3B4A2A';
-        var ws = Math.max(1, cell * 0.38);
+        ctx.fillStyle = '#424F2F';
+        var ws = Math.max(1, cell * 0.3);
         for (i = 0; i < model.wire.length; i++) {
           p = model.wire[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
+          rr = rad(style, p.r, p.a, p.jr);
           ctx.globalAlpha = Math.min(1, c * 4);
-          ctx.fillRect(ox + (p.cx + p.r * Math.sin(ang)) * cell - ws / 2, oy + p.j * cell + sz * 0.5, ws, ws);
+          ctx.fillRect(ox + (p.cx + rr * Math.sin(ang)) * cell - ws / 2, oy + (p.j + 0.5) * cell - ws / 2, ws, ws);
         }
+        var bs = cell * 1.0;
         for (i = 0; i < model.bulbs.length; i++) {
           p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
-          var b = reduce ? 1 : 0.3 + 0.7 * Math.max(0, Math.sin(time * 2.4 + p.ph));
-          x = ox + (p.cx + p.r * Math.sin(ang)) * cell; y = oy + p.j * cell + sz;
-          var fade = Math.min(1, c * 4), g = cell * 4.4;
-          ctx.globalAlpha = fade * b;
-          ctx.drawImage(sprite(p.col), x - g / 2, y - g / 2, g, g);
-          ctx.globalAlpha = fade * (0.45 + 0.55 * b);
-          ctx.fillStyle = p.col;
-          var bs = Math.ceil(cell * 1.05);
-          ctx.fillRect(Math.round(x - bs / 2), Math.round(y - bs / 2), bs, Math.ceil(bs * 1.3));
+          var on = reduce ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(time * 2.2 + p.ph));
+          rr = rad(style, p.r, p.a, p.jr);
+          x = ox + (p.cx + rr * Math.sin(ang)) * cell; y = oy + (p.j + 0.5) * cell;
+          var fade = Math.min(1, c * 4), gsz = cell * 4.2;
+          ctx.globalAlpha = fade * on * 0.9;
+          ctx.drawImage(sprite(p.col), x - gsz / 2, y + p.side * bs * 1.25 - gsz / 2, gsz, gsz);
+          ctx.globalAlpha = fade * (0.55 + 0.45 * on);
+          ctx.fillStyle = p.col; bulbPath(x, y, bs, p.side); ctx.fill();
+          ctx.globalAlpha = fade * 0.5 * on;
+          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(x - bs * 0.2, y + p.side * bs * 1.05, bs * 0.14, bs * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = '#424F2F'; ctx.fillRect(x - bs * 0.45, y + (p.side > 0 ? 0 : -bs * 0.45), bs * 0.9, bs * 0.45);
         }
         ctx.globalAlpha = 1;
       }
       api.hits = [];
+      var fct = api.sizeFactor;
       if (api.baubles && ornImg.length) {
         for (i = 0; i < model.orns.length; i++) {
           p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
-          var im = ornImg[p.slot % ornImg.length], w = p.size * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
-          x = ox + (p.cx + p.r * Math.sin(ang)) * cell;
+          var im = ornImg[p.slot % ornImg.length], w = p.size * fct * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
+          rr = rad(style, p.r, p.a, p.j);
+          x = ox + (p.cx + rr * Math.sin(ang)) * cell;
           y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.7);
           ctx.globalAlpha = Math.min(1, (c - 0.08) * 5);
           ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
-          if (c > 0.3) api.hits.push({ auto: i, x: x, y: y, r: w * 0.55 });
+          if (c > 0.3) api.hits.push({ auto: i, x: x, y: y, r: Math.max(w * 0.55, cell * 1.5) });
         }
         ctx.globalAlpha = 1;
       }
@@ -305,18 +421,26 @@
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
         var w = (o.s || PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;
-        var px = ox + (g.cx + g.r * 1.03 * Math.sin(an)) * cell;
+        var px = ox + (g.cx + rad(style, g.r * 1.03, o.a, g.j) * Math.sin(an)) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         ctx.globalAlpha = Math.min(1, (cc - 0.08) * 5);
         ctx.drawImage(im, px - w / 2, py - h / 2, w, h);
-        if (cc > 0.3) api.hits.push({ idx: idx, x: px, y: py, r: w * 0.55 });
+        if (cc > 0.3) api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5) });
       });
       ctx.globalAlpha = 1;
+      // the top "e", sitting on the tip of the top ring (that ring turns in place, so the e never drifts)
+      var tip = model.ring[model.first];
+      if (topImg && tip) {
+        var tw = treeW * 0.06, thh = tw * topImg.height / topImg.width;
+        var tx = ox + tip[0] * cell, ty = oy + model.first * cell - thh * 0.62 + (reduce ? 0 : Math.sin(time * 1.6) * cell * 0.25);
+        ctx.drawImage(topImg, tx - tw / 2, ty - thh / 2, tw, thh);
+      }
     }
     var PLACED_SIZE = 0.1, placedCache = {};
     function placedImg(k) {
-      if (placedCache[k]) return placedCache[k].naturalWidth ? placedCache[k] : null;
-      var im = new Image(); im.src = ORNS[k].src; placedCache[k] = im; return null;
+      if (placedCache[k] !== undefined) return placedCache[k];
+      placedCache[k] = null; crisp(ORNS[k].src, function (c) { placedCache[k] = c; });
+      return null;
     }
     function ringAt(fy) {
       if (!model) return null;
@@ -331,10 +455,6 @@
       var b = cv.getBoundingClientRect();
       return { x: (clientX - b.left) * cv.width / b.width, y: (clientY - b.top) * cv.height / b.height };
     }
-    function metrics() {
-      var treeW = cv.width / (1 + PADX * 2);
-      return { cell: treeW / model.cols, ox: treeW * PADX, oy: (cv.height / (1 + PADY * 2)) * PADY };
-    }
     // where on the tree a screen point lands: height (0..1) and angle on the cone, or null if it misses
     api.spotAt = function (clientX, clientY) {
       if (!model) return null;
@@ -345,17 +465,17 @@
       if (Math.abs(u) > 1) return null;
       return { fy: j / (model.rows - 1), a: Math.asin(u) - phi };
     };
-    // which placed ornament is under a screen point (front side only)
+    // which ornament is under a screen point (front side only)
     api.placedAt = function (clientX, clientY) {
       var q = toCanvas(clientX, clientY), best = null, bd = 1e9;
       (api.hits || []).forEach(function (h) { var d = Math.hypot(h.x - q.x, h.y - q.y); if (d < h.r && d < bd) { bd = d; best = h; } });
       return best;
     };
-    // the automatic ornaments as a list of placed ones, so each can be moved or removed on its own
+    // the automatic ornaments as a list of placed ones, so each can be moved, resized or removed on its own
     api.autoAsPlaced = function () {
       if (!model) return [];
       var keys = ornKeys();
-      return model.orns.map(function (p) { return { k: keys[p.slot % keys.length], fy: p.j / (model.rows - 1), a: p.a, s: p.size }; });
+      return model.orns.map(function (p) { return { k: keys[p.slot % keys.length], fy: p.j / (model.rows - 1), a: p.a, s: Math.round(p.size * api.sizeFactor * 100) / 100 }; });
     };
     function frame(t) {
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
@@ -368,14 +488,26 @@
     api.setOrnaments = function (list) {
       var token = ++ornToken, imgs = [], left = list.length;
       list.forEach(function (src, i) {
-        var im = new Image();
-        im.onload = im.onerror = function () { imgs[i] = im.naturalWidth ? im : null; if (--left === 0 && token === ornToken) ornImg = imgs.filter(Boolean); };
-        im.src = src;
+        crisp(src, function (c) { imgs[i] = c; if (--left === 0 && token === ornToken) ornImg = imgs.filter(Boolean); });
+      });
+    };
+    api.setTopper = function (src) { crisp(src, function (c) { if (c) topImg = c; }); };
+    // a still picture of a tree exactly as it is drawn here, for the tree chips in the panel
+    api.preview = function (key, hpx, cb) {
+      build(key, function (m) {
+        var t = TREES[key], h = hpx, w = h * t.ar;
+        var c = document.createElement('canvas');
+        c.width = Math.round(w * (1 + PADX * 2)); c.height = Math.round(h * (1 + PADT + PADB));
+        var keep = { cv: cv, ctx: ctx, model: model, phi: phi, b: api.baubles, l: api.lights, placed: state.placed };
+        cv = c; ctx = c.getContext('2d'); model = m; phi = 0.35; api.lights = false; state.placed = [];
+        draw(0, true);
+        cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; state.placed = keep.placed;
+        cb(c.toDataURL('image/png'));
       });
     };
     api.resize = size;
     api.canvas = cv;
-    api.pad = { x: PADX, y: PADY };
+    api.pad = { x: PADX, t: PADT, b: PADB };
     api.drawNow = function () { draw(performance.now() / 1000, true); };
     window.addEventListener('resize', size);
     requestAnimationFrame(frame);
@@ -398,7 +530,7 @@
   function ornList() { return ornKeys().map(function (k) { return ORNS[k].src; }); }
   function renderBaubles() {
     tree.setOrnaments(ornList());
-    topper.src = THEMES[state.theme].top;
+    tree.setTopper(THEMES[state.theme].top);
   }
 
   // ---- applying the state ----------------------------------------------
@@ -414,7 +546,8 @@
     document.documentElement.style.setProperty('--title-font', f.family);
     document.documentElement.style.setProperty('--title-weight', f.weight);
     greeting.textContent = state.msg || DEFAULT_MSG;
-    tree.baubles = state.baubles; tree.lights = state.lights;
+    tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
+    $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
     if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
 
@@ -457,6 +590,7 @@
     if (!state.lights) p.set('lights', '0');
     if (state.orn.length) p.set('orn', state.orn.join('-'));
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
+    if (state.osz !== 'm') p.set('osz', state.osz);
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
     var q = p.toString();
@@ -531,16 +665,12 @@
         x.fillRect(Math.round(xx / 3) * 3, Math.round(y / 3) * 3, fl.s, fl.s);
       });
     }
-    var th = 880, tw = th * tr.ar, tx = (W - tw) / 2, ty = 210;
+    var th = 820, tw = th * tr.ar, tx = (W - tw) / 2, ty = 200;
     tree.drawNow();
-    var pc = tree.canvas, px = tree.pad.x, py = tree.pad.y;
-    x.imageSmoothingEnabled = false; // keep the pixels crisp
-    x.drawImage(pc, tx - tw * px, ty - th * py, tw * (1 + px * 2), th * (1 + py * 2));
+    var pc = tree.canvas, pd = tree.pad;
+    x.imageSmoothingEnabled = false; // keep the glyphs crisp
+    x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
     x.imageSmoothingEnabled = true;
-    if (a.top) {
-      var w2 = 0.06 * tw, h2 = w2 * a.top.height / a.top.width, bob = Math.sin(t * 1.7) * 5;
-      x.drawImage(a.top, tx + tw / 2 - w2 / 2, ty - h2 * 0.72 + bob, w2, h2);
-    }
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
@@ -810,8 +940,6 @@
       if (drag.on) {
         e.preventDefault();
         drag.ghost.style.transform = 'translate(' + (e.clientX - 24) + 'px,' + (e.clientY - 24) + 'px)';
-        var hit = tree.spotAt(e.clientX, e.clientY);
-        wrap.classList.toggle('drop-ok', !!hit);
       }
     }
     function end(e) {
@@ -821,24 +949,24 @@
       document.removeEventListener('pointerup', end);
       document.removeEventListener('pointercancel', end);
       if (!d.on) {
-        if (d.from >= 0) {                       // a plain click on an ornament on the tree removes it
+        if (d.from >= 0) {                       // a plain click on an ornament on the tree: size or remove
           blockClickUntil = Date.now() + 350;
-          var rest = state.placed.slice(); rest.splice(d.from, 1);
-          set({ placed: rest }); showToast('Ornament removed');
+          openOrnMenu(d.from, e.clientX, e.clientY);
         }
         return;
       }
       blockClickUntil = Date.now() + 350;
-      d.ghost.remove(); document.body.classList.remove('dragging'); wrap.classList.remove('drop-ok');
+      d.ghost.remove(); document.body.classList.remove('dragging');
       var hit = e.type === 'pointerup' ? tree.spotAt(e.clientX, e.clientY) : null;
       var list = state.placed.slice();
-      if (hit) list.push({ k: d.key, fy: hit.fy, a: hit.a });
+      if (hit) list.push({ k: d.key, fy: hit.fy, a: hit.a, s: d.s || OSZ[state.osz].w });
       else if (d.from >= 0) showToast('Ornament removed');
       set({ placed: list.slice(-40) });
     }
     function start(e, key, from) {
       if (e.button > 0 || (qr && qr.mode === 'qr')) return;
-      drag = { key: key, from: from, x0: e.clientX, y0: e.clientY, on: false };
+      closeOrnMenu();
+      drag = { key: key, from: from, s: from >= 0 ? state.placed[from].s : 0, x0: e.clientX, y0: e.clientY, on: false };
       document.addEventListener('pointermove', move, { passive: false });
       document.addEventListener('pointerup', end);
       document.addEventListener('pointercancel', end);
@@ -847,6 +975,29 @@
       b.addEventListener('pointerdown', function (e) { start(e, b.dataset.orn, -1); });
       b.addEventListener('dragstart', function (e) { e.preventDefault(); });
     });
+    // small menu next to a clicked ornament: S / M / L / Remove
+    var menuEl = $('orn-menu'), menuIdx = -1;
+    function openOrnMenu(i, x, y) {
+      menuIdx = i;
+      var cur = state.placed[i] && state.placed[i].s, near = 'm';
+      ['s', 'm', 'l'].forEach(function (k) { if (cur && Math.abs(OSZ[k].w - cur) < Math.abs(OSZ[near].w - cur)) near = k; });
+      menuEl.querySelectorAll('[data-size]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.size === near ? 'true' : 'false'); });
+      menuEl.hidden = false;
+      var r = menuEl.getBoundingClientRect();
+      menuEl.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, x - r.width / 2)) + 'px';
+      menuEl.style.top = Math.max(8, y - r.height - 18) + 'px';
+    }
+    function closeOrnMenu() { menuEl.hidden = true; menuIdx = -1; }
+    window.closeOrnMenu = closeOrnMenu;
+    menuEl.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || menuIdx < 0) return;
+      var list = state.placed.slice();
+      if (b.dataset.size === 'x') { list.splice(menuIdx, 1); showToast('Ornament removed'); closeOrnMenu(); }
+      else { list[menuIdx] = Object.assign({}, list[menuIdx], { s: OSZ[b.dataset.size].w }); openOrnMenu(menuIdx, parseFloat(menuEl.style.left) + menuEl.offsetWidth / 2, parseFloat(menuEl.style.top) + menuEl.offsetHeight + 18); }
+      set({ placed: list });
+    });
+    document.addEventListener('pointerdown', function (e) { if (!menuEl.hidden && !menuEl.contains(e.target)) closeOrnMenu(); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOrnMenu(); });
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
       if (!h) return;
@@ -899,6 +1050,10 @@
     requestAnimationFrame(frame);
   })();
 
+  // tree chips in the panel show the real ASCII trees
+  Object.keys(TREES).forEach(function (k) {
+    tree.preview(k, 150, function (url) { var im = document.querySelector('[data-tree="' + k + '"] img'); if (im) im.src = url; });
+  });
   renderTree(false);
   apply();
   // colour transitions only after the first paint, so a card opens in its own colours

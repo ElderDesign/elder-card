@@ -40,19 +40,15 @@ body.ready .stage { transition: background-color .4s; }
 .fx, .qr { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 
 /* tree: centred on screen */
-.tree-wrap { position: absolute; margin: 0; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  height: min(68vh, 680px); aspect-ratio: var(--ar, 662 / 853); outline: none; perspective: 1100px; }
+.tree-wrap { position: absolute; margin: 0; left: 50%; top: 46%; transform: translate(-50%, -50%);
+  height: min(64vh, 640px); aspect-ratio: var(--ar, 662 / 853); outline: none; perspective: 1100px; }
 .tree-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* the tree is drawn as pixels on a canvas; it overhangs the box a little so edge ornaments are not cut */
 .tree-src { display: none; }
-.tree-cv { position: absolute; left: -17%; top: -4%; width: 134%; height: 108%; display: block; }
-.tree-wrap.grow .tree-cv, .tree-wrap.grow .topper { animation: grow .7s cubic-bezier(.2, .9, .25, 1.1) both; }
+.tree-cv { position: absolute; left: -17%; top: -8%; width: 134%; height: 128%; display: block; }
+.tree-wrap.grow .tree-cv { animation: grow .7s cubic-bezier(.2, .9, .25, 1.1) both; }
 @keyframes grow { from { transform: scale(.82) translateY(4%); opacity: 0; } to { transform: none; opacity: 1; } }
-.tree-wrap.grow .topper { animation-name: grow-top; }
-@keyframes grow-top { from { transform: translate(-50%, -40%) scale(.6); opacity: 0; } to { transform: translate(-50%, -72%); opacity: 1; } }
 
-.topper { position: absolute; left: 50%; top: 0; width: 6%; height: auto; transform: translate(-50%, -72%); transition: opacity .35s;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); animation: float 3.6s ease-in-out infinite alternate; }
 @keyframes float { from { translate: 0 -5px; rotate: -4deg; } to { translate: 0 5px; rotate: 4deg; } }
 
 .greeting { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); margin: 0;
@@ -143,6 +139,19 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .orn[aria-pressed="true"] { border-color: var(--accent); background: rgba(156, 125, 255, .14); }
 .orn[aria-pressed="true"] img { opacity: 1; transform: scale(1.05); }
 .orn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 2px; }
+.mini-select { display: flex; align-items: center; gap: 6px; font: 500 11px var(--sans); color: var(--muted); }
+.mini-select select { font: 500 12px var(--sans); color: var(--text); background: var(--graphite); border: 1px solid var(--line); border-radius: 8px;
+  padding: 4px 6px; cursor: pointer; }
+.mini-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.orn-menu { position: fixed; z-index: 25; display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: var(--panel);
+  border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, .5); }
+.orn-menu[hidden] { display: none; }
+.orn-menu button { min-width: 34px; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent;
+  color: var(--text); font: 500 12px var(--sans); cursor: pointer; }
+.orn-menu button:hover { background: var(--panel-2); }
+.orn-menu button[aria-pressed="true"] { border-color: var(--accent); background: rgba(156, 125, 255, .18); }
+.orn-menu .orn-del { color: #FF9DB1; }
 .orn-help { margin: 0 2px 2px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .orn { touch-action: none; -webkit-user-drag: none; user-select: none; }
 .orn-none { margin-top: 2px; }
@@ -151,7 +160,6 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .drag-ghost { position: fixed; left: 0; top: 0; width: 48px; height: 48px; object-fit: contain; pointer-events: none; z-index: 30;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .45)); }
 body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
-.tree-wrap.drop-ok .tree-cv { filter: drop-shadow(0 0 14px rgba(156, 125, 255, .55)); }
 .orn-reset { align-self: flex-start; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent;
   color: var(--muted); font: 500 12px var(--sans); cursor: pointer; }
 .orn-reset:hover { color: var(--text); background: var(--panel); }
@@ -229,5 +237,5 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .topper, .tree-wrap.grow .tree-cv, .tree-wrap.grow .topper { animation: none; }
+  .tree-wrap.grow .tree-cv { animation: none; }
 }
