@@ -319,50 +319,42 @@
     function mirror(str) {
       return str.split('').reverse().map(function (ch) { return { '\\': '/', '/': '\\', '>': '<', '<': '>', '(': ')', ')': '(' }[ch] || ch; }).join('');
     }
-    // fixed pseudo-random numbers, so the scattered twigs keep their places between redraws
-    function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-    // twigs scattered on the ground under the tree, receding into depth: far ones smaller, fainter and blurred
     function branches(style, cell, baseW) {
       var key = style + '|' + cell.toFixed(2) + '|' + baseW.toFixed(1);
       if (branchCache && branchCache.key === key) return branchCache.c;
       var c = document.createElement('canvas'), W = Math.ceil(baseW), H = Math.ceil(cell * 9);
       c.width = W; c.height = H;
-      var g = c.getContext('2d'), rand = rng({ classic: 11, swirl: 23, wave: 37 }[style]);
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      var twigs = [];
-      for (var i = 0; i < 22; i++) {
-        var z = rand();                                    // 0 = near the viewer, 1 = far back
-        var spread = 0.5 * (0.55 + 0.45 * (1 - z));          // the ground narrows towards the back
-        twigs.push({ z: z, x: W / 2 + (rand() * 2 - 1) * W * spread * 0.92, y: cell * (1.2 + (1 - z) * 6),
-          n: 3 + Math.floor(rand() * 5), ang: (rand() - 0.5) * 0.9, flip: rand() < 0.5 });
-      }
-      twigs.sort(function (a, b) { return b.z - a.z; });   // far ones first
-      twigs.forEach(function (t) {
-        var k = 0.5 + 0.5 * (1 - t.z), cw = cell * 0.95 * k;
-        var rows = bough(style, t.n); if (t.flip) rows = rows.map(mirror);
-        g.save();
-        g.translate(t.x, t.y); g.rotate(t.ang);
-        g.font = '700 ' + Math.max(5, cell * 1.12 * k).toFixed(1) + 'px ' + FONT;
-        if ('filter' in g) g.filter = t.z > 0.35 ? 'blur(' + ((t.z - 0.35) * 3.2 * k).toFixed(2) + 'px)' : 'none';
-        rows.forEach(function (row, li) {
-          for (var q = 0; q < row.length; q++) {
-            var ch = row[q]; if (ch === ' ') continue;
-            var lv = Math.max(2, Math.round(6 - t.z * 3 - (li === 1 ? 0 : 1)));
-            g.fillStyle = GREENS[lv];
-            g.globalAlpha = (0.28 + 0.55 * (1 - t.z)) * Math.min(1, (1 - Math.abs(q / row.length - 0.5) * 2) * 2.5);  // soft ends
-            g.fillText(ch, (q - row.length / 2) * cw, (li - 1) * cell * 1.0 * k);
+      var g = c.getContext('2d');
+      g.font = '700 ' + Math.max(6, cell * 0.82).toFixed(1) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var cw = cell * 0.72, art = bough(style, Math.max(6, Math.round((W / 2 - cw * 2) / cw)));
+      // four boughs: two long ones angled slightly down, two shorter ones further out and lower
+      [[-1, 0.05, 1.0, 1.3], [1, 0.05, 1.0, 1.3], [-1, 0.12, 0.72, 3.0], [1, 0.12, 0.72, 3.0]].forEach(function (b) {
+        var dir = b[0], ang = b[1] * dir, scale = b[2], y0 = cell * b[3];
+        var lines = dir < 0 ? art.map(mirror) : art;
+        var len = Math.round(lines[1].length * scale);
+        g.save(); g.translate(W / 2, y0); g.rotate(ang);
+        lines.forEach(function (line, li) {
+          var row = dir < 0 ? line.slice(line.length - len) : line.slice(0, len);
+          for (var k = 0; k < row.length; k++) {
+            var ch = row[k]; if (ch === ' ') continue;
+            var along = dir < 0 ? (row.length - 1 - k) : k;                 // 0 at the trunk, rising outwards
+            var lv = Math.max(3, Math.min(7, Math.round(7 - along / len * 3.5 - (li === 1 ? 0 : 1))));
+            g.fillStyle = GREENS[lv]; g.shadowColor = GREENS[lv]; g.shadowBlur = cell * 0.35;
+            g.globalAlpha = Math.min(1, (1 - along / len) * 3.2);          // tips fade out instead of stopping hard
+            var x = dir < 0 ? -(len - k) * cw : (k + 0.6) * cw;
+            g.fillText(ch, x, (li - 1) * cell * 0.78);
           }
         });
         g.restore();
       });
-      // a few loose needles, also fading with depth
-      for (var j = 0; j < 30; j++) {
-        var zz = rand(), nx = W / 2 + (rand() * 2 - 1) * W * 0.45 * (0.55 + 0.45 * (1 - zz)), ny = cell * (1 + (1 - zz) * 6.8);
-        g.globalAlpha = 0.2 + 0.4 * (1 - zz); g.fillStyle = GREENS[2 + (j % 3)];
-        g.font = '700 ' + Math.max(5, cell * (0.6 + 0.5 * (1 - zz))).toFixed(1) + 'px ' + FONT;
-        g.fillText(['.', ',', '·', "'", '-'][j % 5], nx, ny);
-      }
       g.globalAlpha = 1;
+      // a few loose needles on the ground
+      g.shadowBlur = 0;
+      for (var i = 0; i < 26; i++) {
+        var nx = W / 2 + (Math.random() - 0.5) * W * 0.9, ny = cell * (5 + Math.random() * 2.5);
+        g.fillStyle = GREENS[1 + (Math.random() * 3 | 0)];
+        g.fillText(['.', ',', '·', "'", '-'][i % 5], nx, ny);
+      }
       branchCache = { key: key, c: c };
       return c;
     }
@@ -393,8 +385,8 @@
       var base = model.ring[model.last];
       if (base) {
         var maxR = 0; model.ring.forEach(function (g) { if (g && g[1] > maxR) maxR = g[1]; });
-        var br = branches(style, cell, Math.min(maxR * 2 * cell * 1.05, cv.width * 0.96));
-        ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last - 1.5) * cell));
+        var br = branches(style, cell, Math.min(maxR * 2 * cell * 0.78, cv.width * 0.96));
+        ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
       for (var pass = 0; pass < 2; pass++) {
