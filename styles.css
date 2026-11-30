@@ -140,6 +140,17 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .orn[aria-pressed="true"] img { opacity: 1; transform: scale(1.05); }
 .orn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 2px; }
+.switch.small { min-height: 22px; font-size: 12px; gap: 6px; }
+/* glass title: see-through white/lilac fill, a bright rim and a soft glow */
+.greeting.glass { color: transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .98) 0%, rgba(255, 255, 255, .62) 42%, rgba(210, 214, 250, .32) 52%, rgba(156, 125, 255, .45) 78%, rgba(255, 255, 255, .85) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, .55);
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, .5)) drop-shadow(0 4px 14px rgba(156, 125, 255, .38)); }
+body.light .greeting.glass {
+  background: linear-gradient(180deg, rgba(38, 34, 36, .95) 0%, rgba(38, 34, 36, .6) 45%, rgba(156, 125, 255, .55) 70%, rgba(38, 34, 36, .85) 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 1px rgba(38, 34, 36, .35);
+  filter: drop-shadow(0 3px 10px rgba(156, 125, 255, .3)); }
 .label-note { font: 400 11px var(--sans); color: var(--muted); }
 #orn-sections { display: flex; flex-direction: column; gap: 6px; }
 .mini-select { display: flex; align-items: center; gap: 6px; font: 500 11px var(--sans); color: var(--muted); }

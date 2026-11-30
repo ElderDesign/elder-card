@@ -65,6 +65,7 @@
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 40),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
+    glass: params.get('glass') !== '0',
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
@@ -576,6 +577,8 @@
     document.documentElement.style.setProperty('--title-font', f.family);
     document.documentElement.style.setProperty('--title-weight', f.weight);
     greeting.textContent = state.msg || DEFAULT_MSG;
+    greeting.classList.toggle('glass', state.glass);
+    $('glass-on').checked = state.glass;
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
@@ -622,6 +625,7 @@
     if (state.orn.length) p.set('orn', state.orn.join('-'));
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
     if (state.osz !== 'm') p.set('osz', state.osz);
+    if (!state.glass) p.set('glass', '0');
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
     var q = p.toString();
@@ -635,6 +639,7 @@
   $('snow-on').addEventListener('change', function (e) { set({ snow: e.target.checked }); });
   $('baubles-on').addEventListener('change', function (e) { set({ baubles: e.target.checked }); });
   $('lights-on').addEventListener('change', function (e) { set({ lights: e.target.checked }); });
+  $('glass-on').addEventListener('change', function (e) { set({ glass: e.target.checked }); });
   msgInput.value = state.msg;
   msgInput.addEventListener('input', function () { set({ msg: msgInput.value.slice(0, 40) }); });
   $('make').addEventListener('click', function () { set({ view: false }); requestAnimationFrame(function () { if (qr) qr.relayout(); }); });
@@ -706,7 +711,19 @@
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
     while (x.measureText(state.msg || DEFAULT_MSG).width > W - 120 && size > 40) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-    x.fillText(state.msg || DEFAULT_MSG, W / 2, H - 80);
+    var msg = state.msg || DEFAULT_MSG;
+    if (state.glass) {
+      var top = H - 80 - size * 0.8, gr = x.createLinearGradient(0, top, 0, H - 80 + size * 0.2);
+      var stops = light ? [[0, 'rgba(38,34,36,.95)'], [0.45, 'rgba(38,34,36,.6)'], [0.7, 'rgba(156,125,255,.55)'], [1, 'rgba(38,34,36,.85)']]
+                        : [[0, 'rgba(255,255,255,.98)'], [0.42, 'rgba(255,255,255,.62)'], [0.52, 'rgba(210,214,250,.32)'], [0.78, 'rgba(156,125,255,.45)'], [1, 'rgba(255,255,255,.85)']];
+      stops.forEach(function (st) { gr.addColorStop(st[0], st[1]); });
+      x.save();
+      x.shadowColor = 'rgba(156,125,255,.4)'; x.shadowBlur = 22; x.shadowOffsetY = 6;
+      x.fillStyle = gr; x.fillText(msg, W / 2, H - 80);
+      x.shadowColor = 'transparent';
+      x.lineWidth = 1.6; x.strokeStyle = light ? 'rgba(38,34,36,.35)' : 'rgba(255,255,255,.55)'; x.strokeText(msg, W / 2, H - 80);
+      x.restore();
+    } else x.fillText(msg, W / 2, H - 80);
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
   }
   function savePNG() {
