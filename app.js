@@ -476,7 +476,7 @@
 
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
-  function showToast(t) { toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, 1800); }
+  function showToast(t) { toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
   function setMenu(open) { menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   shareBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(menu.hidden); });
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
@@ -489,6 +489,8 @@
         function () { showToast('Link copied'); }, function () { window.prompt('Copy this link', url); });
     } else if (a === 'png') {
       savePNG();
+    } else if (a === 'video') {
+      saveVideo();
     }
     setMenu(false);
   });
@@ -498,45 +500,100 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
 
-  // ---- PNG of the card (a still frame: the link carries the animation) --
+  // ---- downloads: a PNG still, or a short video of the living card --------
   function loadImg(src) {
     return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; });
   }
-  function savePNG() {
-    var W = 1080, H = 1350, t = TREES[state.tree], th = THEMES[state.theme], bg = BGS[state.bg], light = isLight(bg);
+  var CARD_W = 1080, CARD_H = 1350;
+  function prepareCard() {
     var f = FONTS[state.font];
     var fontLoad = document.fonts && document.fonts.load ? document.fonts.load(f.weight + ' 96px ' + f.family) : Promise.resolve();
-    Promise.all([null, loadImg(th.top), null, null, loadImg('assets/logo-e.svg'), null, fontLoad.catch(function () {})])
-      .then(function (r) {
-        var c = document.createElement('canvas'); c.width = W; c.height = H;
-        var x = c.getContext('2d');
-        x.fillStyle = bg; x.fillRect(0, 0, W, H);
-        var gridC = GRIDS[state.grid];
-        if (gridC) {
-          x.strokeStyle = rgba(gridC, light ? 0.55 : 0.32); x.lineWidth = 1.5;
-          for (var gx = (W / 2) % 72; gx < W; gx += 72) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
-          for (var gy = (H / 2) % 72; gy < H; gy += 72) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
-        }
-        if (state.snow) {
-          x.fillStyle = light ? 'rgba(38,34,36,.35)' : 'rgba(230,232,224,.55)';
-          for (var s = 0; s < 120; s++) { var sz = [2, 3, 4, 6][s % 4] * 1.5; x.fillRect(Math.round(Math.random() * W / 3) * 3, Math.round(Math.random() * H / 3) * 3, sz, sz); }
-        }
-        var th_ = 880, tw = th_ * t.ar, tx = (W - tw) / 2, ty = 210;
-        tree.drawNow();
-        var pc = tree.canvas, px = tree.pad.x, py = tree.pad.y;
-        x.imageSmoothingEnabled = false; // keep the pixels crisp
-        x.drawImage(pc, tx - tw * px, ty - th_ * py, tw * (1 + px * 2), th_ * (1 + py * 2));
-        x.imageSmoothingEnabled = true;
-        if (r[1]) { var w2 = 0.06 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
-        x.fillStyle = light ? '#262224' : '#FFFFFF';
-        x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-        var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
-        while (x.measureText(state.msg || DEFAULT_MSG).width > W - 120 && size > 40) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-        x.fillText(state.msg || DEFAULT_MSG, W / 2, H - 80);
-        if (r[4]) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(r[4], 56, 56, 64, 64 * r[4].height / r[4].width); x.restore(); }
-        download(c, 'elder-new-year-card.png');
-        showToast('Image saved');
+    return Promise.all([loadImg(THEMES[state.theme].top), loadImg('assets/logo-e.svg'), fontLoad.catch(function () {})]).then(function (r) {
+      var flakes = [];
+      for (var i = 0; i < 120; i++) flakes.push({ x: Math.random() * CARD_W, y: Math.random() * CARD_H, s: [2, 3, 4, 6][i % 4] * 1.5, v: 40 + Math.random() * 60, ph: Math.random() * 6.28 });
+      return { top: r[0], logo: r[1], flakes: flakes };
+    });
+  }
+  // one frame of the card; t = seconds since the start (moves the snow and the top e)
+  function drawCard(x, a, t) {
+    var W = CARD_W, H = CARD_H, tr = TREES[state.tree], bg = BGS[state.bg], light = isLight(bg), f = FONTS[state.font];
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    var gridC = GRIDS[state.grid];
+    if (gridC) {
+      x.strokeStyle = rgba(gridC, light ? 0.55 : 0.32); x.lineWidth = 1.5;
+      for (var gx = (W / 2) % 72; gx < W; gx += 72) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+      for (var gy = (H / 2) % 72; gy < H; gy += 72) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+    }
+    if (state.snow) {
+      x.fillStyle = light ? 'rgba(38,34,36,.3)' : 'rgba(230,232,224,.3)';
+      a.flakes.forEach(function (fl) {
+        var y = (fl.y + fl.v * t) % (H + 20), xx = fl.x + Math.sin(fl.ph + t * 0.8) * 12;
+        x.fillRect(Math.round(xx / 3) * 3, Math.round(y / 3) * 3, fl.s, fl.s);
       });
+    }
+    var th = 880, tw = th * tr.ar, tx = (W - tw) / 2, ty = 210;
+    tree.drawNow();
+    var pc = tree.canvas, px = tree.pad.x, py = tree.pad.y;
+    x.imageSmoothingEnabled = false; // keep the pixels crisp
+    x.drawImage(pc, tx - tw * px, ty - th * py, tw * (1 + px * 2), th * (1 + py * 2));
+    x.imageSmoothingEnabled = true;
+    if (a.top) {
+      var w2 = 0.06 * tw, h2 = w2 * a.top.height / a.top.width, bob = Math.sin(t * 1.7) * 5;
+      x.drawImage(a.top, tx + tw / 2 - w2 / 2, ty - h2 * 0.72 + bob, w2, h2);
+    }
+    x.fillStyle = light ? '#262224' : '#FFFFFF';
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
+    while (x.measureText(state.msg || DEFAULT_MSG).width > W - 120 && size > 40) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    x.fillText(state.msg || DEFAULT_MSG, W / 2, H - 80);
+    if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
+  }
+  function savePNG() {
+    prepareCard().then(function (a) {
+      var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
+      drawCard(c.getContext('2d'), a, 0);
+      download(c, 'elder-new-year-card.png');
+      showToast('Image saved');
+    });
+  }
+  // MP4 where the browser can record it (Chrome, Safari), otherwise WebM (Firefox)
+  function videoType() {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
+    var types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+    return null;
+  }
+  var recording = false;
+  function saveVideo() {
+    var type = videoType();
+    if (!type) { showToast('This browser cannot record video, try Chrome'); return; }
+    if (recording) return;
+    recording = true;
+    var SECONDS = 6;
+    prepareCard().then(function (a) {
+      var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
+      var x = c.getContext('2d'), chunks = [], t0 = performance.now(), raf = 0;
+      var rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8000000 });
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        cancelAnimationFrame(raf); recording = false;
+        var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+        var url = URL.createObjectURL(new Blob(chunks, { type: type.split(';')[0] }));
+        var link = document.createElement('a'); link.download = 'elder-new-year-card.' + ext; link.href = url;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        showToast('Video saved (' + ext.toUpperCase() + ')');
+      };
+      function step() {
+        var t = (performance.now() - t0) / 1000;
+        drawCard(x, a, t);
+        if (t < SECONDS) raf = requestAnimationFrame(step); else if (rec.state !== 'inactive') rec.stop();
+      }
+      drawCard(x, a, 0);
+      rec.start(500);
+      showToast('Recording a ' + SECONDS + ' second video…');
+      step();
+    }).catch(function () { recording = false; showToast('Could not record the video'); });
   }
 
   // ---- background: pixel snow + tiny twinkling squares (digital look) --
