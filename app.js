@@ -205,13 +205,17 @@
       wave: [['.', ',', '.'], [',', '-', '·'], ['^', '=', 'l'], ['^', '*', 'r'], ['*', 'v', 'l'], ['#', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']]
     };
     var GREENS = ['#1E5B23', '#25732B', '#2F8F33', '#3CAA3C', '#52C447', '#73DB57', '#9BEE6C', '#CCFF9A'];
+    // on light backgrounds (the soft gradient): cream for the sparse marks down to near-black brown for the dense ones
+    var BROWNS = ['#EADFC8', '#D8C4A2', '#B99B74', '#8F6F4F', '#6A4D35', '#4A3324', '#2E1F15', '#160E09'];
+    function ramp() { return api.palette === 'dark' ? BROWNS : GREENS; }
     // bulbs as in Figma "LAMPICE": lilac, pink, blue, orange, wine, yellow; hanging below and above the wire
     var BULBS = ['#9C7DFF', '#E24A6A', '#6196FF', '#FFB368', '#7F003A', '#FFE885'];
     var FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
     var atlases = {}, atlasCell = 0;
     function atlasFor(style, cell) {
       if (Math.abs(atlasCell - cell) > 0.25) { atlases = {}; atlasCell = cell; }
-      if (atlases[style]) return atlases[style];
+      var akey = style + '|' + (api.palette || 'green');
+      if (atlases[akey]) return atlases[akey];
       var set = GLYPH_SETS[style], at = [];
       var S = Math.ceil(cell * 2.2), font = '700 ' + Math.max(7, cell * 1.12).toFixed(1) + 'px ' + FONT;
       for (var b = 0; b < set.length; b++) {
@@ -219,8 +223,9 @@
           var c = document.createElement('canvas'); c.width = c.height = S;
           var g = c.getContext('2d');
           g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.shadowColor = GREENS[b]; g.shadowBlur = cell * (0.15 + b * 0.07);   // soft glow, stronger on bright glyphs
-          g.fillStyle = GREENS[b]; g.fillText(ch, S / 2, S / 2);
+          var RP = ramp(), dark = api.palette === 'dark';
+          g.shadowColor = RP[b]; g.shadowBlur = dark ? cell * 0.08 : cell * (0.15 + b * 0.07);   // soft glow on dark backgrounds only
+          g.fillStyle = RP[b]; g.fillText(ch, S / 2, S / 2);
           return c;
         }));
       }
@@ -228,7 +233,7 @@
       var wg = w.getContext('2d'); wg.font = font; wg.textAlign = 'center'; wg.textBaseline = 'middle';
       wg.shadowColor = '#E6FFD0'; wg.shadowBlur = cell; wg.fillStyle = '#F4FFE6'; wg.fillText('@', S / 2, S / 2);
       at.spark = w;
-      return (atlases[style] = at);
+      return (atlases[akey] = at);
     }
     var model = null, ornImg = [], topImg = null, glow = {}, phi = 0.35, last = 0, dpr = 1, cache = {};
     var api = { baubles: true, lights: true, sizeFactor: 1, look: 'digital' };
@@ -410,7 +415,7 @@
       return str.split('').reverse().map(function (ch) { return { '\\': '/', '/': '\\', '>': '<', '<': '>', '(': ')', ')': '(' }[ch] || ch; }).join('');
     }
     function branches(style, cell, baseW) {
-      var key = style + '|' + cell.toFixed(2) + '|' + baseW.toFixed(1);
+      var key = style + '|' + (api.palette || 'green') + '|' + cell.toFixed(2) + '|' + baseW.toFixed(1);
       if (branchCache && branchCache.key === key) return branchCache.c;
       var c = document.createElement('canvas'), W = Math.ceil(baseW), H = Math.ceil(cell * 9);
       c.width = W; c.height = H;
@@ -429,7 +434,7 @@
             var ch = row[k]; if (ch === ' ') continue;
             var along = dir < 0 ? (row.length - 1 - k) : k;                 // 0 at the trunk, rising outwards
             var lv = Math.max(3, Math.min(7, Math.round(7 - along / len * 3.5 - (li === 1 ? 0 : 1))));
-            g.fillStyle = GREENS[lv]; g.shadowColor = GREENS[lv]; g.shadowBlur = cell * 0.35;
+            g.fillStyle = ramp()[lv]; g.shadowColor = ramp()[lv]; g.shadowBlur = cell * 0.35;
             g.globalAlpha = Math.min(1, (1 - along / len) * 3.2);          // tips fade out instead of stopping hard
             var x = dir < 0 ? -(len - k) * cw : (k + 0.6) * cw;
             g.fillText(ch, x, (li - 1) * cell * 0.64);
@@ -442,7 +447,7 @@
       g.shadowBlur = 0;
       for (var i = 0; i < 26; i++) {
         var nx = W / 2 + (Math.random() - 0.5) * W * 0.9, ny = cell * (5 + Math.random() * 2.5);
-        g.fillStyle = GREENS[1 + (Math.random() * 3 | 0)];
+        g.fillStyle = ramp()[1 + (Math.random() * 3 | 0)];
         g.fillText(['.', ',', '·', "'", '-'][i % 5], nx, ny);
       }
       branchCache = { key: key, c: c };
@@ -682,6 +687,8 @@
     $('glass-on').checked = state.glass;
     if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
     document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
+    var pal = state.grid === 'gradient' ? 'dark' : 'green';
+    if (tree.palette !== pal) { tree.palette = pal; if (typeof refreshPreviews === 'function') refreshPreviews(); }
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
