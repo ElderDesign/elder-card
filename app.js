@@ -1,115 +1,266 @@
 /*
  * Elder New Year card — page logic.
- * The card's settings live in the page URL (?tree=2&snow=0&baubles=0&msg=...),
- * so a link is the whole card: whoever opens it sees exactly what was made.
+ * The card's settings live in the page URL (?tree=2&theme=3&bg=forest&...), so a link is the whole card.
+ * A shared link carries s=1: whoever opens it sees only the card and a "Make your own card" button.
  */
 (function () {
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---- trees (Figma: Holiday Campaign / elementi_dark / Jelka 1-3) -------
-  // Bauble spots are fractions of the tree box: x, y, size (of tree width), ornament file.
+  // ---- options (Figma: Holiday Campaign / elementi_dark, e.colors.) ----
+  // Bauble spots are fractions of the tree box: x, y, size (of tree width).
   var TREES = {
     '1': { name: 'Classic', src: 'assets/trees/tree1.svg', ar: 662.595 / 853.193, spots: [
-      [0.60, 0.20, 0.11, 7], [0.40, 0.31, 0.10, 6], [0.56, 0.43, 0.12, 3], [0.33, 0.52, 0.12, 1],
-      [0.72, 0.60, 0.10, 5], [0.46, 0.66, 0.11, 2], [0.22, 0.80, 0.11, 8], [0.62, 0.84, 0.13, 4], [0.84, 0.86, 0.10, 7] ] },
+      [0.40, 0.31, 0.10], [0.56, 0.43, 0.12], [0.33, 0.52, 0.12], [0.72, 0.60, 0.10],
+      [0.46, 0.66, 0.11], [0.22, 0.80, 0.11], [0.62, 0.84, 0.13], [0.84, 0.86, 0.10] ] },
     '2': { name: 'Swirl', src: 'assets/trees/tree2.svg', ar: 769.033 / 920.129, spots: [
-      [0.56, 0.17, 0.09, 6], [0.42, 0.29, 0.10, 7], [0.66, 0.38, 0.11, 3], [0.36, 0.50, 0.12, 5],
-      [0.70, 0.56, 0.10, 1], [0.50, 0.66, 0.11, 2], [0.24, 0.73, 0.10, 8], [0.66, 0.82, 0.12, 4], [0.86, 0.90, 0.09, 7] ] },
+      [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
+      [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
     '3': { name: 'Wave', src: 'assets/trees/tree3.svg', ar: 643.046 / 888.681, spots: [
-      [0.50, 0.17, 0.10, 6], [0.38, 0.30, 0.10, 4], [0.62, 0.36, 0.11, 7], [0.46, 0.48, 0.12, 5],
-      [0.74, 0.54, 0.10, 1], [0.30, 0.62, 0.11, 2], [0.58, 0.70, 0.12, 3], [0.22, 0.86, 0.11, 8], [0.74, 0.88, 0.12, 6] ] }
+      [0.38, 0.30, 0.10], [0.62, 0.36, 0.11], [0.46, 0.48, 0.12], [0.74, 0.54, 0.10],
+      [0.30, 0.62, 0.11], [0.58, 0.70, 0.12], [0.22, 0.86, 0.11], [0.74, 0.88, 0.12] ] }
   };
-  var ORDER = ['1', '2', '3'];
-  var DEFAULT_MSG = 'Happy New Year';
+  // Figma "Tema 1-3": the "e" goes on top of the tree, two glass ornaments hang on it
+  var THEMES = {
+    '1': { name: 'Theme 1', top: 'assets/top/t1.svg', orn: ['assets/orn/t1a.svg', 'assets/orn/t1b.svg'] },
+    '2': { name: 'Theme 2', top: 'assets/top/t2.svg', orn: ['assets/orn/t2a.svg', 'assets/orn/t2b.svg'] },
+    '3': { name: 'Theme 3', top: 'assets/top/t3.svg', orn: ['assets/orn/t3a.svg', 'assets/orn/t3b.svg'] }
+  };
+  var BGS = { graphite: '#262224', black: '#000000', forest: '#20332D', wine: '#7F003A', blue: '#6196FF', lilac: '#9C7DFF', bone: '#E6E8E0' };
+  var GRIDS = { blue: '#6196FF', lilac: '#9C7DFF', lime: '#D7F4AE', pink: '#F6BEFF', bone: '#E6E8E0', off: null };
+  var FONTS = {
+    poppins: { name: 'Poppins', family: '"Poppins", system-ui, sans-serif', weight: 200 },
+    junge: { name: 'Junge', family: '"Junge", Georgia, serif', weight: 400 },
+    jura: { name: 'Jura', family: '"Jura", system-ui, sans-serif', weight: 300 }
+  };
+  var LIGHT_COLORS = ['#E24A6A', '#FFB368', '#FFE885', '#9C7DFF', '#6196FF'];
+  var DEFAULT_MSG = 'Happy New Year!';
 
   // ---- state from the URL ---------------------------------------------
   var params = new URLSearchParams(location.search);
+  function pick(name, table, dflt) { var v = params.get(name); return Object.prototype.hasOwnProperty.call(table, v) ? v : dflt; }
   var state = {
-    tree: TREES[params.get('tree')] ? params.get('tree') : null,
+    tree: pick('tree', TREES, '1'),
+    theme: pick('theme', THEMES, '1'),
+    bg: pick('bg', BGS, 'graphite'),
+    grid: pick('grid', GRIDS, 'blue'),
+    font: pick('font', FONTS, 'poppins'),
     snow: params.get('snow') !== '0',
     baubles: params.get('baubles') !== '0',
-    msg: (params.get('msg') || '').slice(0, 40)
+    lights: params.get('lights') !== '0',
+    msg: (params.get('msg') || '').slice(0, 40),
+    view: params.get('s') === '1'
   };
 
-  var qr = null; // set up below
-  var wrap = $('tree-wrap'), img = $('tree-img'), layer = $('baubles-layer');
-  var hint = $('hint'), msgInput = $('msg'), greeting = $('greeting');
+  var wrap = $('tree-wrap'), img = $('tree-img'), layer = $('baubles-layer'), topper = $('topper'), lightsSvg = $('lights');
+  var hint = $('hint'), msgInput = $('msg'), greeting = $('greeting'), stage = $('stage');
+  var qr = null, fx = null; // set up below
 
-  // ---- tree chips -----------------------------------------------------
-  ORDER.forEach(function (key) {
-    var t = TREES[key];
+  function isLight(hex) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 170;
+  }
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+
+  // ---- panel controls --------------------------------------------------
+  function chip(parent, key, label, inner, onPick, kind) {
     var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.dataset.tree = key;
-    b.setAttribute('aria-label', t.name);
-    b.innerHTML = '<img src="' + t.src + '" alt=""><span>' + t.name + '</span>';
-    b.addEventListener('click', function () { pickTree(key); });
-    $('trees').appendChild(b);
+    b.type = 'button'; b.className = 'chip'; b.dataset[kind] = key;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = inner + '<span>' + label + '</span>';
+    b.addEventListener('click', function () { onPick(key); });
+    parent.appendChild(b);
+  }
+  Object.keys(TREES).forEach(function (k) {
+    chip($('trees'), k, TREES[k].name, '<img src="' + TREES[k].src + '" alt="">', function (key) { set({ tree: key }); }, 'tree');
+  });
+  Object.keys(THEMES).forEach(function (k) {
+    var t = THEMES[k];
+    chip($('themes'), k, t.name, '<span class="trio"><img src="' + t.top + '" alt=""><img src="' + t.orn[0] + '" alt=""><img src="' + t.orn[1] + '" alt=""></span>',
+      function (key) { set({ theme: key }); }, 'theme');
+  });
+  function swatches(parent, table, field, labelFn) {
+    Object.keys(table).forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw' + (table[k] ? '' : ' none'); b.dataset.key = k; b.dataset.field = field;
+      if (table[k]) b.style.setProperty('--c', table[k]);
+      else b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 19L19 5"/></svg>';
+      b.setAttribute('aria-label', labelFn(k));
+      b.addEventListener('click', function () { var o = {}; o[field] = k; set(o); });
+      parent.appendChild(b);
+    });
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  swatches($('bgs'), BGS, 'bg', function (k) { return 'Background: ' + cap(k); });
+  swatches($('grids'), GRIDS, 'grid', function (k) { return k === 'off' ? 'No grid' : 'Grid: ' + cap(k); });
+  Object.keys(FONTS).forEach(function (k) {
+    var f = FONTS[k], b = document.createElement('button');
+    b.type = 'button'; b.className = 'font-btn'; b.dataset.font = k;
+    b.style.fontFamily = f.family; b.style.fontWeight = Math.max(300, f.weight);
+    b.textContent = f.name;
+    b.addEventListener('click', function () { set({ font: k }); });
+    $('fonts').appendChild(b);
   });
 
+  // ---- tree, ornaments, lights ----------------------------------------
+  var growT;
   function renderTree(animate) {
-    var key = state.tree || '1';
-    var t = TREES[key];
+    var t = TREES[state.tree];
     wrap.style.setProperty('--ar', t.ar);
-    img.src = t.src;
+    if (img.getAttribute('src') !== t.src) img.src = t.src;
+    renderBaubles();
+    buildLights();
+    if (animate && !reduce) {
+      wrap.classList.remove('grow'); void wrap.offsetWidth; wrap.classList.add('grow');
+      clearTimeout(growT); growT = setTimeout(function () { wrap.classList.remove('grow'); }, 800);
+    }
+  }
+  function renderBaubles() {
+    var t = TREES[state.tree], th = THEMES[state.theme];
     layer.innerHTML = '';
     t.spots.forEach(function (s, i) {
       var o = document.createElement('img');
-      o.className = 'bauble';
-      o.src = 'assets/orn/' + s[3] + '.svg';
-      o.alt = '';
-      o.style.left = (s[0] * 100) + '%';
-      o.style.top = (s[1] * 100) + '%';
-      o.style.width = (s[2] * 100) + '%';
-      o.style.animationDelay = (-i * 0.9) + 's';
+      o.className = 'bauble'; o.alt = '';
+      o.src = th.orn[i % 2];
+      o.style.left = (s[0] * 100) + '%'; o.style.top = (s[1] * 100) + '%'; o.style.width = (s[2] * 100) + '%';
+      o.style.animationDelay = (-i * 0.7) + 's';
       layer.appendChild(o);
     });
-    if (animate) { wrap.classList.remove('grow'); void wrap.offsetWidth; wrap.classList.add('grow'); }
+    topper.src = th.top;
   }
 
-  function syncUI() {
-    document.querySelectorAll('.chip').forEach(function (c) {
-      c.setAttribute('aria-pressed', c.dataset.tree === (state.tree || '1') ? 'true' : 'false');
+  // Garlands follow the real outline of the tree drawing: we read where the tree is opaque on a few rows.
+  var maskCache = {};
+  function treeMask(src, ar, cb) {
+    if (maskCache[src]) return cb(maskCache[src]);
+    var im = new Image();
+    im.onload = function () {
+      var w = 240, h = Math.round(w / ar), c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+      var d; try { d = x.getImageData(0, 0, w, h).data; } catch (e) { d = null; }
+      var mask = {
+        w: w, h: h, data: d,
+        row: function (fy) {
+          var y = Math.round(fy * (h - 1)), L = -1, R = -1;
+          if (!d) return [0.5 - fy * 0.45, 0.5 + fy * 0.45];
+          for (var i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 120) { if (L < 0) L = i; R = i; }
+          return L < 0 ? null : [L / w, R / w];
+        }
+      };
+      maskCache[src] = mask; cb(mask);
+    };
+    im.src = src;
+  }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function buildLights() {
+    var t = TREES[state.tree], key = state.tree;
+    treeMask(t.src, t.ar, function (mask) {
+      if (key !== state.tree) return;
+      var W = 1000, H = Math.round(1000 / t.ar);
+      lightsSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      lightsSvg.innerHTML = '';
+      var defs = el('defs', {}, lightsSvg);
+      var f = el('filter', { id: 'glow', x: '-150%', y: '-150%', width: '400%', height: '400%' }, defs);
+      el('feGaussianBlur', { stdDeviation: 9 }, f);
+      var n = 0;
+      [0.30, 0.50, 0.69, 0.87].forEach(function (fy, row) {
+        var ext = mask.row(fy); if (!ext) return;
+        var inset = (ext[1] - ext[0]) * 0.06;
+        var x0 = (ext[0] + inset) * W, x2 = (ext[1] - inset) * W, y0 = (fy - 0.035) * H, sag = 0.075 * H;
+        var cx = (x0 + x2) / 2, cy = y0 + sag * 2;           // quadratic control point -> a drooping garland
+        el('path', { d: 'M' + x0 + ' ' + y0 + ' Q' + cx + ' ' + cy + ' ' + x2 + ' ' + y0, stroke: '#424F2F', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, lightsSvg);
+        var count = Math.max(4, Math.round((x2 - x0) / 62));
+        for (var i = 0; i < count; i++) {
+          var u = (i + 0.5) / count, a = 1 - u;
+          var px = a * a * x0 + 2 * a * u * cx + u * u * x2, py = a * a * y0 + 2 * a * u * cy + u * u * y0;
+          var down = (i + row) % 2 === 0, col = LIGHT_COLORS[n % LIGHT_COLORS.length];
+          var g = el('g', { class: 'bulb', transform: 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')' + (down ? '' : ' rotate(180)') }, lightsSvg);
+          g.style.animationDelay = (-((n * 0.37) % 2.2)).toFixed(2) + 's';
+          g.style.animationDuration = (1.8 + (n % 4) * 0.25) + 's';
+          el('ellipse', { cx: 0, cy: 22, rx: 20, ry: 24, fill: col, opacity: 0.55, filter: 'url(#glow)' }, g);
+          el('path', { d: 'M-11 14 C-11 2 -6 -2 0 -2 C6 -2 11 2 11 14 C11 30 6 34 0 34 C-6 34 -11 30 -11 14Z', fill: col, transform: 'translate(0 4)' }, g);
+          el('ellipse', { cx: -4, cy: 14, rx: 3, ry: 6, fill: '#fff', opacity: 0.45 }, g);
+          el('rect', { x: -7, y: -4, width: 14, height: 8, rx: 3, fill: '#424F2F' }, g);
+          n++;
+        }
+      });
+      lightsSvg.classList.toggle('off', !state.lights);
     });
-    $('tree-name').textContent = TREES[state.tree || '1'].name;
-    hint.textContent = qr && qr.mode === 'qr' ? 'Scan it, or click to see the tree' : 'Click the tree for its QR code';
-    layer.classList.toggle('off', !state.baubles);
-    $('snow-on').checked = state.snow;
-    $('baubles-on').checked = state.baubles;
-    snow.on = state.snow;
-    $('snow').classList.toggle('off', !state.snow);
-    greeting.textContent = state.msg || DEFAULT_MSG;
   }
 
-  function cardURL() {
+  // ---- applying the state ----------------------------------------------
+  function apply() {
+    var bg = BGS[state.bg], light = isLight(bg);
+    stage.style.setProperty('--bg', bg);
+    document.body.classList.toggle('light', light);
+    document.documentElement.style.setProperty('--ink', light ? '#262224' : '#FFFFFF');
+    var gridC = GRIDS[state.grid];
+    document.querySelector('.grid').classList.toggle('off', !gridC);
+    if (gridC) document.documentElement.style.setProperty('--grid', rgba(gridC, light ? 0.55 : 0.32));
+    var f = FONTS[state.font];
+    document.documentElement.style.setProperty('--title-font', f.family);
+    document.documentElement.style.setProperty('--title-weight', f.weight);
+    greeting.textContent = state.msg || DEFAULT_MSG;
+    layer.classList.toggle('off', !state.baubles);
+    topper.style.opacity = state.baubles ? '' : '0';
+    lightsSvg.classList.toggle('off', !state.lights);
+    document.body.classList.toggle('view', state.view);
+    if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
+
+    document.querySelectorAll('[data-tree]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.tree === state.tree ? 'true' : 'false'); });
+    document.querySelectorAll('[data-theme]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.theme === state.theme ? 'true' : 'false'); });
+    document.querySelectorAll('.sw').forEach(function (c) { c.setAttribute('aria-pressed', state[c.dataset.field] === c.dataset.key ? 'true' : 'false'); });
+    document.querySelectorAll('[data-font]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.font === state.font ? 'true' : 'false'); });
+    $('snow-on').checked = state.snow; $('baubles-on').checked = state.baubles; $('lights-on').checked = state.lights;
+    hint.textContent = qr && qr.mode === 'qr' ? 'Scan it, or click to see the tree' : 'Click the tree for its QR code';
+  }
+
+  function set(changes) {
+    var treeChanged = changes.tree && changes.tree !== state.tree;
+    var themeChanged = changes.theme && changes.theme !== state.theme;
+    for (var k in changes) state[k] = changes[k];
+    if (treeChanged) {
+      if (qr && qr.mode === 'qr') { renderTree(false); qr.toTree(); } else renderTree(true);
+    } else if (themeChanged) renderBaubles();
+    writeURL(); apply();
+  }
+
+  // The address bar keeps the editor link; links that are shared carry s=1 (card only).
+  function cardURL(shared) {
     var p = new URLSearchParams();
-    if (state.tree) p.set('tree', state.tree);
+    if (state.tree !== '1') p.set('tree', state.tree);
+    if (state.theme !== '1') p.set('theme', state.theme);
+    if (state.bg !== 'graphite') p.set('bg', state.bg);
+    if (state.grid !== 'blue') p.set('grid', state.grid);
+    if (state.font !== 'poppins') p.set('font', state.font);
     if (!state.snow) p.set('snow', '0');
     if (!state.baubles) p.set('baubles', '0');
+    if (!state.lights) p.set('lights', '0');
     if (state.msg) p.set('msg', state.msg);
+    if (shared) p.set('s', '1');
     var q = p.toString();
     return location.origin + location.pathname + (q ? '?' + q : '');
   }
   function writeURL() {
-    try { history.replaceState(null, '', cardURL()); } catch (e) { /* sandboxed preview */ }
+    try { history.replaceState(null, '', cardURL(state.view)); } catch (e) { /* sandboxed preview */ }
     if (qr) qr.refresh();
   }
 
-  function pickTree(key) {
-    var changed = key !== state.tree;
-    state.tree = key;
-    if (qr && qr.mode !== 'tree') { renderTree(false); writeURL(); qr.toTree(); syncUI(); return; }
-    if (changed) renderTree(true);
-    writeURL(); syncUI();
-  }
-
-  $('snow-on').addEventListener('change', function (e) { state.snow = e.target.checked; writeURL(); syncUI(); });
-  $('baubles-on').addEventListener('change', function (e) { state.baubles = e.target.checked; writeURL(); syncUI(); });
+  $('snow-on').addEventListener('change', function (e) { set({ snow: e.target.checked }); });
+  $('baubles-on').addEventListener('change', function (e) { set({ baubles: e.target.checked }); });
+  $('lights-on').addEventListener('change', function (e) { set({ lights: e.target.checked }); });
   msgInput.value = state.msg;
-  msgInput.addEventListener('input', function () { state.msg = msgInput.value.slice(0, 40); writeURL(); syncUI(); });
+  msgInput.addEventListener('input', function () { set({ msg: msgInput.value.slice(0, 40) }); });
+  $('make').addEventListener('click', function () { set({ view: false }); requestAnimationFrame(function () { if (qr) qr.relayout(); }); });
 
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
@@ -120,78 +271,125 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
   menu.addEventListener('click', function (e) {
     var btn = e.target.closest('button'); if (!btn) return;
-    var url = cardURL(), text = 'A New Year card for you, from Elder';
-    var a = btn.dataset.action;
+    var a = btn.dataset.action, url = cardURL(true);
     if (a === 'copy') {
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
         function () { showToast('Link copied'); }, function () { window.prompt('Copy this link', url); });
-    } else if (a === 'whatsapp') {
-      window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
-    } else if (a === 'email') {
-      location.href = 'mailto:?subject=' + encodeURIComponent(text) + '&body=' + encodeURIComponent(url);
+    } else if (a === 'png') {
+      savePNG();
     } else if (a === 'qr') {
       qr.download();
-    } else if (a === 'linkedin') {
-      window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url), '_blank', 'noopener');
     }
     setMenu(false);
   });
+  function download(canvas, name) {
+    var a = document.createElement('a');
+    a.download = name; a.href = canvas.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+  }
 
-  // ---- snow (Figma "pahulja": thin grey asterisks + soft blurred dots) --
-  var snow = (function () {
-    var cv = $('snow'), ctx = cv.getContext('2d');
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var W = 0, H = 0, dpr = 1, flakes = [];
-    var api = { on: true };
+  // ---- PNG of the card (a still frame: the link carries the animation) --
+  function loadImg(src) {
+    return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; });
+  }
+  function savePNG() {
+    var W = 1080, H = 1350, t = TREES[state.tree], th = THEMES[state.theme], bg = BGS[state.bg], light = isLight(bg);
+    var f = FONTS[state.font];
+    var fontLoad = document.fonts && document.fonts.load ? document.fonts.load(f.weight + ' 96px ' + f.family) : Promise.resolve();
+    var vb = (lightsSvg.getAttribute('viewBox') || '0 0 1000 1000').split(' ');
+    var lightsImg = new XMLSerializer().serializeToString(lightsSvg).replace('<svg ', '<svg width="' + vb[2] + '" height="' + vb[3] + '" ');
+    Promise.all([loadImg(t.src), loadImg(th.top), loadImg(th.orn[0]), loadImg(th.orn[1]), loadImg('assets/logo-e.svg'),
+      loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lightsImg.replace(/class="bulb"/g, ''))), fontLoad.catch(function () {})])
+      .then(function (r) {
+        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        var x = c.getContext('2d');
+        x.fillStyle = bg; x.fillRect(0, 0, W, H);
+        var gridC = GRIDS[state.grid];
+        if (gridC) {
+          x.strokeStyle = rgba(gridC, light ? 0.55 : 0.32); x.lineWidth = 1.5;
+          for (var gx = (W / 2) % 72; gx < W; gx += 72) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+          for (var gy = (H / 2) % 72; gy < H; gy += 72) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+        }
+        if (state.snow) {
+          x.fillStyle = light ? 'rgba(38,34,36,.35)' : 'rgba(230,232,224,.55)';
+          for (var s = 0; s < 120; s++) { var sz = [2, 3, 4, 6][s % 4] * 1.5; x.fillRect(Math.round(Math.random() * W / 3) * 3, Math.round(Math.random() * H / 3) * 3, sz, sz); }
+        }
+        var th_ = 880, tw = th_ * t.ar, tx = (W - tw) / 2, ty = 210;
+        if (r[0]) x.drawImage(r[0], tx, ty, tw, th_);
+        if (state.lights && r[5]) x.drawImage(r[5], tx, ty, tw, th_);
+        if (state.baubles) {
+          t.spots.forEach(function (sp, i) {
+            var im = r[2 + (i % 2)]; if (!im) return;
+            var w = sp[2] * tw, h = w * im.height / im.width;
+            x.drawImage(im, tx + sp[0] * tw - w / 2, ty + sp[1] * th_ - h / 2, w, h);
+          });
+          if (r[1]) { var w2 = 0.15 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
+        }
+        x.fillStyle = light ? '#262224' : '#FFFFFF';
+        x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+        var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
+        while (x.measureText(state.msg || DEFAULT_MSG).width > W - 120 && size > 40) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+        x.fillText(state.msg || DEFAULT_MSG, W / 2, H - 80);
+        if (r[4]) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(r[4], 56, 56, 64, 64 * r[4].height / r[4].width); x.restore(); }
+        download(c, 'elder-new-year-card.png');
+        showToast('Image saved');
+      });
+  }
 
+  // ---- background: pixel snow + tiny twinkling squares (digital look) --
+  fx = (function () {
+    var cv = $('fx'), ctx = cv.getContext('2d');
+    var W = 0, H = 0, dpr = 1, flakes = [], dots = [];
+    var api = { snow: true, light: false, grid: '#6196FF' };
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      var n = Math.round(Math.min(110, (W * H) / 11000));
-      flakes = [];
+      flakes = []; dots = [];
+      var n = Math.round(Math.min(130, (W * H) / 9000));
       for (var i = 0; i < n; i++) flakes.push(make(true));
+      var m = Math.round(Math.min(90, (W * H) / 14000));
+      for (var j = 0; j < m; j++) dots.push(dot());
     }
     function make(anywhere) {
-      var star = Math.random() < 0.6;
-      return {
-        x: Math.random() * W, y: anywhere ? Math.random() * H : -20,
-        r: star ? 4 + Math.random() * 9 : 2 + Math.random() * 3.5,
-        star: star, blur: Math.random() < 0.35,
-        a: 0.25 + Math.random() * 0.45,
-        vy: 12 + Math.random() * 26, sway: 8 + Math.random() * 18, ph: Math.random() * 6.28,
-        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.6
-      };
+      return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, s: [2, 2, 3, 3, 4, 6][(Math.random() * 6) | 0],
+        a: 0.3 + Math.random() * 0.5, vy: 16 + Math.random() * 30, sway: 6 + Math.random() * 14, ph: Math.random() * 6.28 };
     }
-    function drawStar(f) {
-      // 8 thin spikes, like the Figma snowflake
-      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
-      ctx.beginPath();
-      for (var k = 0; k < 16; k++) {
-        var ang = k * Math.PI / 8, rr = k % 2 ? f.r * 0.28 : f.r;
-        ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
-      }
-      ctx.closePath(); ctx.fill(); ctx.restore();
+    // tiny squares sitting on the grid, fading in and out
+    function dot() {
+      var cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cell')) || 60;
+      var cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+      var ox = (W / 2) % cell, oy = (H / 2) % cell;
+      return { x: ox + ((Math.random() * cols) | 0) * cell + (Math.random() < 0.5 ? 0 : cell / 2), y: oy + ((Math.random() * rows) | 0) * cell + (Math.random() < 0.5 ? 0 : cell / 2),
+        s: Math.random() < 0.7 ? 3 : 5, t: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.4 };
     }
     var last = 0;
     function frame(t) {
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      if (api.on) {
+      var dotC = api.grid || '#E6E8E0';
+      ctx.fillStyle = dotC;
+      for (var j = 0; j < dots.length; j++) {
+        var d = dots[j];
+        if (!reduce) d.t += dt * d.sp;
+        var a = Math.max(0, Math.sin(d.t)); if (a < 0.02 && Math.random() < 0.02) dots[j] = dot();
+        ctx.globalAlpha = a * (api.light ? 0.5 : 0.65);
+        ctx.fillRect(Math.round(d.x - d.s / 2), Math.round(d.y - d.s / 2), d.s, d.s);
+      }
+      if (api.snow) {
+        ctx.fillStyle = api.light ? '#262224' : '#E6E8E0';
         for (var i = 0; i < flakes.length; i++) {
           var f = flakes[i];
-          if (!reduce) { f.y += f.vy * dt; f.ph += dt * 0.8; f.rot += f.vr * dt; }
+          if (!reduce) { f.y += f.vy * dt; f.ph += dt * 0.7; }
+          if (f.y > H + 10) { flakes[i] = make(false); continue; }
           var x = f.x + Math.sin(f.ph) * f.sway;
-          if (f.y > H + 20) { flakes[i] = make(false); continue; }
-          ctx.globalAlpha = f.a;
-          ctx.fillStyle = '#B9B6BA';
-          ctx.filter = f.blur ? 'blur(' + (f.star ? 1.6 : 2.2) + 'px)' : 'none';
-          if (f.star) { var ox = f.x; f.x = x; drawStar(f); f.x = ox; }
-          else { ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.283); ctx.fill(); }
+          ctx.globalAlpha = f.a * (api.light ? 0.5 : 1);
+          // snap to a 3px raster for a pixel feel
+          ctx.fillRect(Math.round(x / 3) * 3, Math.round(f.y / 3) * 3, f.s, f.s);
         }
-        ctx.filter = 'none'; ctx.globalAlpha = 1;
       }
+      ctx.globalAlpha = 1;
       requestAnimationFrame(frame);
     }
     window.addEventListener('resize', resize);
@@ -199,14 +397,12 @@
     return api;
   })();
 
-
-  // ---- QR code (Elder lilac): the tree grows out of it, a click turns it back --
+  // ---- the tree builds itself out of pixels; a click turns it into its QR code (Elder lilac) --
   qr = (function () {
-    var LILAC = '#9C7DFF', BG = '#262224';
-    var cv = $('qr'), ctx = cv.getContext('2d'), stage = $('stage');
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var W = 0, H = 0, dpr = 1, mods = null, n = 0, url = '', parts = [], pts = null, ptsKey = '';
-    var api = { mode: 'tree' }, p = 0, raf = 0; // p: 0 = QR, 1 = tree
+    var LILAC = '#9C7DFF', DARK = '#262224';
+    var cv = $('qr'), ctx = cv.getContext('2d');
+    var W = 0, H = 0, dpr = 1, url = '', parts = [], pts = null, ptsKey = '';
+    var api = { mode: 'tree' }, p = 1, raf = 0, plate = false; // p: 0 = start (QR or scattered pixels), 1 = tree
 
     qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
     function matrix(text) {
@@ -220,14 +416,12 @@
       W = stage.clientWidth; H = stage.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     }
-    // QR square centred on the tree
     function geo() {
       var s = stage.getBoundingClientRect(), t = wrap.getBoundingClientRect();
       var side = Math.min(t.width * 1.05, t.height * 0.78, W - 32);
       var cx = t.left - s.left + t.width / 2, cy = t.top - s.top + t.height / 2;
       return { x: cx - side / 2, y: cy - side / 2, side: side, t: { x: t.left - s.left, y: t.top - s.top, w: t.width, h: t.height } };
     }
-    // points inside the tree drawing, where the QR pixels fly to
     function treePoints(g) {
       var key = img.src + '|' + Math.round(g.t.w) + 'x' + Math.round(g.t.h);
       if (pts && ptsKey === key) return pts;
@@ -243,89 +437,107 @@
       ptsKey = key; pts = out; return out;
     }
     var Q = 3; // lilac quiet zone, in modules
-    function build() {
-      url = cardURL(); mods = matrix(url); n = mods.length;
-      var N = n + Q * 2, g = geo(), m = g.side / N, tp = treePoints(g);
+    function buildQR() {
+      url = cardURL(true);
+      var mods = matrix(url), n = mods.length, N = n + Q * 2, g = geo(), m = g.side / N, tp = treePoints(g);
       parts = [];
-      // the light (lilac) cells fly; the dark ones are the background showing through
+      // the light (lilac) cells fly; the dark modules are the plate showing through
       for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
         var rr = r - Q, cc = c - Q;
-        var dark = rr >= 0 && cc >= 0 && rr < n && cc < n && mods[rr][cc];
-        if (dark) continue;
+        if (rr >= 0 && cc >= 0 && rr < n && cc < n && mods[rr][cc]) continue;
         var q = tp[(Math.random() * tp.length) | 0];
-        parts.push({ x0: g.x + c * m, y0: g.y + r * m, x1: g.t.x + q[0], y1: g.t.y + q[1],
-          d: (1 - r / N) * 0.3 + Math.random() * 0.12, arc: (Math.random() - 0.5) * 60 });
+        parts.push({ x0: g.x + c * m, y0: g.y + r * m, x1: g.t.x + q[0], y1: g.t.y + q[1], s0: m + 0.4, s1: 3, col: LILAC,
+          d: (1 - r / N) * 0.3 + Math.random() * 0.12, arc: (Math.random() - 0.5) * 60, fade: false });
       }
-      api.g = g; api.m = m;
+      api.g = g; plate = true;
+    }
+    // opening: squares appear scattered around and settle into the tree, bottom row first
+    function buildIntro() {
+      url = cardURL(true);
+      var g = geo(), tp = treePoints(g), cols = ['#D7F4AE', '#D7F4AE', '#BFE39A', '#E6E8E0', '#9C7DFF', '#6196FF'];
+      parts = [];
+      var count = Math.min(900, tp.length);
+      for (var i = 0; i < count; i++) {
+        var q = tp[(Math.random() * tp.length) | 0], fy = q[1] / g.t.h;
+        var sx = g.t.x + g.t.w / 2 + (Math.random() - 0.5) * Math.max(g.t.w * 2.2, 500);
+        var sy = g.t.y + (Math.random() * 1.3 - 0.15) * g.t.h;
+        var sz = [3, 4, 5, 6, 8][(Math.random() * 5) | 0];
+        parts.push({ x0: Math.round(sx / 4) * 4, y0: Math.round(sy / 4) * 4, x1: g.t.x + q[0], y1: g.t.y + q[1], s0: sz, s1: 3,
+          col: cols[(Math.random() * cols.length) | 0], d: (1 - fy) * 0.32 + Math.random() * 0.12, arc: (Math.random() - 0.5) * 40, fade: true });
+      }
+      api.g = g; plate = false;
     }
     function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
     function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
     function draw() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      wrap.style.opacity = ease(clamp((p - 0.45) / 0.55));
+      wrap.style.opacity = ease(clamp((p - 0.5) / 0.5));
       if (p >= 1 || !parts.length) return;
-      var g = api.g, m = api.m;
-      // plain dark plate under the code so the grid lines do not cross the dark modules
-      ctx.globalAlpha = 1 - clamp(p / 0.35);
-      ctx.fillStyle = BG; ctx.fillRect(g.x, g.y, g.side, g.side);
-      ctx.fillStyle = LILAC;
+      var g = api.g;
+      if (plate) {
+        ctx.globalAlpha = 1 - clamp(p / 0.35);
+        ctx.fillStyle = DARK; ctx.fillRect(g.x, g.y, g.side, g.side);
+      }
       for (var i = 0; i < parts.length; i++) {
         var o = parts[i], l = ease(clamp((p - o.d) / 0.55));
-        var s = m * (1 - l) + 3 * l + 0.4 * (1 - l); // a hair of overlap keeps the QR seamless
+        var s = o.s0 + (o.s1 - o.s0) * l;
         var x = o.x0 + (o.x1 - o.x0) * l + Math.sin(l * Math.PI) * o.arc;
         var y = o.y0 + (o.y1 - o.y0) * l;
-        ctx.globalAlpha = 1 - clamp((l - 0.6) / 0.4);
-        ctx.fillRect(x, y, s, s);
+        var a = 1 - clamp((l - 0.6) / 0.4);
+        if (o.fade) a *= clamp((p - o.d * 0.5) / 0.12); // pixels blink into existence before they move
+        ctx.globalAlpha = a;
+        ctx.fillStyle = o.col;
+        ctx.fillRect(o.fade ? Math.round(x) : x, o.fade ? Math.round(y) : y, s, s);
       }
       ctx.globalAlpha = 1;
     }
-    function run(to, ms) {
+    function run(to, ms, done) {
       cancelAnimationFrame(raf);
-      if (reduce) { p = to; draw(); return; }
+      if (reduce) { p = to; draw(); if (done) done(); return; }
       var from = p, t0 = 0;
       function step(t) {
         if (!t0) t0 = t;
         var k = clamp((t - t0) / ms);
         p = from + (to - from) * k; draw();
-        if (k < 1) raf = requestAnimationFrame(step);
+        if (k < 1) raf = requestAnimationFrame(step); else if (done) done();
       }
       raf = requestAnimationFrame(step);
     }
-    api.toTree = function () { api.mode = 'tree'; wrap.setAttribute('aria-label', 'Show the QR code'); build(); run(1, 1500); syncUI(); };
-    api.toQR = function () { api.mode = 'qr'; wrap.setAttribute('aria-label', 'Show the tree'); build(); run(0, 1300); syncUI(); };
-    api.freeze = function (v) { cancelAnimationFrame(raf); build(); p = v; draw(); };
+    api.intro = function () { api.mode = 'tree'; buildIntro(); p = 0; draw(); run(1, 2000); };
+    api.toTree = function () { api.mode = 'tree'; wrap.setAttribute('aria-label', 'Show the QR code'); if (!plate) buildQR(); run(1, 1500); apply(); };
+    api.toQR = function () { api.mode = 'qr'; wrap.setAttribute('aria-label', 'Show the tree'); buildQR(); p = Math.min(p, 1); run(0, 1300); apply(); };
     api.toggle = function () { if (api.mode === 'qr') api.toTree(); else api.toQR(); };
-    api.refresh = function () { if (cardURL() !== url) { build(); draw(); } };
+    api.refresh = function () { if (api.mode === 'qr' && cardURL(true) !== url) { buildQR(); draw(); } };
+    api.relayout = function () { size(); pts = null; if (api.mode === 'qr') buildQR(); draw(); };
+    api.freeze = function (v, intro) { cancelAnimationFrame(raf); if (intro) buildIntro(); else buildQR(); api.mode = intro ? 'tree' : 'qr'; p = v; draw(); apply(); };
     api.download = function () {
-      var m = matrix(cardURL()), c = m.length, quiet = 4, px = Math.max(8, Math.floor(1024 / (c + quiet * 2)));
+      var m = matrix(cardURL(true)), c = m.length, quiet = 4, px = Math.max(8, Math.floor(1024 / (c + quiet * 2)));
       var oc = document.createElement('canvas'), side = (c + quiet * 2) * px;
       oc.width = oc.height = side;
       var o = oc.getContext('2d');
       o.fillStyle = LILAC; o.fillRect(0, 0, side, side);
-      o.fillStyle = BG;
+      o.fillStyle = DARK;
       for (var r = 0; r < c; r++) for (var k = 0; k < c; k++) if (m[r][k]) o.fillRect((k + quiet) * px, (r + quiet) * px, px, px);
-      var a = document.createElement('a');
-      a.download = 'elder-new-year-qr.png'; a.href = oc.toDataURL('image/png');
-      document.body.appendChild(a); a.click(); a.remove();
+      download(oc, 'elder-new-year-qr.png');
       showToast('QR code saved');
     };
 
     wrap.addEventListener('click', api.toggle);
     wrap.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); api.toggle(); } });
-    window.addEventListener('resize', function () { size(); pts = null; build(); draw(); });
+    window.addEventListener('resize', function () { api.relayout(); });
     size(); wrap.style.opacity = 0;
     return api;
   })();
 
   renderTree(false);
-  syncUI();
-  // open as a QR code, then let the tree grow out of it
-  qr.mode = 'qr'; syncUI();
-  var freeze = /[#&]p=([\d.]+)/.exec(location.hash); // dev aid: #p=0.5 freezes the morph
+  apply();
+  // colour transitions only after the first paint, so a card opens in its own colours
+  requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('ready'); }); });
+  // open: the tree assembles itself out of pixels
+  var freeze = /[#&]p=([\d.]+)(i?)/.exec(location.hash); // dev aid: #p=0.5 freezes the QR morph, #p=0.5i the opening
   (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
-    qr.refresh(); qr.toQR();
-    if (freeze) { qr.freeze(+freeze[1]); return; }
-    setTimeout(qr.toTree, 1100);
+    if (freeze) { qr.freeze(+freeze[1], !!freeze[2]); return; }
+    qr.intro();
   });
 })();

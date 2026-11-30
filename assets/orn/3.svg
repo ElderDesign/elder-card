@@ -1,9 +1,0 @@
-<svg width="128" height="129" viewBox="0 0 128 129" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path id="ornament1" d="M64 0L73.355 41.7386L109.255 18.8916L86.585 55.0719L128 64.5L86.585 73.9281L109.255 110.108L73.355 87.2614L64 129L54.645 87.2614L18.7452 110.108L41.415 73.9281L0 64.5L41.415 55.0719L18.7452 18.8916L54.645 41.7386L64 0Z" fill="url(#paint0_radial_0_11)"/>
-<defs>
-<radialGradient id="paint0_radial_0_11" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(64 64.5) rotate(90) scale(64.5 64)">
-<stop stop-color="#E6E8E0"/>
-<stop offset="1" stop-color="#F6BEFF"/>
-</radialGradient>
-</defs>
-</svg>
