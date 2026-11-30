@@ -39,6 +39,7 @@
   var ORN_NAMES = ['Pink star', 'Orange star', 'Lilac bauble', 'Blue bauble', 'Wine sparkle', 'Yellow sparkle',
     'Red diamond', 'Lilac diamond', 'Lilac flower', 'Wine flower', 'Blue e', 'Yellow e'];
   var ORNS = {};
+  ['1', '2', '3'].forEach(function (t) { ['a', 'b'].forEach(function (x) { ORNS['t' + t + x] = { src: 'assets/orn/t' + t + x + '.svg', name: 'theme ornament' }; }); });
   ['n', 'g'].forEach(function (pre) {
     ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase() }; });
   });
@@ -60,13 +61,13 @@
     msg: (params.get('msg') || '').slice(0, 40),
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
-      var q = t.split('~'); return { k: q[0], fy: +q[1], a: +q[2] };
+      var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
     }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, 40),
     view: params.get('s') === '1'
   };
 
   var wrap = $('tree-wrap'), img = $('tree-img'), topper = $('topper');
-  var hint = $('hint'), msgInput = $('msg'), greeting = $('greeting'), stage = $('stage');
+  var msgInput = $('msg'), greeting = $('greeting'), stage = $('stage');
   var qr = null, fx = null; // set up below
 
   function isLight(hex) {
@@ -126,7 +127,7 @@
         if (Date.now() < blockClickUntil) return;
         var list = state.orn.slice(), at = list.indexOf(key);
         if (at >= 0) list.splice(at, 1); else list.push(key);
-        set({ orn: list });
+        set({ orn: list, baubles: true });
       });
       $('orn-grid-' + pre).appendChild(b);
     })(pre + i);
@@ -137,6 +138,7 @@
   });
   $('orn-reset').addEventListener('click', function () { set({ orn: [] }); });
   $('orn-clear').addEventListener('click', function () { set({ placed: [] }); });
+  $('orn-none').addEventListener('click', function () { set({ placed: [], baubles: false }); showToast('All ornaments removed'); });
 
   // ---- the tree: the Figma tree re-drawn as pixels on a slowly turning cone --
   // Each row of the drawing becomes a ring of pixels; turning the rings gives the 3D spin.
@@ -285,6 +287,7 @@
         }
         ctx.globalAlpha = 1;
       }
+      api.hits = [];
       if (api.baubles && ornImg.length) {
         for (i = 0; i < model.orns.length; i++) {
           p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
@@ -293,20 +296,20 @@
           y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.7);
           ctx.globalAlpha = Math.min(1, (c - 0.08) * 5);
           ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
+          if (c > 0.3) api.hits.push({ auto: i, x: x, y: y, r: w * 0.55 });
         }
         ctx.globalAlpha = 1;
       }
       // ornaments the person dragged onto the tree
-      api.hits = [];
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = PLACED_SIZE * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;
+        var w = (o.s || PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;
         var px = ox + (g.cx + g.r * 1.03 * Math.sin(an)) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         ctx.globalAlpha = Math.min(1, (cc - 0.08) * 5);
         ctx.drawImage(im, px - w / 2, py - h / 2, w, h);
-        api.hits.push({ idx: idx, x: px, y: py, r: w * 0.55 });
+        if (cc > 0.3) api.hits.push({ idx: idx, x: px, y: py, r: w * 0.55 });
       });
       ctx.globalAlpha = 1;
     }
@@ -344,9 +347,15 @@
     };
     // which placed ornament is under a screen point (front side only)
     api.placedAt = function (clientX, clientY) {
-      var q = toCanvas(clientX, clientY), best = -1, bd = 1e9;
-      (api.hits || []).forEach(function (h) { var d = Math.hypot(h.x - q.x, h.y - q.y); if (d < h.r && d < bd) { bd = d; best = h.idx; } });
+      var q = toCanvas(clientX, clientY), best = null, bd = 1e9;
+      (api.hits || []).forEach(function (h) { var d = Math.hypot(h.x - q.x, h.y - q.y); if (d < h.r && d < bd) { bd = d; best = h; } });
       return best;
+    };
+    // the automatic ornaments as a list of placed ones, so each can be moved or removed on its own
+    api.autoAsPlaced = function () {
+      if (!model) return [];
+      var keys = ornKeys();
+      return model.orns.map(function (p) { return { k: keys[p.slot % keys.length], fy: p.j / (model.rows - 1), a: p.a, s: p.size }; });
     };
     function frame(t) {
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
@@ -385,7 +394,8 @@
       clearTimeout(growT); growT = setTimeout(function () { wrap.classList.remove('grow'); }, 800);
     }
   }
-  function ornList() { return state.orn.length ? state.orn.map(function (k) { return ORNS[k].src; }) : THEMES[state.theme].orn; }
+  function ornKeys() { return state.orn.length ? state.orn : ['t' + state.theme + 'a', 't' + state.theme + 'b']; }
+  function ornList() { return ornKeys().map(function (k) { return ORNS[k].src; }); }
   function renderBaubles() {
     tree.setOrnaments(ornList());
     topper.src = THEMES[state.theme].top;
@@ -405,7 +415,6 @@
     document.documentElement.style.setProperty('--title-weight', f.weight);
     greeting.textContent = state.msg || DEFAULT_MSG;
     tree.baubles = state.baubles; tree.lights = state.lights;
-    topper.style.opacity = state.baubles ? '' : '0';
     document.body.classList.toggle('view', state.view);
     if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
 
@@ -419,8 +428,8 @@
     $('orn-summary').textContent = state.orn.length ? state.orn.length + ' selected' : 'Theme ornaments';
     $('orn-reset').hidden = !state.orn.length;
     $('orn-clear').hidden = !state.placed.length;
+    $('orn-none').hidden = !(state.baubles || state.placed.length);
     $('snow-on').checked = state.snow; $('baubles-on').checked = state.baubles; $('lights-on').checked = state.lights;
-    hint.textContent = qr && qr.mode === 'qr' ? 'Scan it, or click to see the tree' : 'Click the tree for its QR code';
   }
 
   function set(changes) {
@@ -447,7 +456,7 @@
     if (!state.baubles) p.set('baubles', '0');
     if (!state.lights) p.set('lights', '0');
     if (state.orn.length) p.set('orn', state.orn.join('-'));
-    if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2); }).join('_'));
+    if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
     var q = p.toString();
@@ -480,8 +489,6 @@
         function () { showToast('Link copied'); }, function () { window.prompt('Copy this link', url); });
     } else if (a === 'png') {
       savePNG();
-    } else if (a === 'qr') {
-      qr.download();
     }
     setMenu(false);
   });
@@ -520,7 +527,7 @@
         x.imageSmoothingEnabled = false; // keep the pixels crisp
         x.drawImage(pc, tx - tw * px, ty - th_ * py, tw * (1 + px * 2), th_ * (1 + py * 2));
         x.imageSmoothingEnabled = true;
-        if (state.baubles && r[1]) { var w2 = 0.06 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
+        if (r[1]) { var w2 = 0.06 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
         x.fillStyle = light ? '#262224' : '#FFFFFF';
         x.textAlign = 'center'; x.textBaseline = 'alphabetic';
         var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
@@ -719,8 +726,7 @@
       showToast('QR code saved');
     };
 
-    wrap.addEventListener('click', function () { if (Date.now() < blockClickUntil) return; api.toggle(); });
-    wrap.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); api.toggle(); } });
+    // the QR code is switched off for now: the tree no longer turns into it on click
     window.addEventListener('resize', function () { api.relayout(); });
     size(); wrap.style.opacity = 0;
     return api;
@@ -757,7 +763,14 @@
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', end);
       document.removeEventListener('pointercancel', end);
-      if (!d.on) return;
+      if (!d.on) {
+        if (d.from >= 0) {                       // a plain click on an ornament on the tree removes it
+          blockClickUntil = Date.now() + 350;
+          var rest = state.placed.slice(); rest.splice(d.from, 1);
+          set({ placed: rest }); showToast('Ornament removed');
+        }
+        return;
+      }
       blockClickUntil = Date.now() + 350;
       d.ghost.remove(); document.body.classList.remove('dragging'); wrap.classList.remove('drop-ok');
       var hit = e.type === 'pointerup' ? tree.spotAt(e.clientX, e.clientY) : null;
@@ -778,8 +791,15 @@
       b.addEventListener('dragstart', function (e) { e.preventDefault(); });
     });
     wrap.addEventListener('pointerdown', function (e) {
-      var i = tree.placedAt(e.clientX, e.clientY);
-      if (i >= 0) start(e, state.placed[i].k, i);
+      var h = tree.placedAt(e.clientX, e.clientY);
+      if (!h) return;
+      var i = h.idx;
+      if (h.auto !== undefined) {               // take over the automatic ornaments as individual ones
+        var autos = tree.autoAsPlaced();
+        i = h.auto;
+        set({ placed: autos.concat(state.placed).slice(0, 40), baubles: false });
+      }
+      start(e, state.placed[i].k, i);
     });
   })();
 

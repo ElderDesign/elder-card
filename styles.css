@@ -41,7 +41,7 @@ body.ready .stage { transition: background-color .4s; }
 
 /* tree: centred on screen */
 .tree-wrap { position: absolute; margin: 0; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  height: min(68vh, 680px); aspect-ratio: var(--ar, 662 / 853); cursor: pointer; outline: none; perspective: 1100px; }
+  height: min(68vh, 680px); aspect-ratio: var(--ar, 662 / 853); outline: none; perspective: 1100px; }
 .tree-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* the tree is drawn as pixels on a canvas; it overhangs the box a little so edge ornaments are not cut */
 .tree-src { display: none; }
@@ -145,6 +145,8 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .orn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .orn-help { margin: 0 2px 2px; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .orn { touch-action: none; -webkit-user-drag: none; user-select: none; }
+.orn-none { margin-top: 2px; }
+.orn-none[hidden], .orn-reset[hidden] { display: none; }
 .orn-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .drag-ghost { position: fixed; left: 0; top: 0; width: 48px; height: 48px; object-fit: contain; pointer-events: none; z-index: 30;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .45)); }

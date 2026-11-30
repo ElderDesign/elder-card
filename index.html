@@ -11,14 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Junge&family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 <main class="app">
   <div id="stage" class="stage">
     <div class="grid" aria-hidden="true"></div>
     <canvas id="fx" class="fx" aria-hidden="true"></canvas>
-    <figure class="tree-wrap" id="tree-wrap" role="button" tabindex="0" aria-label="Show the QR code">
+    <figure class="tree-wrap" id="tree-wrap" aria-hidden="true">
       <img id="tree-img" class="tree-src" src="assets/trees/tree1.svg" alt="">
       <canvas id="tree-cv" class="tree-cv" aria-hidden="true"></canvas>
       <img id="topper" class="topper" src="assets/top/t1.svg" alt="">
@@ -30,8 +30,6 @@
   <a class="brand" href="https://www.weareelder.com/" target="_blank" rel="noopener" aria-label="Elder">
     <img src="assets/logo-e.svg" width="37" height="27" alt="Elder">
   </a>
-
-  <p id="hint" class="hint" aria-live="polite">Click the tree for its QR code</p>
 
   <!-- what the person who receives the card sees -->
   <div class="viewer-bar">
@@ -55,10 +53,6 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
           Download image (PNG)
         </button>
-        <button type="button" role="menuitem" data-action="qr">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3h-3"/></svg>
-          Download QR code
-        </button>
       </div>
     </div>
 
@@ -79,8 +73,9 @@
         <span class="dd-text" id="orn-summary">Theme ornaments</span>
         <span class="dd-caret" aria-hidden="true"></span>
       </button>
+      <button id="orn-none" class="orn-reset orn-none" type="button">Remove all ornaments</button>
       <div id="orn-pop" class="orn-pop" hidden>
-        <p class="orn-help">Click to add to the tree, or drag one onto the exact spot you want.</p>
+        <p class="orn-help">Click to add to the tree, or drag one onto the exact spot you want. On the tree: click an ornament to remove it, or drag it to move it.</p>
         <div class="orn-sub">Classic</div>
         <div class="orn-grid" id="orn-grid-n" role="group" aria-label="Classic ornaments"></div>
         <div class="orn-sub">Glass</div>
@@ -124,6 +119,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
