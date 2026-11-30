@@ -353,7 +353,8 @@
         }
         cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
           dx: dx, flatImg: null };
-        hiRes('assets/trees/flat' + key + '.svg', 1500, function (c) { cache[key].flatImg = c; done(cache[key]); });
+        done(cache[key]);
+        if (api.look === 'flat') loadFlat(key);
       };
       im.src = t.src;
     }
@@ -415,6 +416,18 @@
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(d.out, ox, oy, dw, dh);
     }
+    var flatLoading = {};
+    function loadFlat(key, cb) {
+      var m = cache[key];
+      if (m && m.flatImg) { if (cb) cb(); return; }
+      if (flatLoading[key]) { if (cb) flatLoading[key].push(cb); return; }
+      flatLoading[key] = cb ? [cb] : [];
+      hiRes('assets/trees/flat' + key + '.svg', 1500, function (c) {
+        if (cache[key]) cache[key].flatImg = c;
+        var l = flatLoading[key]; delete flatLoading[key]; l.forEach(function (f) { f(); });
+      });
+    }
+    api.loadFlat = loadFlat;
     function ff(j) { return 1 + FLARE * Math.pow(Math.max(0, j) / model.rows, 2); }   // the digital tree's flare, undone for flat
     function dxAt(j) { return model.dx[Math.max(0, Math.min(model.rows - 1, Math.round(j)))] || 0; }
     // x (in cells) of a point on the tree's surface, for the current look
@@ -507,6 +520,7 @@
       var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
       if (Math.abs(api.pitch) > 0.01) { draw3D(time, m, at, S, top); return; }
 
+      if (api.look === 'flat' && !model.flatImg) loadFlat(state.tree);
       var flat = api.look === 'flat' && model.flatImg;
       // under the tree: ASCII branches (digital) or a soft shadow (flat)
       var base = model.ring[model.last];
@@ -1400,11 +1414,21 @@
   })();
 
   // tree chips in the panel show the real trees, in the chosen look
+  // heavy work is never done while the opening plays; previews are made one tree at a time when the page is idle
+  var introBusy = true, previewQueued = false;
+  var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 60); };
   function refreshPreviews() {
-    Object.keys(TREES).forEach(function (k) {
-      tree.preview(k, 150, function (url) { var im = document.querySelector('[data-tree="' + k + '"] img'); if (im) im.src = url; });
-    });
+    if (introBusy) { previewQueued = true; return; }
+    var keys = Object.keys(TREES);
+    (function next() {
+      var k = keys.shift(); if (!k) return;
+      idle(function () {
+        var go = function () { tree.preview(k, 150, function (url) { var im = document.querySelector('[data-tree="' + k + '"] img'); if (im) im.src = url; next(); }); };
+        if (tree.look === 'flat') tree.loadFlat(k, go); else go();
+      });
+    })();
   }
+  function introDone() { introBusy = false; if (previewQueued) { previewQueued = false; refreshPreviews(); } }
   document.querySelectorAll('[data-tcol]').forEach(function (b) { b.addEventListener('click', function () { set({ tcol: b.dataset.tcol }); }); });
   document.querySelectorAll('[data-look]').forEach(function (b) { b.addEventListener('click', function () { set({ look: b.dataset.look }); }); });
   tree.look = state.look; refreshPreviews();
@@ -1414,8 +1438,12 @@
   requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('ready'); }); });
   // open: the tree assembles itself out of pixels
   var freeze = /[#&]p=([\d.]+)(i?)/.exec(location.hash); // dev aid: #p=0.5 freezes the QR morph, #p=0.5i the opening
-  (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
-    if (freeze) { qr.freeze(+freeze[1], !!freeze[2]); return; }
-    qr.intro();
+  var treeReady = new Promise(function (res) {
+    tree.setTree(state.tree, function () { if (state.look === 'flat') tree.loadFlat(state.tree, res); else res(); });
+  });
+  Promise.all([(img.decode ? img.decode() : Promise.resolve()).catch(function () {}), treeReady]).then(function () {
+    tree.drawNow();                                  // build glyph atlas etc. before the animation starts
+    if (freeze) { qr.freeze(+freeze[1], !!freeze[2]); introDone(); return; }
+    qr.intro(); setTimeout(introDone, 2300);
   });
 })();
