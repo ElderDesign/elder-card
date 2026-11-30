@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Junge&family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <main class="app">
@@ -19,12 +19,9 @@
     <div class="grid" aria-hidden="true"></div>
     <canvas id="fx" class="fx" aria-hidden="true"></canvas>
     <figure class="tree-wrap" id="tree-wrap" role="button" tabindex="0" aria-label="Show the QR code">
-      <div class="spin" id="spin">
-        <img id="tree-img" class="tree-img" src="assets/trees/tree1.svg" alt="">
-        <svg id="lights" class="lights" aria-hidden="true"></svg>
-        <div id="baubles-layer" class="baubles-layer"></div>
-        <img id="topper" class="topper" src="assets/top/t1.svg" alt="">
-      </div>
+      <img id="tree-img" class="tree-src" src="assets/trees/tree1.svg" alt="">
+      <canvas id="tree-cv" class="tree-cv" aria-hidden="true"></canvas>
+      <img id="topper" class="topper" src="assets/top/t1.svg" alt="">
     </figure>
     <canvas id="qr" class="qr" aria-hidden="true"></canvas>
     <p class="greeting" id="greeting">Happy New Year!</p>
@@ -106,6 +103,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

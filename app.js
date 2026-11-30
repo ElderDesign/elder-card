@@ -54,7 +54,7 @@
     view: params.get('s') === '1'
   };
 
-  var wrap = $('tree-wrap'), img = $('tree-img'), layer = $('baubles-layer'), topper = $('topper'), lightsSvg = $('lights');
+  var wrap = $('tree-wrap'), img = $('tree-img'), topper = $('topper');
   var hint = $('hint'), msgInput = $('msg'), greeting = $('greeting'), stage = $('stage');
   var qr = null, fx = null; // set up below
 
@@ -104,97 +104,174 @@
     $('fonts').appendChild(b);
   });
 
-  // ---- tree, ornaments, lights ----------------------------------------
+  // ---- the tree: the Figma tree re-drawn as pixels on a slowly turning cone --
+  // Each row of the drawing becomes a ring of pixels; turning the rings gives the 3D spin.
+  // Ornaments and lights sit on the same rings, so they turn with the tree and hide behind it.
+  var tree = (function () {
+    var cv = $('tree-cv'), ctx = cv.getContext('2d');
+    var COLS = 72, PADX = 0.1, PADY = 0.04;
+    var model = null, ornImg = [null, null], glow = {}, phi = 0.35, last = 0, dpr = 1, cache = {};
+    var api = { baubles: true, lights: true };
+
+    function sprite(col) {
+      if (glow[col]) return glow[col];
+      var s = document.createElement('canvas'); s.width = s.height = 64;
+      var g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, rgba(col, 0.85)); gr.addColorStop(0.3, rgba(col, 0.35)); gr.addColorStop(1, rgba(col, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      return (glow[col] = s);
+    }
+    function build(key, done) {
+      if (cache[key]) return done(cache[key]);
+      var t = TREES[key], im = new Image();
+      im.onload = function () {
+        var cols = COLS, rows = Math.round(cols / t.ar);
+        var oc = document.createElement('canvas'); oc.width = cols; oc.height = rows;
+        var o = oc.getContext('2d'); o.drawImage(im, 0, 0, cols, rows);
+        var d; try { d = o.getImageData(0, 0, cols, rows).data; } catch (e) { return; }
+        var pts = [], ring = [];
+        for (var j = 0; j < rows; j++) {
+          var L = -1, R = -1;
+          for (var i = 0; i < cols; i++) if (d[(j * cols + i) * 4 + 3] > 120) { if (L < 0) L = i; R = i; }
+          if (L < 0) { ring.push(null); continue; }
+          var cx = (L + R + 1) / 2, r = Math.max(0.5, (R - L + 1) / 2);
+          ring.push([cx, r]);
+          var n = Math.max(6, Math.round(Math.PI * 2 * r * 1.7));
+          for (var k = 0; k < n; k++) {
+            var a = (k / n) * Math.PI * 2;
+            var ix = Math.min(R, Math.max(L, Math.floor(cx + r * Math.sin(a))));
+            var q = (j * cols + ix) * 4, step = ix < cx ? 1 : -1, tries = 0;
+            while (d[q + 3] < 160 && tries < 4) { ix += step; q = (j * cols + ix) * 4; tries++; } // soft edge: borrow the colour just inside
+            if (d[q + 3] < 160) continue;
+            var st = [], cr = d[q], cg = d[q + 1], cb = d[q + 2];
+            var lum = 0.3 * cr + 0.59 * cg + 0.11 * cb;
+            if (lum < 150) { var k2 = (150 - lum) / 150; cr += (200 - cr) * k2; cg += (224 - cg) * k2; cb += (154 - cb) * k2; } // lift deep shadows
+            for (var lv = 0; lv < 6; lv++) {
+              var m = 0.62 + lv * 0.085;
+              st.push('rgb(' + Math.min(255, cr * m | 0) + ',' + Math.min(255, cg * m | 0) + ',' + Math.min(255, cb * m | 0) + ')');
+            }
+            pts.push({ a: a, j: j, cx: cx, r: r, st: st });
+          }
+        }
+        function nearest(j) { for (var dj = 0; dj < 6; dj++) { if (ring[j + dj]) return j + dj; if (ring[j - dj]) return j - dj; } return -1; }
+        // ornaments: the Figma spots on the front, and the same number on the back
+        var orns = [];
+        t.spots.forEach(function (sp, i) {
+          var j = nearest(Math.round(sp[1] * rows)); if (j < 0) return;
+          var cx = ring[j][0], r = ring[j][1];
+          var a = Math.asin(Math.max(-1, Math.min(1, (sp[0] * cols - cx) / r)));
+          orns.push({ a: a, j: j, cx: cx, r: r * 1.03, size: sp[2], type: i % 2, ph: i * 0.9 });
+          orns.push({ a: a + Math.PI + 0.4, j: j, cx: cx, r: r * 1.03, size: sp[2], type: (i + 1) % 2, ph: i * 1.3 });
+        });
+        // lights: four garlands around the tree, bulbs hanging between the wire's anchor points
+        var bulbs = [], wire = [], n = 0;
+        [0.30, 0.50, 0.69, 0.87].forEach(function (fy) {
+          var j = nearest(Math.round(fy * rows)); if (j < 0) return;
+          var cx = ring[j][0], r = ring[j][1] * 1.02, m = Math.max(7, Math.round(Math.PI * 2 * r / 4.6));
+          for (var k = 0; k < m; k++) {
+            var a = ((k + 0.5) / m) * Math.PI * 2;
+            bulbs.push({ a: a, j: j + 2.2, cx: cx, r: r, col: LIGHT_COLORS[n % LIGHT_COLORS.length], ph: n * 1.7 }); n++;
+          }
+          for (var w = 0; w < m * 6; w++) {
+            var aw = (w / (m * 6)) * Math.PI * 2;
+            wire.push({ a: aw, j: j + 2.2 * Math.abs(Math.sin(aw * m / 2)), cx: cx, r: r });
+          }
+        });
+        cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire };
+        done(cache[key]);
+      };
+      im.src = t.src;
+    }
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = wrap.clientWidth, h = wrap.clientHeight;
+      cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADY * 2) * dpr);
+    }
+    function draw(time, force) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (!model || (!force && wrap.style.opacity === '0')) return;
+      var treeW = cv.width / (1 + PADX * 2), cell = treeW / model.cols;
+      var ox = treeW * PADX, oy = (cv.height / (1 + PADY * 2)) * PADY;
+      var sz = Math.max(1, cell + 0.6), i, p, ang, c, x, y; // no seams: the grid must not show through
+      // tree pixels: sides first, front last
+      for (var pass = 0; pass < 2; pass++) {
+        for (i = 0; i < model.pts.length; i++) {
+          p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
+          if (c < 0 || (c < 0.45) !== (pass === 0)) continue;
+          x = ox + (p.cx + p.r * Math.sin(ang)) * cell; y = oy + p.j * cell;
+          ctx.fillStyle = (!reduce && Math.random() < 0.002) ? '#F4FFE6' : p.st[Math.min(5, c * 6 | 0)];
+          ctx.fillRect(Math.round(x - sz / 2), Math.round(y), Math.ceil(sz), Math.ceil(sz));
+        }
+      }
+      if (api.lights) {
+        ctx.fillStyle = '#3B4A2A';
+        var ws = Math.max(1, cell * 0.38);
+        for (i = 0; i < model.wire.length; i++) {
+          p = model.wire[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
+          ctx.globalAlpha = Math.min(1, c * 4);
+          ctx.fillRect(ox + (p.cx + p.r * Math.sin(ang)) * cell - ws / 2, oy + p.j * cell + sz * 0.5, ws, ws);
+        }
+        for (i = 0; i < model.bulbs.length; i++) {
+          p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
+          var b = reduce ? 1 : 0.3 + 0.7 * Math.max(0, Math.sin(time * 2.4 + p.ph));
+          x = ox + (p.cx + p.r * Math.sin(ang)) * cell; y = oy + p.j * cell + sz;
+          var fade = Math.min(1, c * 4), g = cell * 4.4;
+          ctx.globalAlpha = fade * b;
+          ctx.drawImage(sprite(p.col), x - g / 2, y - g / 2, g, g);
+          ctx.globalAlpha = fade * (0.45 + 0.55 * b);
+          ctx.fillStyle = p.col;
+          var bs = Math.ceil(cell * 1.05);
+          ctx.fillRect(Math.round(x - bs / 2), Math.round(y - bs / 2), bs, Math.ceil(bs * 1.3));
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (api.baubles && ornImg[0] && ornImg[1]) {
+        for (i = 0; i < model.orns.length; i++) {
+          p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
+          var im = ornImg[p.type], w = p.size * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
+          x = ox + (p.cx + p.r * Math.sin(ang)) * cell;
+          y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.7);
+          ctx.globalAlpha = Math.min(1, (c - 0.08) * 5);
+          ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    function frame(t) {
+      var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+      if (!reduce) phi += dt * 0.42;            // about 15 s per turn
+      draw(t / 1000);
+      requestAnimationFrame(frame);
+    }
+    api.setTree = function (key, cb) { build(key, function (m) { if (key === state.tree) { model = m; size(); } if (cb) cb(); }); };
+    api.setTheme = function (key) {
+      THEMES[key].orn.forEach(function (src, i) { var im = new Image(); im.onload = function () { if (key === state.theme) ornImg[i] = im; }; im.src = src; });
+    };
+    api.resize = size;
+    api.canvas = cv;
+    api.pad = { x: PADX, y: PADY };
+    api.drawNow = function () { draw(performance.now() / 1000, true); };
+    window.addEventListener('resize', size);
+    requestAnimationFrame(frame);
+    return api;
+  })();
+
   var growT;
   function renderTree(animate) {
     var t = TREES[state.tree];
     wrap.style.setProperty('--ar', t.ar);
     if (img.getAttribute('src') !== t.src) img.src = t.src;
+    tree.setTree(state.tree);
     renderBaubles();
-    buildLights();
     if (animate && !reduce) {
       wrap.classList.remove('grow'); void wrap.offsetWidth; wrap.classList.add('grow');
       clearTimeout(growT); growT = setTimeout(function () { wrap.classList.remove('grow'); }, 800);
     }
   }
   function renderBaubles() {
-    var t = TREES[state.tree], th = THEMES[state.theme];
-    layer.innerHTML = '';
-    t.spots.forEach(function (s, i) {
-      var o = document.createElement('img');
-      o.className = 'bauble'; o.alt = '';
-      o.src = th.orn[i % 2];
-      o.style.left = (s[0] * 100) + '%'; o.style.top = (s[1] * 100) + '%'; o.style.width = (s[2] * 100) + '%';
-      o.style.animationDelay = (-i * 0.7) + 's';
-      layer.appendChild(o);
-    });
-    topper.src = th.top;
-  }
-
-  // Garlands follow the real outline of the tree drawing: we read where the tree is opaque on a few rows.
-  var maskCache = {};
-  function treeMask(src, ar, cb) {
-    if (maskCache[src]) return cb(maskCache[src]);
-    var im = new Image();
-    im.onload = function () {
-      var w = 240, h = Math.round(w / ar), c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      var x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h);
-      var d; try { d = x.getImageData(0, 0, w, h).data; } catch (e) { d = null; }
-      var mask = {
-        w: w, h: h, data: d,
-        row: function (fy) {
-          var y = Math.round(fy * (h - 1)), L = -1, R = -1;
-          if (!d) return [0.5 - fy * 0.45, 0.5 + fy * 0.45];
-          for (var i = 0; i < w; i++) if (d[(y * w + i) * 4 + 3] > 120) { if (L < 0) L = i; R = i; }
-          return L < 0 ? null : [L / w, R / w];
-        }
-      };
-      maskCache[src] = mask; cb(mask);
-    };
-    im.src = src;
-  }
-  var SVGNS = 'http://www.w3.org/2000/svg';
-  function el(name, attrs, parent) {
-    var e = document.createElementNS(SVGNS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    if (parent) parent.appendChild(e);
-    return e;
-  }
-  function buildLights() {
-    var t = TREES[state.tree], key = state.tree;
-    treeMask(t.src, t.ar, function (mask) {
-      if (key !== state.tree) return;
-      var W = 1000, H = Math.round(1000 / t.ar);
-      lightsSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      lightsSvg.innerHTML = '';
-      var defs = el('defs', {}, lightsSvg);
-      var f = el('filter', { id: 'glow', x: '-150%', y: '-150%', width: '400%', height: '400%' }, defs);
-      el('feGaussianBlur', { stdDeviation: 9 }, f);
-      var n = 0;
-      [0.30, 0.50, 0.69, 0.87].forEach(function (fy, row) {
-        var ext = mask.row(fy); if (!ext) return;
-        var inset = (ext[1] - ext[0]) * 0.06;
-        var x0 = (ext[0] + inset) * W, x2 = (ext[1] - inset) * W, y0 = (fy - 0.035) * H, sag = 0.075 * H;
-        var cx = (x0 + x2) / 2, cy = y0 + sag * 2;           // quadratic control point -> a drooping garland
-        el('path', { d: 'M' + x0 + ' ' + y0 + ' Q' + cx + ' ' + cy + ' ' + x2 + ' ' + y0, stroke: '#424F2F', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, lightsSvg);
-        var count = Math.max(4, Math.round((x2 - x0) / 62));
-        for (var i = 0; i < count; i++) {
-          var u = (i + 0.5) / count, a = 1 - u;
-          var px = a * a * x0 + 2 * a * u * cx + u * u * x2, py = a * a * y0 + 2 * a * u * cy + u * u * y0;
-          var down = (i + row) % 2 === 0, col = LIGHT_COLORS[n % LIGHT_COLORS.length];
-          var g = el('g', { class: 'bulb', transform: 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')' + (down ? '' : ' rotate(180)') }, lightsSvg);
-          g.style.animationDelay = (-((n * 0.37) % 2.2)).toFixed(2) + 's';
-          g.style.animationDuration = (1.8 + (n % 4) * 0.25) + 's';
-          el('ellipse', { cx: 0, cy: 22, rx: 20, ry: 24, fill: col, opacity: 0.55, filter: 'url(#glow)' }, g);
-          el('path', { d: 'M-11 14 C-11 2 -6 -2 0 -2 C6 -2 11 2 11 14 C11 30 6 34 0 34 C-6 34 -11 30 -11 14Z', fill: col, transform: 'translate(0 4)' }, g);
-          el('ellipse', { cx: -4, cy: 14, rx: 3, ry: 6, fill: '#fff', opacity: 0.45 }, g);
-          el('rect', { x: -7, y: -4, width: 14, height: 8, rx: 3, fill: '#424F2F' }, g);
-          n++;
-        }
-      });
-      lightsSvg.classList.toggle('off', !state.lights);
-    });
+    tree.setTheme(state.theme);
+    topper.src = THEMES[state.theme].top;
   }
 
   // ---- applying the state ----------------------------------------------
@@ -210,9 +287,8 @@
     document.documentElement.style.setProperty('--title-font', f.family);
     document.documentElement.style.setProperty('--title-weight', f.weight);
     greeting.textContent = state.msg || DEFAULT_MSG;
-    layer.classList.toggle('off', !state.baubles);
+    tree.baubles = state.baubles; tree.lights = state.lights;
     topper.style.opacity = state.baubles ? '' : '0';
-    lightsSvg.classList.toggle('off', !state.lights);
     document.body.classList.toggle('view', state.view);
     if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
 
@@ -296,10 +372,7 @@
     var W = 1080, H = 1350, t = TREES[state.tree], th = THEMES[state.theme], bg = BGS[state.bg], light = isLight(bg);
     var f = FONTS[state.font];
     var fontLoad = document.fonts && document.fonts.load ? document.fonts.load(f.weight + ' 96px ' + f.family) : Promise.resolve();
-    var vb = (lightsSvg.getAttribute('viewBox') || '0 0 1000 1000').split(' ');
-    var lightsImg = new XMLSerializer().serializeToString(lightsSvg).replace('<svg ', '<svg width="' + vb[2] + '" height="' + vb[3] + '" ');
-    Promise.all([loadImg(t.src), loadImg(th.top), loadImg(th.orn[0]), loadImg(th.orn[1]), loadImg('assets/logo-e.svg'),
-      loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lightsImg.replace(/class="bulb"/g, ''))), fontLoad.catch(function () {})])
+    Promise.all([null, loadImg(th.top), null, null, loadImg('assets/logo-e.svg'), null, fontLoad.catch(function () {})])
       .then(function (r) {
         var c = document.createElement('canvas'); c.width = W; c.height = H;
         var x = c.getContext('2d');
@@ -315,16 +388,12 @@
           for (var s = 0; s < 120; s++) { var sz = [2, 3, 4, 6][s % 4] * 1.5; x.fillRect(Math.round(Math.random() * W / 3) * 3, Math.round(Math.random() * H / 3) * 3, sz, sz); }
         }
         var th_ = 880, tw = th_ * t.ar, tx = (W - tw) / 2, ty = 210;
-        if (r[0]) x.drawImage(r[0], tx, ty, tw, th_);
-        if (state.lights && r[5]) x.drawImage(r[5], tx, ty, tw, th_);
-        if (state.baubles) {
-          t.spots.forEach(function (sp, i) {
-            var im = r[2 + (i % 2)]; if (!im) return;
-            var w = sp[2] * tw, h = w * im.height / im.width;
-            x.drawImage(im, tx + sp[0] * tw - w / 2, ty + sp[1] * th_ - h / 2, w, h);
-          });
-          if (r[1]) { var w2 = 0.15 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
-        }
+        tree.drawNow();
+        var pc = tree.canvas, px = tree.pad.x, py = tree.pad.y;
+        x.imageSmoothingEnabled = false; // keep the pixels crisp
+        x.drawImage(pc, tx - tw * px, ty - th_ * py, tw * (1 + px * 2), th_ * (1 + py * 2));
+        x.imageSmoothingEnabled = true;
+        if (state.baubles && r[1]) { var w2 = 0.15 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
         x.fillStyle = light ? '#262224' : '#FFFFFF';
         x.textAlign = 'center'; x.textBaseline = 'alphabetic';
         var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
