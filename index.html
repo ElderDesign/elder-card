@@ -117,7 +117,13 @@
     </div>
 
     <div class="group">
-      <div class="section-label" id="bg-label">Background</div>
+      <div class="label-row">
+        <div class="section-label" id="bg-label">Background</div>
+        <div class="seg" role="group" aria-label="Tree colour">
+          <button type="button" data-tcol="auto" aria-pressed="true" title="Tree colour matches the background">Auto colour</button>
+          <button type="button" data-tcol="green" aria-pressed="false" title="Always the green tree">Green</button>
+        </div>
+      </div>
       <div class="swatches" id="bgs" role="group" aria-labelledby="bg-label"></div>
     </div>
 
@@ -149,6 +155,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=45"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>

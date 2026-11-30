@@ -71,6 +71,7 @@
     msg: (params.get('msg') || '').slice(0, 40),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
     glass: params.get('glass') !== '0',
+    tcol: params.get('tc') === 'green' ? 'green' : 'auto',
     look: params.get('look') === 'flat' ? 'flat' : 'digital',
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
@@ -207,7 +208,16 @@
     var GREENS = ['#1E5B23', '#25732B', '#2F8F33', '#3CAA3C', '#52C447', '#73DB57', '#9BEE6C', '#CCFF9A'];
     // on light backgrounds (the soft gradient): cream for the sparse marks down to near-black brown for the dense ones
     var BROWNS = ['#EADFC8', '#D8C4A2', '#B99B74', '#8F6F4F', '#6A4D35', '#4A3324', '#2E1F15', '#160E09'];
-    function ramp() { return api.palette === 'dark' ? BROWNS : GREENS; }
+    // complementary glyph colours for each background (sparse marks first, dense last); 'ink' ones are for light backgrounds
+    var PALS = {
+      green: GREENS, brown: BROWNS,
+      mint: ['#2D6B57', '#3A8A6E', '#4FA886', '#6CC49D', '#8FDCB4', '#B2EDCB', '#D4F8E2', '#F2FFF7'],
+      gold: ['#7A4A12', '#94601A', '#B07A22', '#CC962E', '#E4B444', '#F4CD62', '#FBE18C', '#FFF2C4'],
+      sun: ['#6E5A10', '#8A7316', '#A88E1E', '#C6AA2A', '#DEC53C', '#EFDB5C', '#F9EC8C', '#FFF8CC'],
+      forest: ['#C9D6BE', '#A9BF99', '#86A473', '#628852', '#456E39', '#2F5527', '#1F3D19', '#12260F']
+    };
+    var INK = { brown: 1, forest: 1 };
+    function ramp() { return PALS[api.palette] || GREENS; }
     // bulbs as in Figma "LAMPICE": lilac, pink, blue, orange, wine, yellow; hanging below and above the wire
     var BULBS = ['#9C7DFF', '#E24A6A', '#6196FF', '#FFB368', '#7F003A', '#FFE885'];
     var FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -223,7 +233,7 @@
           var c = document.createElement('canvas'); c.width = c.height = S;
           var g = c.getContext('2d');
           g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
-          var RP = ramp(), dark = api.palette === 'dark';
+          var RP = ramp(), dark = !!INK[api.palette];
           g.shadowColor = RP[b]; g.shadowBlur = dark ? cell * 0.08 : cell * (0.15 + b * 0.07);   // soft glow on dark backgrounds only
           g.fillStyle = RP[b]; g.fillText(ch, S / 2, S / 2);
           return c;
@@ -687,8 +697,10 @@
     greeting.classList.toggle('glass', state.glass);
     $('glass-on').checked = state.glass;
     if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
+    document.querySelectorAll('[data-tcol]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tcol === state.tcol ? 'true' : 'false'); });
     document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
-    var pal = state.grid === 'gradient' ? 'dark' : 'green';
+    var AUTO_PAL = { graphite: 'green', black: 'green', forest: 'mint', wine: 'mint', blue: 'gold', lilac: 'sun', bone: 'forest' };
+    var pal = state.tcol === 'green' ? 'green' : state.grid === 'gradient' ? 'brown' : state.grid === 'pleats' ? 'mint' : AUTO_PAL[state.bg] || 'green';
     if (tree.palette !== pal) { tree.palette = pal; if (typeof refreshPreviews === 'function') refreshPreviews(); }
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     $('osz').value = state.osz;
@@ -745,6 +757,7 @@
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
     if (state.osz !== 'm') p.set('osz', state.osz);
     if (!state.glass) p.set('glass', '0');
+    if (state.tcol === 'green') p.set('tc', 'green');
     if (state.look === 'flat') p.set('look', 'flat');
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
@@ -1285,6 +1298,7 @@
       tree.preview(k, 150, function (url) { var im = document.querySelector('[data-tree="' + k + '"] img'); if (im) im.src = url; });
     });
   }
+  document.querySelectorAll('[data-tcol]').forEach(function (b) { b.addEventListener('click', function () { set({ tcol: b.dataset.tcol }); }); });
   document.querySelectorAll('[data-look]').forEach(function (b) { b.addEventListener('click', function () { set({ look: b.dataset.look }); }); });
   tree.look = state.look; refreshPreviews();
   renderTree(false);
