@@ -374,7 +374,7 @@
         var d = dots[j];
         if (!reduce) d.t += dt * d.sp;
         var a = Math.max(0, Math.sin(d.t)); if (a < 0.02 && Math.random() < 0.02) dots[j] = dot();
-        ctx.globalAlpha = a * (api.light ? 0.5 : 0.65);
+        ctx.globalAlpha = a * 0.3;
         ctx.fillRect(Math.round(d.x - d.s / 2), Math.round(d.y - d.s / 2), d.s, d.s);
       }
       if (api.snow) {
@@ -384,7 +384,7 @@
           if (!reduce) { f.y += f.vy * dt; f.ph += dt * 0.7; }
           if (f.y > H + 10) { flakes[i] = make(false); continue; }
           var x = f.x + Math.sin(f.ph) * f.sway;
-          ctx.globalAlpha = f.a * (api.light ? 0.5 : 1);
+          ctx.globalAlpha = f.a * 0.3 / 0.8; // at most 30%
           // snap to a 3px raster for a pixel feel
           ctx.fillRect(Math.round(x / 3) * 3, Math.round(f.y / 3) * 3, f.s, f.s);
         }
