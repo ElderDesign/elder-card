@@ -109,7 +109,7 @@
   // Ornaments and lights sit on the same rings, so they turn with the tree and hide behind it.
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
-    var COLS = 46, PADX = 0.1, PADY = 0.04;
+    var COLS = 46, PADX = 0.17, PADY = 0.04, FLARE = 0.3; // FLARE: how much wider the bottom gets
     // ASCII look (like the reference): characters from sparse to dense, on a vivid green ramp
     // current ASCII marks mixed with the letters of e-l-d-e-r (capitals on the brightest spots)
     var GLYPHS = [['.', ':', '.'], [':', '-', '\u00b7'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']];
@@ -157,12 +157,13 @@
           var L = -1, R = -1;
           for (var i = 0; i < cols; i++) if (d[(j * cols + i) * 4 + 3] > 120) { if (L < 0) L = i; R = i; }
           if (L < 0) { ring.push(null); continue; }
-          var cx = (L + R + 1) / 2, r = Math.max(0.5, (R - L + 1) / 2);
+          var cx = (L + R + 1) / 2, r0 = Math.max(0.5, (R - L + 1) / 2);
+          var r = r0 * (1 + FLARE * Math.pow(j / rows, 2));     // wider towards the bottom
           ring.push([cx, r]);
           var n = Math.max(6, Math.round(Math.PI * 2 * r * 1.0));
           for (var k = 0; k < n; k++) {
             var a = (k / n) * Math.PI * 2;
-            var ix = Math.min(R, Math.max(L, Math.floor(cx + r * Math.sin(a))));
+            var ix = Math.min(R, Math.max(L, Math.floor(cx + r0 * Math.sin(a))));
             var q = (j * cols + ix) * 4, step = ix < cx ? 1 : -1, tries = 0;
             while (d[q + 3] < 160 && tries < 4) { ix += step; q = (j * cols + ix) * 4; tries++; } // soft edge: borrow the colour just inside
             if (d[q + 3] < 160) continue;

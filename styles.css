@@ -41,11 +41,11 @@ body.ready .stage { transition: background-color .4s; }
 
 /* tree: centred on screen */
 .tree-wrap { position: absolute; margin: 0; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  height: min(62vh, 620px); aspect-ratio: var(--ar, 662 / 853); cursor: pointer; outline: none; perspective: 1100px; }
+  height: min(68vh, 680px); aspect-ratio: var(--ar, 662 / 853); cursor: pointer; outline: none; perspective: 1100px; }
 .tree-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* the tree is drawn as pixels on a canvas; it overhangs the box a little so edge ornaments are not cut */
 .tree-src { display: none; }
-.tree-cv { position: absolute; left: -10%; top: -4%; width: 120%; height: 108%; display: block; }
+.tree-cv { position: absolute; left: -17%; top: -4%; width: 134%; height: 108%; display: block; }
 .tree-wrap.grow .tree-cv, .tree-wrap.grow .topper { animation: grow .7s cubic-bezier(.2, .9, .25, 1.1) both; }
 @keyframes grow { from { transform: scale(.82) translateY(4%); opacity: 0; } to { transform: none; opacity: 1; } }
 .tree-wrap.grow .topper { animation-name: grow-top; }
