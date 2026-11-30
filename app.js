@@ -325,8 +325,8 @@
       var c = document.createElement('canvas'), W = Math.ceil(baseW), H = Math.ceil(cell * 9);
       c.width = W; c.height = H;
       var g = c.getContext('2d');
-      g.font = '700 ' + Math.max(6, cell * 0.82).toFixed(1) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-      var cw = cell * 0.72, art = bough(style, Math.max(6, Math.round((W / 2 - cw * 2) / cw)));
+      g.font = '700 ' + Math.max(5, cell * 0.68).toFixed(1) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var cw = cell * 0.6, art = bough(style, Math.max(5, Math.round((W / 2 - cw * 2) / cw)));
       // four boughs: two long ones angled slightly down, two shorter ones further out and lower
       [[-1, 0.05, 1.0, 1.3], [1, 0.05, 1.0, 1.3], [-1, 0.12, 0.72, 3.0], [1, 0.12, 0.72, 3.0]].forEach(function (b) {
         var dir = b[0], ang = b[1] * dir, scale = b[2], y0 = cell * b[3];
@@ -342,7 +342,7 @@
             g.fillStyle = GREENS[lv]; g.shadowColor = GREENS[lv]; g.shadowBlur = cell * 0.35;
             g.globalAlpha = Math.min(1, (1 - along / len) * 3.2);          // tips fade out instead of stopping hard
             var x = dir < 0 ? -(len - k) * cw : (k + 0.6) * cw;
-            g.fillText(ch, x, (li - 1) * cell * 0.78);
+            g.fillText(ch, x, (li - 1) * cell * 0.64);
           }
         });
         g.restore();
@@ -385,7 +385,7 @@
       var base = model.ring[model.last];
       if (base) {
         var maxR = 0; model.ring.forEach(function (g) { if (g && g[1] > maxR) maxR = g[1]; });
-        var br = branches(style, cell, Math.min(maxR * 2 * cell * 0.78, cv.width * 0.96));
+        var br = branches(style, cell, Math.min(maxR * 2 * cell * 0.62, cv.width * 0.96));
         ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
