@@ -51,7 +51,7 @@ body.ready .stage { transition: background-color .4s; }
 .tree-wrap.grow .topper { animation-name: grow-top; }
 @keyframes grow-top { from { transform: translate(-50%, -40%) scale(.6); opacity: 0; } to { transform: translate(-50%, -72%); opacity: 1; } }
 
-.topper { position: absolute; left: 50%; top: 0; width: 15%; height: auto; transform: translate(-50%, -72%); transition: opacity .35s;
+.topper { position: absolute; left: 50%; top: 0; width: 9%; height: auto; transform: translate(-50%, -72%); transition: opacity .35s;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .3)); animation: float 3.6s ease-in-out infinite alternate; }
 @keyframes float { from { translate: 0 -5px; rotate: -4deg; } to { translate: 0 5px; rotate: 4deg; } }
 

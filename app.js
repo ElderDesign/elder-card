@@ -416,7 +416,7 @@
         x.imageSmoothingEnabled = false; // keep the pixels crisp
         x.drawImage(pc, tx - tw * px, ty - th_ * py, tw * (1 + px * 2), th_ * (1 + py * 2));
         x.imageSmoothingEnabled = true;
-        if (state.baubles && r[1]) { var w2 = 0.15 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
+        if (state.baubles && r[1]) { var w2 = 0.09 * tw, h2 = w2 * r[1].height / r[1].width; x.drawImage(r[1], tx + tw / 2 - w2 / 2, ty - h2 * 0.72, w2, h2); }
         x.fillStyle = light ? '#262224' : '#FFFFFF';
         x.textAlign = 'center'; x.textBaseline = 'alphabetic';
         var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
