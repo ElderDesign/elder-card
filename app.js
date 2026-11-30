@@ -33,6 +33,7 @@
     msg: (params.get('msg') || '').slice(0, 40)
   };
 
+  var qr = null; // set up below
   var wrap = $('tree-wrap'), img = $('tree-img'), layer = $('baubles-layer');
   var hint = $('hint'), msgInput = $('msg'), greeting = $('greeting');
 
@@ -74,7 +75,7 @@
       c.setAttribute('aria-pressed', c.dataset.tree === (state.tree || '1') ? 'true' : 'false');
     });
     $('tree-name').textContent = TREES[state.tree || '1'].name;
-    hint.textContent = state.tree ? 'Share it with someone' : 'Pick a tree';
+    hint.textContent = qr && qr.mode === 'qr' ? 'Scan it, or click to see the tree' : 'Click the tree for its QR code';
     layer.classList.toggle('off', !state.baubles);
     $('snow-on').checked = state.snow;
     $('baubles-on').checked = state.baubles;
@@ -94,11 +95,13 @@
   }
   function writeURL() {
     try { history.replaceState(null, '', cardURL()); } catch (e) { /* sandboxed preview */ }
+    if (qr) qr.refresh();
   }
 
   function pickTree(key) {
     var changed = key !== state.tree;
     state.tree = key;
+    if (qr && qr.mode !== 'tree') { renderTree(false); writeURL(); qr.toTree(); syncUI(); return; }
     if (changed) renderTree(true);
     writeURL(); syncUI();
   }
@@ -126,6 +129,8 @@
       window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
     } else if (a === 'email') {
       location.href = 'mailto:?subject=' + encodeURIComponent(text) + '&body=' + encodeURIComponent(url);
+    } else if (a === 'qr') {
+      qr.download();
     } else if (a === 'linkedin') {
       window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url), '_blank', 'noopener');
     }
@@ -194,6 +199,133 @@
     return api;
   })();
 
+
+  // ---- QR code (Elder lilac): the tree grows out of it, a click turns it back --
+  qr = (function () {
+    var LILAC = '#9C7DFF', BG = '#262224';
+    var cv = $('qr'), ctx = cv.getContext('2d'), stage = $('stage');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var W = 0, H = 0, dpr = 1, mods = null, n = 0, url = '', parts = [], pts = null, ptsKey = '';
+    var api = { mode: 'tree' }, p = 0, raf = 0; // p: 0 = QR, 1 = tree
+
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    function matrix(text) {
+      var q = qrcode(0, 'M'); q.addData(text); q.make();
+      var c = q.getModuleCount(), m = [];
+      for (var r = 0; r < c; r++) { m.push([]); for (var k = 0; k < c; k++) m[r].push(q.isDark(r, k)); }
+      return m;
+    }
+    function size() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = stage.clientWidth; H = stage.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    // QR square centred on the tree
+    function geo() {
+      var s = stage.getBoundingClientRect(), t = wrap.getBoundingClientRect();
+      var side = Math.min(t.width * 1.05, t.height * 0.78, W - 32);
+      var cx = t.left - s.left + t.width / 2, cy = t.top - s.top + t.height / 2;
+      return { x: cx - side / 2, y: cy - side / 2, side: side, t: { x: t.left - s.left, y: t.top - s.top, w: t.width, h: t.height } };
+    }
+    // points inside the tree drawing, where the QR pixels fly to
+    function treePoints(g) {
+      var key = img.src + '|' + Math.round(g.t.w) + 'x' + Math.round(g.t.h);
+      if (pts && ptsKey === key) return pts;
+      var out = [];
+      try {
+        var w = Math.max(1, Math.round(g.t.w)), h = Math.max(1, Math.round(g.t.h));
+        var oc = document.createElement('canvas'); oc.width = w; oc.height = h;
+        var octx = oc.getContext('2d'); octx.drawImage(img, 0, 0, w, h);
+        var d = octx.getImageData(0, 0, w, h).data;
+        for (var y = 0; y < h; y += 4) for (var x = 0; x < w; x += 4) if (d[(y * w + x) * 4 + 3] > 140) out.push([x, y]);
+      } catch (e) { /* image not ready */ }
+      if (!out.length) for (var i = 0; i < 400; i++) { var yy = Math.random(), xx = 0.5 + (Math.random() - 0.5) * yy; out.push([xx * g.t.w, yy * g.t.h]); }
+      ptsKey = key; pts = out; return out;
+    }
+    var Q = 3; // lilac quiet zone, in modules
+    function build() {
+      url = cardURL(); mods = matrix(url); n = mods.length;
+      var N = n + Q * 2, g = geo(), m = g.side / N, tp = treePoints(g);
+      parts = [];
+      // the light (lilac) cells fly; the dark ones are the background showing through
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var rr = r - Q, cc = c - Q;
+        var dark = rr >= 0 && cc >= 0 && rr < n && cc < n && mods[rr][cc];
+        if (dark) continue;
+        var q = tp[(Math.random() * tp.length) | 0];
+        parts.push({ x0: g.x + c * m, y0: g.y + r * m, x1: g.t.x + q[0], y1: g.t.y + q[1],
+          d: (1 - r / N) * 0.3 + Math.random() * 0.12, arc: (Math.random() - 0.5) * 60 });
+      }
+      api.g = g; api.m = m;
+    }
+    function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+    function draw() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      wrap.style.opacity = ease(clamp((p - 0.45) / 0.55));
+      if (p >= 1 || !parts.length) return;
+      var g = api.g, m = api.m;
+      // plain dark plate under the code so the grid lines do not cross the dark modules
+      ctx.globalAlpha = 1 - clamp(p / 0.35);
+      ctx.fillStyle = BG; ctx.fillRect(g.x, g.y, g.side, g.side);
+      ctx.fillStyle = LILAC;
+      for (var i = 0; i < parts.length; i++) {
+        var o = parts[i], l = ease(clamp((p - o.d) / 0.55));
+        var s = m * (1 - l) + 3 * l + 0.4 * (1 - l); // a hair of overlap keeps the QR seamless
+        var x = o.x0 + (o.x1 - o.x0) * l + Math.sin(l * Math.PI) * o.arc;
+        var y = o.y0 + (o.y1 - o.y0) * l;
+        ctx.globalAlpha = 1 - clamp((l - 0.6) / 0.4);
+        ctx.fillRect(x, y, s, s);
+      }
+      ctx.globalAlpha = 1;
+    }
+    function run(to, ms) {
+      cancelAnimationFrame(raf);
+      if (reduce) { p = to; draw(); return; }
+      var from = p, t0 = 0;
+      function step(t) {
+        if (!t0) t0 = t;
+        var k = clamp((t - t0) / ms);
+        p = from + (to - from) * k; draw();
+        if (k < 1) raf = requestAnimationFrame(step);
+      }
+      raf = requestAnimationFrame(step);
+    }
+    api.toTree = function () { api.mode = 'tree'; wrap.setAttribute('aria-label', 'Show the QR code'); build(); run(1, 1500); syncUI(); };
+    api.toQR = function () { api.mode = 'qr'; wrap.setAttribute('aria-label', 'Show the tree'); build(); run(0, 1300); syncUI(); };
+    api.freeze = function (v) { cancelAnimationFrame(raf); build(); p = v; draw(); };
+    api.toggle = function () { if (api.mode === 'qr') api.toTree(); else api.toQR(); };
+    api.refresh = function () { if (cardURL() !== url) { build(); draw(); } };
+    api.download = function () {
+      var m = matrix(cardURL()), c = m.length, quiet = 4, px = Math.max(8, Math.floor(1024 / (c + quiet * 2)));
+      var oc = document.createElement('canvas'), side = (c + quiet * 2) * px;
+      oc.width = oc.height = side;
+      var o = oc.getContext('2d');
+      o.fillStyle = LILAC; o.fillRect(0, 0, side, side);
+      o.fillStyle = BG;
+      for (var r = 0; r < c; r++) for (var k = 0; k < c; k++) if (m[r][k]) o.fillRect((k + quiet) * px, (r + quiet) * px, px, px);
+      var a = document.createElement('a');
+      a.download = 'elder-new-year-qr.png'; a.href = oc.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); a.remove();
+      showToast('QR code saved');
+    };
+
+    wrap.addEventListener('click', api.toggle);
+    wrap.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); api.toggle(); } });
+    window.addEventListener('resize', function () { size(); pts = null; build(); draw(); });
+    size(); wrap.style.opacity = 0;
+    return api;
+  })();
+
   renderTree(false);
   syncUI();
+  // open as a QR code, then let the tree grow out of it
+  qr.mode = 'qr'; syncUI();
+  var freeze = /[#&]p=([\d.]+)/.exec(location.hash); // dev aid: #p=0.5 freezes the morph
+  (img.decode ? img.decode() : Promise.resolve()).catch(function () {}).then(function () {
+    qr.refresh(); qr.toQR();
+    if (freeze) { qr.freeze(+freeze[1]); return; }
+    setTimeout(qr.toTree, 1100);
+  });
 })();

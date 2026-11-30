@@ -164,3 +164,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 @media (min-width: 721px) and (max-width: 1180px) {
   .tree-wrap, .greeting, .hint { left: calc((100% - 380px) / 2); }
 }
+
+/* ---- QR code: the tree grows out of it, a click turns it back ---- */
+.qr { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.tree-wrap { cursor: pointer; outline: none; }
+.tree-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 12px; }
