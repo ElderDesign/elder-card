@@ -525,7 +525,7 @@
       var tip = model.ring[model.first];
       if (topImg && tip) {
         var tw = treeW * 0.06, thh = tw * topImg.height / topImg.width;
-        var tx = ox + tip[0] * cell, ty = oy + model.first * cell - thh * 0.62 + (reduce ? 0 : Math.sin(time * 1.6) * cell * 0.25);
+        var tx = ox + tip[0] * cell, ty = oy + (model.first + 1.4) * cell - thh / 2;   // bottom of the e sits on the tip, no floating
         ctx.drawImage(topImg, tx - tw / 2, ty - thh / 2, tw, thh);
       }
     }
