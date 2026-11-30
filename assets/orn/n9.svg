@@ -1,0 +1,20 @@
+<svg width="103" height="103" viewBox="0 0 103 103" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame 2018778405">
+<g id="ORNAMENTI NORMAL">
+<g id="ornament8">
+<rect id="Rectangle 34655767" x="50.5537" width="72.7177" height="72.7177" rx="11" transform="rotate(44.0434 50.5537 0)" fill="url(#paint0_radial_17922_863)"/>
+<rect id="Rectangle 34655768" x="14.9639" y="14.9628" width="72.7177" height="72.7177" rx="11" fill="url(#paint1_radial_17922_863)"/>
+</g>
+</g>
+</g>
+<defs>
+<radialGradient id="paint0_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(86.9126 36.3589) rotate(90) scale(36.3589)">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#9C7DFF"/>
+</radialGradient>
+<radialGradient id="paint1_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(51.3228 51.3216) rotate(-180) scale(36.3589)">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#9C7DFF"/>
+</radialGradient>
+</defs>
+</svg>

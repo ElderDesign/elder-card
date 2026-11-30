@@ -1,0 +1,28 @@
+<svg width="120" height="119" viewBox="0 0 120 119" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 316127492">
+<g id="ornament2" filter="url(#filter0_i_0_29)">
+<path d="M60 0L82.7406 36.949L120 59.5L82.7406 82.051L60 119L37.2594 82.051L0 59.5L37.2594 36.949L60 0Z" fill="url(#paint0_radial_0_29)"/>
+</g>
+<path id="ornament2_2" d="M60 0L82.7406 36.949L120 59.5L82.7406 82.051L60 119L37.2594 82.051L0 59.5L37.2594 36.949L60 0Z" fill="url(#paint1_radial_0_29)" fill-opacity="0.2"/>
+</g>
+<defs>
+<filter id="filter0_i_0_29" x="0" y="0" width="120" height="123" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="4"/>
+<feGaussianBlur stdDeviation="2"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_0_29"/>
+</filter>
+<radialGradient id="paint0_radial_0_29" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(60 59.5) rotate(90) scale(59.5 60)">
+<stop stop-color="#E6E8E0"/>
+<stop offset="1" stop-color="#7F003A"/>
+</radialGradient>
+<radialGradient id="paint1_radial_0_29" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(60 59.5) rotate(90) scale(59.5 60)">
+<stop stop-color="#E6E8E0"/>
+<stop offset="1" stop-color="#7F003A"/>
+</radialGradient>
+</defs>
+</svg>

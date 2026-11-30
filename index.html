@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Junge&family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500&display=swap">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 <main class="app">
@@ -73,6 +73,26 @@
     </div>
 
     <div class="group">
+      <div class="section-label" id="orn-label">Ornaments</div>
+      <button id="orn-btn" class="dropdown" type="button" aria-expanded="false" aria-controls="orn-pop" aria-labelledby="orn-label orn-summary">
+        <span class="dd-thumbs" id="orn-thumbs" aria-hidden="true"></span>
+        <span class="dd-text" id="orn-summary">Theme ornaments</span>
+        <span class="dd-caret" aria-hidden="true"></span>
+      </button>
+      <div id="orn-pop" class="orn-pop" hidden>
+        <p class="orn-help">Click to add to the tree, or drag one onto the exact spot you want.</p>
+        <div class="orn-sub">Classic</div>
+        <div class="orn-grid" id="orn-grid-n" role="group" aria-label="Classic ornaments"></div>
+        <div class="orn-sub">Glass</div>
+        <div class="orn-grid" id="orn-grid-g" role="group" aria-label="Glass ornaments"></div>
+        <div class="orn-actions">
+          <button id="orn-reset" class="orn-reset" type="button">Use the theme's ornaments</button>
+          <button id="orn-clear" class="orn-reset" type="button">Remove placed ornaments</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
       <div class="section-label" id="bg-label">Background</div>
       <div class="swatches" id="bgs" role="group" aria-labelledby="bg-label"></div>
     </div>
@@ -104,6 +124,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+<svg width="83.1034" height="83.1034" viewBox="0 0 83.1034 83.1034" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 316127486">
+<circle id="ornament10" cx="41.5518" cy="41.5517" r="33.66" fill="url(#paint0_radial_0_23)" fill-opacity="0.77"/>
+<circle id="ornament10_2" cx="41.5518" cy="41.5517" r="33.66" fill="#E6E8E0" fill-opacity="0.08"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_23" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(41.5518 41.5517) rotate(-74.2038) scale(33.66)">
+<stop stop-color="#E6E8E0"/>
+<stop offset="1" stop-color="#6196FF"/>
+</radialGradient>
+</defs>
+</svg>

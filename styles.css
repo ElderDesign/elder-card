@@ -121,6 +121,39 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .chip[aria-pressed="true"] { color: var(--text); background: var(--panel-2); border-color: var(--line); }
 .chip[aria-pressed="true"] img { opacity: 1; }
 
+/* ornaments dropdown */
+.dropdown { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--graphite); color: var(--text); font: 13px var(--sans); cursor: pointer; text-align: left; }
+.dropdown:hover { border-color: var(--muted); }
+.dropdown:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dd-thumbs { display: flex; gap: 2px; flex: 0 0 auto; }
+.dd-thumbs img { width: 22px; height: 22px; object-fit: contain; }
+.dd-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-caret { flex: 0 0 auto; width: 8px; height: 8px; margin: 0 4px 4px 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg); transition: transform .2s; }
+.dropdown[aria-expanded="true"] .dd-caret { transform: translateY(4px) rotate(-135deg); }
+.orn-pop { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.orn-pop[hidden] { display: none; }
+.orn-sub { font: 500 11px var(--sans); color: var(--muted); padding: 0 2px; }
+.orn-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.orn { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 5px; border-radius: 8px;
+  border: 1px solid transparent; background: transparent; cursor: pointer; }
+.orn img { width: 100%; height: 100%; object-fit: contain; opacity: .85; pointer-events: none; transition: opacity .15s, transform .15s; }
+.orn:hover img { opacity: 1; }
+.orn[aria-pressed="true"] { border-color: var(--accent); background: rgba(156, 125, 255, .14); }
+.orn[aria-pressed="true"] img { opacity: 1; transform: scale(1.05); }
+.orn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.orn-help { margin: 0 2px 2px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.orn { touch-action: none; -webkit-user-drag: none; user-select: none; }
+.orn-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.drag-ghost { position: fixed; left: 0; top: 0; width: 48px; height: 48px; object-fit: contain; pointer-events: none; z-index: 30;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .45)); }
+body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+.tree-wrap.drop-ok .tree-cv { filter: drop-shadow(0 0 14px rgba(156, 125, 255, .55)); }
+.orn-reset { align-self: flex-start; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font: 500 12px var(--sans); cursor: pointer; }
+.orn-reset:hover { color: var(--text); background: var(--panel); }
+
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px; }
 .sw { width: 30px; height: 30px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: var(--c); cursor: pointer; padding: 0;
   display: flex; align-items: center; justify-content: center; color: var(--muted); }
