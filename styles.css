@@ -53,7 +53,9 @@ body.ready .stage { transition: background-color .4s; }
 
 .greeting { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); margin: 0;
   font-family: var(--title-font); font-weight: var(--title-weight); font-size: clamp(36px, 4.4vw, 64px); line-height: 1.1;
-  color: var(--ink); white-space: nowrap; text-align: center; }
+  color: var(--ink); white-space: nowrap; text-align: center; max-width: calc(100% - 800px); min-width: 0; }
+@media (max-width: 1180px) { .greeting { max-width: calc(100% - 440px); } }
+body.view .greeting { max-width: calc(100% - 48px); }
 body.ready .greeting { transition: color .4s; }
 
 /* ---- chrome ---- */
@@ -68,11 +70,11 @@ body.light .brand img { filter: invert(1) brightness(.2); }
 .viewer-bar { display: none; }
 body.view .panel { display: none; }
 body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px; right: 24px; gap: 8px; align-items: center; }
-.make-btn { min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: var(--graphite);
+.make-btn { min-height: 42px; padding: 0 18px; white-space: nowrap; border: 0; border-radius: 999px; background: var(--accent); color: var(--graphite);
   font: 500 14px var(--sans); cursor: pointer; }
 .make-btn:hover { filter: brightness(1.08); }
 .make-btn:focus-visible, .visit-link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
-.visit-link { min-height: 42px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; font: 500 13px var(--sans);
+.visit-link { white-space: nowrap; min-height: 42px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; font: 500 13px var(--sans);
   color: var(--text); text-decoration: none; background: rgba(30, 27, 29, 0.85); border: 1px solid var(--line); }
 .visit-link:hover { background: var(--panel-2); }
 
@@ -233,9 +235,11 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   :root { --cell: 44px; }
   .app { display: flex; flex-direction: column; min-height: 0; }
   .stage { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; }
-  .tree-wrap { top: 50%; height: min(46vh, 72vw * 1.29); }
-  body.view .tree-wrap { height: min(60vh, 80vw * 1.29); }
-  .greeting { bottom: 3%; font-size: clamp(30px, 9vw, 44px); }
+  /* the tree fills the space between the logo and the title; the title gets its own strip at the bottom */
+  .stage { --title-h: 64px; }
+  .tree-wrap { top: calc(50% - var(--title-h) / 2 + 12px); height: min(calc(100% - var(--title-h) - 84px), 74vw * 1.29); }
+  body.view .stage { --title-h: 150px; }
+  .greeting { bottom: 14px; font-size: clamp(26px, 8vw, 40px); max-width: calc(100% - 24px); }
   .brand { top: 16px; left: 18px; }
   .brand img { width: 34px; }
   .hint { top: 58px; font-size: 12px; padding: 5px 12px; }

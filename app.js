@@ -683,6 +683,7 @@
     document.documentElement.style.setProperty('--title-font', f.family);
     document.documentElement.style.setProperty('--title-weight', f.weight);
     greeting.textContent = state.msg || DEFAULT_MSG;
+    fitTitle();
     greeting.classList.toggle('glass', state.glass);
     $('glass-on').checked = state.glass;
     if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
@@ -709,6 +710,14 @@
     $('snow-on').checked = state.snow; $('baubles-on').checked = state.baubles; $('lights-on').checked = state.lights;
   }
 
+  // shrink the title until it fits its space (long messages, phones)
+  function fitTitle() {
+    greeting.style.fontSize = '';
+    var size = parseFloat(getComputedStyle(greeting).fontSize);
+    while (greeting.scrollWidth > greeting.clientWidth + 1 && size > 14) { size -= 1; greeting.style.fontSize = size + 'px'; }
+  }
+  window.addEventListener('resize', fitTitle);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
   function set(changes) {
     var treeChanged = changes.tree && changes.tree !== state.tree;
     var themeChanged = changes.theme && changes.theme !== state.theme;
