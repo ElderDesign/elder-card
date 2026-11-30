@@ -159,6 +159,9 @@ body.light .greeting.glass {
 .seg button { border: 0; background: transparent; color: var(--muted); font: 500 12px var(--sans); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--graphite); }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body.zoomed .stage { cursor: grab; }
+body.panning, body.panning * { cursor: grabbing !important; user-select: none; }
+.tree-wrap { will-change: transform; transform-origin: 50% 50%; }
 .label-note { font: 400 11px var(--sans); color: var(--muted); }
 #orn-sections { display: flex; flex-direction: column; gap: 6px; }
 .mini-select { display: flex; align-items: center; gap: 6px; font: 500 11px var(--sans); color: var(--muted); }

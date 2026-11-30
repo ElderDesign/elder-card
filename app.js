@@ -364,7 +364,7 @@
       return (spinCache[id] = d);
     }
     function drawFlatSpin(key, ox, oy, dw, dh) {
-      var w = Math.max(8, Math.round(Math.min(dw, 1100 * model.flatImg.width / model.flatImg.height))), h = Math.round(w * dh / dw);
+      var w = Math.max(8, Math.round(Math.min(dw, 2400 * model.flatImg.width / model.flatImg.height))), h = Math.round(w * dh / dw);
       var d = spinData(key, model.flatImg, w, h); if (!d) return;
       var cp = Math.cos(phi - 0.35), sp = Math.sin(phi - 0.35), px = d.px, o32 = d.o32;
       o32.fill(0);
@@ -452,7 +452,10 @@
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       var w = wrap.clientWidth, h = wrap.clientHeight;
-      cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADT + PADB) * dpr);
+      // when zoomed in, draw at a higher resolution so glyphs and ornaments stay sharp (capped for memory)
+      var k = Math.min(api.zoom || 1, 4600 / Math.max(1, w * (1 + PADX * 2) * dpr), 4600 / Math.max(1, h * (1 + PADT + PADB) * dpr));
+      k = Math.max(1, k);
+      cv.width = Math.round(w * (1 + PADX * 2) * dpr * k); cv.height = Math.round(h * (1 + PADT + PADB) * dpr * k);
     }
     function metrics() {
       var treeW = cv.width / (1 + PADX * 2), treeH = cv.height / (1 + PADT + PADB);
@@ -1166,10 +1169,51 @@
       set({ placed: list });
     });
     document.addEventListener('pointerdown', function (e) { if (!menuEl.hidden && !menuEl.contains(e.target)) closeOrnMenu(); }, true);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOrnMenu(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeOrnMenu(); resetView(); } });
+
+    // ---- zoom & pan: scroll over the stage to zoom towards the pointer, drag to move, Esc to reset ----
+    var view = { z: 1, x: 0, y: 0 }, sharpT = 0, zoomHinted = false;
+    function applyView(animate) {
+      wrap.style.transition = animate ? 'transform .45s cubic-bezier(.2,.8,.2,1)' : 'none';
+      wrap.style.transform = view.z === 1 && !view.x && !view.y ? '' :
+        'translate(calc(-50% + ' + view.x.toFixed(1) + 'px), calc(-50% + ' + view.y.toFixed(1) + 'px)) scale(' + view.z.toFixed(3) + ')';
+      document.body.classList.toggle('zoomed', view.z > 1.05);
+      clearTimeout(sharpT);
+      sharpT = setTimeout(function () { tree.zoom = view.z; tree.resize(); }, 140);   // re-render sharp once zooming settles
+    }
+    function resetView() { if (view.z === 1 && !view.x && !view.y) return; view = { z: 1, x: 0, y: 0 }; applyView(true); }
+    window.resetView = resetView;
+    stage.addEventListener('wheel', function (e) {
+      if (e.target.closest('.panel, .menu, .orn-menu')) return;
+      e.preventDefault();
+      var r = wrap.getBoundingClientRect();
+      var cx = r.left + r.width / 2 - view.x, cy = r.top + r.height / 2 - view.y;   // the tree's centre with no pan
+      var z1 = Math.max(1, Math.min(4, view.z * Math.exp(-e.deltaY * 0.0022)));
+      // keep the point under the pointer where it is
+      view.x = e.clientX - cx - (z1 / view.z) * (e.clientX - cx - view.x);
+      view.y = e.clientY - cy - (z1 / view.z) * (e.clientY - cy - view.y);
+      view.z = z1;
+      if (z1 === 1) { view.x = 0; view.y = 0; }
+      applyView(false);
+      if (z1 > 1.05 && !zoomHinted) { zoomHinted = true; showToast('Drag to move \u00b7 Esc to reset'); }
+    }, { passive: false });
+    function panStart(e) {
+      if (e.button > 0) return;
+      var x0 = e.clientX, y0 = e.clientY, vx = view.x, vy = view.y, moved = false;
+      document.body.classList.add('panning');
+      function mv(ev) { view.x = vx + ev.clientX - x0; view.y = vy + ev.clientY - y0; if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 3) moved = true; applyView(false); }
+      function up() {
+        document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+        document.body.classList.remove('panning'); if (moved) blockClickUntil = Date.now() + 300;
+      }
+      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    }
+    stage.addEventListener('pointerdown', function (e) {
+      if (view.z > 1.05 && !wrap.contains(e.target)) panStart(e);
+    });
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
-      if (!h) { spinStart(e); return; }
+      if (!h) { if (view.z > 1.05) panStart(e); else spinStart(e); return; }
       var i = h.idx;
       if (h.auto !== undefined) {               // take over the automatic ornaments as individual ones
         var autos = tree.autoAsPlaced();
