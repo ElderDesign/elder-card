@@ -24,11 +24,11 @@
   };
   // Figma "Tema 1-3": the "e" goes on top of the tree, two glass ornaments hang on it
   var THEMES = {
-    '1': { name: 'Theme 1', top: 'assets/top/t1.svg', orn: ['assets/orn/t1a.svg', 'assets/orn/t1b.svg'] },
-    '2': { name: 'Theme 2', top: 'assets/top/t2.svg', orn: ['assets/orn/t2a.svg', 'assets/orn/t2b.svg'] },
-    '3': { name: 'Theme 3', top: 'assets/top/t3.svg', orn: ['assets/orn/t3a.svg', 'assets/orn/t3b.svg'] }
+    '1': { name: 'Velvet', top: 'assets/top/t1.svg', orn: ['assets/orn/t1a.svg', 'assets/orn/t1b.svg'] },
+    '2': { name: 'Candy', top: 'assets/top/t2.svg', orn: ['assets/orn/t2a.svg', 'assets/orn/t2b.svg'] },
+    '3': { name: 'Ember', top: 'assets/top/t3.svg', orn: ['assets/orn/t3a.svg', 'assets/orn/t3b.svg'] }
   };
-  var BGS = { graphite: '#262224', black: '#000000', forest: '#20332D', wine: '#7F003A', blue: '#6196FF', lilac: '#9C7DFF', bone: '#E6E8E0' };
+  var BGS = { brown: '#2A1E17', black: '#000000' };
   var GRIDS = { blue: '#6196FF', lilac: '#9C7DFF', lime: '#D7F4AE', pink: '#F6BEFF', bone: '#E6E8E0', off: null, pleats: null, gradient: null };
   // full backgrounds from Figma that can be used instead of the grid
   var PATTERNS = {
@@ -72,7 +72,7 @@
   var state = {
     tree: pick('tree', TREES, '1'),
     theme: pick('theme', THEMES, '1'),
-    bg: pick('bg', BGS, 'graphite'),
+    bg: pick('bg', BGS, 'brown'),
     grid: pick('grid', GRIDS, 'blue'),
     font: pick('font', FONTS, 'poppins'),
     snow: params.get('snow') !== '0',
@@ -114,7 +114,7 @@
   });
   Object.keys(THEMES).forEach(function (k) {
     var t = THEMES[k];
-    chip($('themes'), k, t.name, '<span class="trio"><img src="' + t.top + '" alt=""><img src="' + t.orn[0] + '" alt=""><img src="' + t.orn[1] + '" alt=""></span>',
+    chip($('themes'), k, t.name, '<span class="trio"><img src="' + t.orn[0] + '" alt=""><img src="' + t.orn[1] + '" alt=""></span>',
       function (key) { set({ theme: key }); }, 'theme');
   });
   function swatches(parent, table, field, labelFn) {
@@ -130,7 +130,7 @@
     });
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  swatches($('bgs'), BGS, 'bg', function (k) { return 'Background: ' + cap(k); });
+  swatches($('bgs'), BGS, 'bg', function (k) { return 'Background: ' + (k === 'brown' ? 'Dark brown' : cap(k)); });
   swatches($('grids'), GRIDS, 'grid', function (k) { return k === 'off' ? 'No grid' : PATTERNS[k] ? 'Background: ' + PATTERNS[k].name : 'Grid: ' + cap(k); });
   Object.keys(FONTS).forEach(function (k) {
     var f = FONTS[k], b = document.createElement('button');
@@ -709,7 +709,6 @@
   function ornList() { return ornKeys().map(function (k) { return ORNS[k].src; }); }
   function renderBaubles() {
     tree.setOrnaments(ornList());
-    tree.setTopper(THEMES[state.theme].top);
   }
 
   // ---- applying the state ----------------------------------------------
@@ -733,7 +732,7 @@
     if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
     document.querySelectorAll('[data-tcol]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tcol === state.tcol ? 'true' : 'false'); });
     document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
-    var AUTO_PAL = { graphite: 'green', black: 'green', forest: 'mint', wine: 'mint', blue: 'gold', lilac: 'sun', bone: 'forest' };
+    var AUTO_PAL = { brown: 'green', black: 'green' };
     var pal = state.tcol === 'green' ? 'green' : state.grid === 'gradient' ? 'brown' : state.grid === 'pleats' ? 'mint' : AUTO_PAL[state.bg] || 'green';
     if (tree.palette !== pal) { tree.palette = pal; if (typeof refreshPreviews === 'function') refreshPreviews(); }
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
@@ -782,7 +781,7 @@
     var p = new URLSearchParams();
     if (state.tree !== '1') p.set('tree', state.tree);
     if (state.theme !== '1') p.set('theme', state.theme);
-    if (state.bg !== 'graphite') p.set('bg', state.bg);
+    if (state.bg !== 'brown') p.set('bg', state.bg);
     if (state.grid !== 'blue') p.set('grid', state.grid);
     if (state.font !== 'poppins') p.set('font', state.font);
     if (!state.snow) p.set('snow', '0');
@@ -847,7 +846,7 @@
     var f = FONTS[state.font];
     var fontLoad = document.fonts && document.fonts.load ? document.fonts.load(f.weight + ' 96px ' + f.family) : Promise.resolve();
     var pat = PATTERNS[state.grid];
-    return Promise.all([loadImg(THEMES[state.theme].top), loadImg('assets/logo-e.svg'), fontLoad.catch(function () {}), pat ? loadImg(pat.src) : null]).then(function (r) {
+    return Promise.all([null, loadImg('assets/logo-e.svg'), fontLoad.catch(function () {}), pat ? loadImg(pat.src) : null]).then(function (r) {
       var flakes = [];
       for (var i = 0; i < 120; i++) flakes.push({ x: Math.random() * CARD_W, y: Math.random() * CARD_H, s: [2, 3, 4, 6][i % 4] * 1.5, v: 40 + Math.random() * 60, ph: Math.random() * 6.28 });
       return { top: r[0], logo: r[1], flakes: flakes, pat: r[3] };

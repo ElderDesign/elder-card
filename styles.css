@@ -6,7 +6,7 @@
   --white: #FFFFFF;
   --lilac: #9C7DFF;
 
-  --bg: var(--graphite);
+  --bg: #2A1E17;
   --ink: #FFFFFF;           /* title colour, flips to graphite on light backgrounds */
   --grid: rgba(97, 150, 255, 0.32);
   --panel: #1E1B1D;
@@ -115,8 +115,7 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .trees .chip { min-height: 78px; }
 .chip img { height: 44px; width: auto; opacity: .7; transition: opacity .2s, transform .2s; }
 .chip .trio { display: flex; align-items: center; gap: 2px; height: 30px; }
-.chip .trio img { height: 22px; opacity: .85; }
-.chip .trio img:first-child { height: 26px; }
+.chip .trio img { height: 26px; opacity: .85; }
 .chip:hover { background: var(--panel-2); color: var(--text); }
 .chip:hover img { opacity: 1; }
 .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
