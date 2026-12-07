@@ -702,66 +702,6 @@
 
   // ---- applying the state ----------------------------------------------
 
-  // ---- New Year environment (prototype, only with ?env=1): ASCII snow hills and small far pines along the bottom ----
-  var env = (function () {
-    var cv = $('env-cv'), on = params.get('env') === '1';
-    if (!on) { cv.hidden = true; return { render: function () {}, paint: null }; }
-    var MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
-    function paint(g, W, H, light) {
-      g.clearRect(0, 0, W, H);
-      var cell = Math.max(9, W / 150), cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
-      g.font = '600 ' + (cell * 1.05).toFixed(1) + 'px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
-      var snow = light ? '#B99B74' : '#E6E8E0', far = light ? '#8F6F4F' : '#9C7DFF';
-      // far hills with little pines
-      for (var i = 0; i < cols; i++) {
-        var hf = rows * (0.62 + 0.1 * Math.sin(i * 0.05 + 1.3) + 0.06 * Math.sin(i * 0.13));
-        if (i % 9 === 3 || i % 13 === 7) {
-          var th = 3 + (i % 3);
-          for (var k = 0; k < th; k++) for (var dx = -k; dx <= k; dx++) {
-            g.globalAlpha = 0.28; g.fillStyle = far; g.fillText(k === 0 ? '^' : (dx === -k ? '/' : dx === k ? '\\' : '*'), (i + dx + 0.5) * cell, (rows - hf - th + k + 0.5) * cell);
-          }
-        }
-        for (var j = Math.floor(rows - hf); j < rows; j++) { g.globalAlpha = 0.18; g.fillStyle = far; g.fillText(['.', ':', '.'][(i + j) % 3], (i + 0.5) * cell, (j + 0.5) * cell); }
-      }
-      // near snow drift
-      for (var i2 = 0; i2 < cols; i2++) {
-        var hn = rows * (0.22 + 0.06 * Math.sin(i2 * 0.07) + 0.04 * Math.sin(i2 * 0.21 + 2));
-        for (var j2 = Math.floor(rows - hn); j2 < rows; j2++) {
-          var top = j2 === Math.floor(rows - hn);
-          g.globalAlpha = top ? 0.75 : 0.32 + 0.25 * ((j2 - (rows - hn)) / hn);
-          g.fillStyle = snow; g.fillText(top ? '~' : ['.', '*', ':', '.', '·'][(i2 * 5 + j2 * 3) % 5], (i2 + 0.5) * cell, (j2 + 0.5) * cell);
-        }
-      }
-      g.globalAlpha = 1;
-    }
-    function render() {
-      var r = cv.getBoundingClientRect(); if (!r.width) return;
-      var d = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
-      paint(cv.getContext('2d'), cv.width, cv.height, document.body.classList.contains('light'));
-    }
-    window.addEventListener('resize', render);
-    return { render: render, paint: paint };
-  })();
-
-  // ---- Elder e.graphics (Figma 15701-1923): an animated shape over a black tile, under a frosted glass tile, floating slowly ----
-  // the shape image is 2.35x the tile and centred on it, as in Figma (385 / 164)
-  (function () {
-    var box = $('floaters'); if (!box) return;
-    var F = [
-      { n: 'moon', x: 11, y: 24, sz: 76, d: 9 },
-      { n: 'bubble', x: 31, y: 13, sz: 58, d: 10.5 },
-      { n: 'elder', x: 66, y: 15, sz: 70, d: 10 },
-      { n: 'star', x: 70, y: 40, sz: 60, d: 11 },
-      { n: 'dots', x: 17, y: 57, sz: 64, d: 12 },
-      { n: 'triangle', x: 9, y: 85, sz: 60, d: 9.5 }
-    ];
-    box.innerHTML = F.map(function (f, i) {
-      return '<div class="fl" style="left:' + f.x + '%;top:' + f.y + '%;--sz:' + f.sz + 'px;--d:' + f.d + 's;--dl:' + (-i * 1.7) + 's">' +
-        '<span class="fl-base"></span><img class="fl-shape" src="assets/eg/' + f.n + '.webp" alt="" decoding="async"><span class="fl-glass"></span></div>';
-    }).join('');
-  })();
-
   function apply() {
     var pat = PATTERNS[state.grid], bg = BGS[state.bg], light = pat ? pat.light : isLight(bg);
     stage.style.backgroundImage = pat ? 'url(' + pat.src + ')' : '';
@@ -801,7 +741,6 @@
     $('orn-summary').textContent = state.orn.length ? state.orn.length + ' selected' : 'Theme ornaments';
     $('orn-none').hidden = !(state.baubles || state.placed.length);
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
-    env.render();
   }
 
   // shrink the title until it fits its space (long messages, phones)
