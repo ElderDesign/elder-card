@@ -699,8 +699,8 @@
       var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // ease in-out
       var f = 0.97 - e * 0.85;                                       // from near the foot up to near the tip
       var th = e * TURNS * Math.PI * 2 + Math.PI / 2;
-      var rad = r.width * 0.64 * f + 22;                               // the cone widens towards the bottom
-      var x = r.left + r.width / 2 + rad * Math.cos(th), y = r.top + r.height * f + rad * 0.2 * Math.sin(th);
+      var rad = r.width * (0.66 * f + 0.16) + 30;                               // the cone widens towards the bottom
+      var x = r.left + r.width / 2 + rad * Math.cos(th), y = r.top + r.height * f + rad * 0.18 * Math.sin(th);
       var depth = Math.sin(th);                                        // > 0: in front of the tree
       var layer = depth > 0 ? orbitFront : orbitBack;
       if (head.parentNode !== layer) layer.appendChild(head);
