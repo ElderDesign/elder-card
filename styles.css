@@ -43,7 +43,7 @@ body.ready .stage { transition: background-color .4s; }
 
 /* tree: centred on screen */
 .tree-wrap { position: absolute; margin: 0; left: 50%; top: 46%; transform: translate(-50%, -50%);
-  height: min(64vh, 640px); aspect-ratio: var(--ar, 662 / 853); outline: none; perspective: 1100px; }
+  height: min(71vh, 710px); aspect-ratio: var(--ar, 662 / 853); outline: none; perspective: 1100px; }
 .tree-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* the tree is drawn as pixels on a canvas; it overhangs the box a little so edge ornaments are not cut */
 .tree-src { display: none; }
@@ -118,9 +118,9 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .msg-ico { flex: 0 0 auto; color: #9C7DFF; transition: transform .2s; }
 .msg-field:hover .msg-ico, .msg-field:focus-within .msg-ico { transform: rotate(-12deg) scale(1.1); color: #CDBEFF; }
 .msg-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.msg-cap { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #B59EFF; }
+.msg-cap { font: 500 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .url-row .msg-field input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; font: 500 15px var(--sans); color: var(--text); }
-.url-row .msg-field input::placeholder { color: rgba(244,243,239,.45); }
+.url-row .msg-field input::placeholder { color: var(--text); opacity: 1; }
 .url-row .msg-field input:focus { outline: none; }
 .msg-count { flex: 0 0 auto; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; }
 .msg-field:hover .msg-count, .msg-field:focus-within .msg-count { opacity: 1; }

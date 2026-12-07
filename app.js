@@ -29,7 +29,7 @@
     '3': { name: 'Ember', top: 'assets/top/t3.svg', orn: ['assets/orn/t3a.svg', 'assets/orn/t3b.svg'] }
   };
   var BGS = { brown: '#2A1E17', black: '#000000' };
-  var GRIDS = { blue: '#6196FF', lilac: '#9C7DFF', lime: '#D7F4AE', pink: '#F6BEFF', bone: '#E6E8E0', off: null, pleats: null, gradient: null };
+  var GRIDS = { blue: '#6196FF', lilac: '#9C7DFF', lime: '#D7F4AE', pink: '#F6BEFF', bone: '#E6E8E0' };
   // full backgrounds from Figma that can be used instead of the grid
   var PATTERNS = {
     pleats: { src: 'assets/bg/pleats.png', size: 'auto 100%', repeat: 'repeat-x', light: false, name: 'Wine pleats' },
