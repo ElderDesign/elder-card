@@ -951,7 +951,7 @@
     var pat = PATTERNS[state.grid];
     return Promise.all([null, loadImg('assets/logo-e.svg'), fontLoad.catch(function () {}), pat ? loadImg(pat.src) : null]).then(function (r) {
       var flakes = [];
-      for (var i = 0; i < 280; i++) flakes.push({ x: Math.random() * CARD_W, y: Math.random() * CARD_H, s: [2, 3, 4, 6, 8][i % 5] * 1.5, v: 40 + Math.random() * 60, ph: Math.random() * 6.28 });
+      for (var i = 0; i < 190; i++) flakes.push({ x: Math.random() * CARD_W, y: Math.random() * CARD_H, s: [2, 3, 4, 6][i % 4] * 1.5, v: 40 + Math.random() * 60, ph: Math.random() * 6.28 });
       return { top: r[0], logo: r[1], flakes: flakes, pat: r[3] };
     });
   }
@@ -971,7 +971,7 @@
       for (var gy = (H / 2) % 72; gy < H; gy += 72) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
     }
     if (state.snow) {
-      x.fillStyle = light ? 'rgba(38,34,36,.55)' : 'rgba(230,232,224,.6)';
+      x.fillStyle = light ? 'rgba(38,34,36,.42)' : 'rgba(230,232,224,.45)';
       a.flakes.forEach(function (fl) {
         var y = (fl.y + fl.v * t) % (H + 20), xx = fl.x + Math.sin(fl.ph + t * 0.8) * 12;
         x.fillRect(Math.round(xx / 3) * 3, Math.round(y / 3) * 3, fl.s, fl.s);
@@ -1054,14 +1054,14 @@
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       flakes = []; dots = [];
-      var n = Math.round(Math.min(340, (W * H) / 3800));
+      var n = Math.round(Math.min(230, (W * H) / 5800));
       for (var i = 0; i < n; i++) flakes.push(make(true));
       var m = Math.round(Math.min(90, (W * H) / 14000));
       for (var j = 0; j < m; j++) dots.push(dot());
     }
     function make(anywhere) {
-      return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, s: [2, 3, 3, 4, 4, 6, 6, 8][(Math.random() * 8) | 0],
-        a: 0.35 + Math.random() * 0.65, vy: 22 + Math.random() * 40, sway: 6 + Math.random() * 14, ph: Math.random() * 6.28 };
+      return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, s: [2, 2, 3, 3, 4, 4, 6][(Math.random() * 7) | 0],
+        a: 0.35 + Math.random() * 0.65, vy: 18 + Math.random() * 34, sway: 6 + Math.random() * 14, ph: Math.random() * 6.28 };
     }
     // tiny squares sitting on the grid, fading in and out
     function dot() {
@@ -1092,7 +1092,7 @@
           if (!reduce) { f.y += f.vy * dt; f.ph += dt * 0.7; }
           if (f.y > H + 10) { flakes[i] = make(false); continue; }
           var x = f.x + Math.sin(f.ph) * f.sway;
-          ctx.globalAlpha = f.a * 0.75; // up to 75%
+          ctx.globalAlpha = f.a * 0.5; // up to 50%
           // snap to a 3px raster for a pixel feel
           ctx.fillRect(Math.round(x / 3) * 3, Math.round(f.y / 3) * 3, f.s, f.s);
         }
