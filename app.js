@@ -73,7 +73,7 @@
   var state = {
     tree: pick('tree', TREES, '1'),
     theme: pick('theme', THEMES, '1'),
-    bg: pick('bg', BGS, 'brown'),
+    bg: pick('bg', BGS, 'black'),
     grid: pick('grid', GRIDS, 'blue'),
     font: pick('font', FONTS, 'poppins'),
     snow: params.get('snow') !== '0',
@@ -768,7 +768,7 @@
     var p = new URLSearchParams();
     if (state.tree !== '1') p.set('tree', state.tree);
     if (state.theme !== '1') p.set('theme', state.theme);
-    if (state.bg !== 'brown') p.set('bg', state.bg);
+    if (state.bg !== 'black') p.set('bg', state.bg);
     if (state.grid !== 'blue') p.set('grid', state.grid);
     if (state.font !== 'poppins') p.set('font', state.font);
     if (!state.snow) p.set('snow', '0');
