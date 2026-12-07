@@ -715,7 +715,8 @@
     var f = FONTS[state.font];
     document.documentElement.style.setProperty('--title-font', f.family);
     document.documentElement.style.setProperty('--title-weight', f.weight);
-    greeting.textContent = state.msg || DEFAULT_MSG;
+    greeting.textContent = '';
+    titleLines(state.msg || DEFAULT_MSG).forEach(function (l, i) { if (i) greeting.appendChild(document.createElement('br')); greeting.appendChild(document.createTextNode(l)); });
     fitTitle();
     greeting.classList.toggle('glass', state.glass);
     if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
@@ -743,11 +744,25 @@
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
   }
 
+  // a long title (over 18 characters, or one that does not fit on one line) breaks into two lines at the space closest to the middle
+  function titleLines(msg, force) {
+    if ((msg.length <= 18 && !force) || msg.indexOf(' ') < 0) return [msg];
+    var mid = msg.length / 2, best = -1;
+    for (var i = 0; i < msg.length; i++) if (msg[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+    return [msg.slice(0, best), msg.slice(best + 1)];
+  }
   // shrink the title until it fits its space (long messages, phones)
   function fitTitle() {
     greeting.style.fontSize = '';
+    var msg = state.msg || DEFAULT_MSG;
+    if (greeting.childNodes.length === 1 && greeting.scrollWidth > greeting.clientWidth + 1) {   // one line that does not fit: break it
+      var two = titleLines(msg, true);
+      if (two.length > 1) { greeting.textContent = two[0]; greeting.appendChild(document.createElement('br')); greeting.appendChild(document.createTextNode(two[1])); }
+    }
     var size = parseFloat(getComputedStyle(greeting).fontSize);
-    while (greeting.scrollWidth > greeting.clientWidth + 1 && size > 10) { size -= 1; greeting.style.fontSize = size + 'px'; }
+    function lines() { return Math.round(greeting.clientHeight / (size * 1.1)); }
+    if (lines() > 1) { size = Math.round(Math.min(size * 0.58, 38)); greeting.style.fontSize = size + 'px'; }   // two lines: smaller
+    while ((greeting.scrollWidth > greeting.clientWidth + 1 || lines() > 2) && size > 12) { size -= 1; greeting.style.fontSize = size + 'px'; }
   }
   window.addEventListener('resize', fitTitle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
@@ -925,9 +940,12 @@
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     // the title: one line if it fits, otherwise two balanced lines, shrunk until each fits
-    var msg = state.msg || DEFAULT_MSG, size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
-    while (x.measureText(msg).width > W - 120 && size > 14) { size -= 2; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-    x.fillText(msg, W / 2, H - 80);
+    var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
+    var lines = titleLines(state.msg || DEFAULT_MSG, x.measureText(state.msg || DEFAULT_MSG).width > W - 120);
+    if (lines.length > 1) { size = 58; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    function widest() { return Math.max.apply(null, lines.map(function (l) { return x.measureText(l).width; })); }
+    while (widest() > W - 120 && size > 36) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 80 - (lines.length - 1 - li) * size * 1.12); });
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
   }
   function savePNG() {
