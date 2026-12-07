@@ -57,7 +57,15 @@
   var ORN_COLORS = ['pink', 'orange', 'lilac', 'blue', 'wine', 'yellow', 'red', 'lilac', 'lilac', 'wine', 'blue', 'yellow', 'snow'];
   var THEME_COLORS = { '1': ['wine', 'lilac', 'blue'], '2': ['yellow', 'pink', 'lilac'], '3': ['orange', 'red', 'blue'] };
   var ORNS = {};
-  ['1', '2', '3'].forEach(function (t) { ['a', 'b'].forEach(function (x) { ORNS['t' + t + x] = { src: 'assets/orn/t' + t + x + '.svg', name: 'theme ornament' }; }); });
+  // each theme (Figma node 18526-2475) has exactly three elements: its "e" and two ornaments
+  var THEME_ORN_NAMES = { '1': ['Wine e', 'Lilac bauble', 'Blue star'], '2': ['Yellow e', 'Pink diamond', 'Lilac flower'], '3': ['Orange e', 'Red bauble', 'Blue sparkle'] };
+  ['1', '2', '3'].forEach(function (t) {
+    var nm = THEME_ORN_NAMES[t];
+    ORNS['e' + t] = { src: 'assets/top/t' + t + '.svg', name: nm[0] };
+    ORNS['t' + t + 'a'] = { src: 'assets/orn/t' + t + 'a.svg', name: nm[1] };
+    ORNS['t' + t + 'b'] = { src: 'assets/orn/t' + t + 'b.svg', name: nm[2] };
+  });
+  function themeKeys(t) { return ['e' + t, 't' + t + 'a', 't' + t + 'b']; }
   ['n', 'g'].forEach(function (pre) {
     ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase(), color: ORN_COLORS[i] }; });
   });
@@ -115,7 +123,7 @@
   Object.keys(THEMES).forEach(function (k) {
     var t = THEMES[k];
     chip($('themes'), k, t.name, '<span class="trio"><img src="' + t.orn[0] + '" alt=""><img src="' + t.orn[1] + '" alt=""></span>',
-      function (key) { set({ theme: key }); }, 'theme');
+      function (key) { set({ theme: key, orn: [] }); }, 'theme');
   });
   function swatches(parent, table, field, labelFn) {
     Object.keys(table).forEach(function (k) {
@@ -141,22 +149,15 @@
     $('fonts').appendChild(b);
   });
 
-  // ---- ornaments dropdown: pick any of the Figma ornaments --------------
-  // the picker shows the ornaments in the current theme's colours first, then snow, then the rest
+  // ---- ornaments dropdown: only the three elements of the chosen theme --
   var gridTheme = null;
   function buildOrnGrid() {
     if (gridTheme === state.theme) return;
     gridTheme = state.theme;
-    var box = $('orn-sections'), cols = THEME_COLORS[state.theme], keys = [];
-    for (var i = 1; i <= ORN_NAMES.length; i++) keys.push('n' + i, 'g' + i);
-    var theme = keys.filter(function (k) { return cols.indexOf(ORNS[k].color) >= 0; });
-    theme.sort(function (a, b) { return cols.indexOf(ORNS[a].color) - cols.indexOf(ORNS[b].color) || (a[0] === 'n' ? -1 : 1); });
-    var snow = keys.filter(function (k) { return ORNS[k].color === 'snow'; });
-    var rest = keys.filter(function (k) { return theme.indexOf(k) < 0 && snow.indexOf(k) < 0; });
+    var box = $('orn-sections');
     box.innerHTML = '';
-    [['In ' + THEMES[state.theme].name + ' colours', theme], ['Snow', snow], ['More ornaments', rest]].forEach(function (sec) {
-      var h = document.createElement('div'); h.className = 'orn-sub'; h.textContent = sec[0]; box.appendChild(h);
-      var g = document.createElement('div'); g.className = 'orn-grid'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', sec[0]);
+    [[THEMES[state.theme].name + ' ornaments', themeKeys(state.theme)]].forEach(function (sec) {
+      var g = document.createElement('div'); g.className = 'orn-grid orn-grid-theme'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', sec[0]);
       sec[1].forEach(function (key) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'orn'; b.dataset.orn = key;
@@ -184,22 +185,17 @@
     var pop = $('orn-pop'), open = pop.hidden;
     pop.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
-  $('orn-reset').addEventListener('click', function () { set({ orn: [] }); });
   $('osz').addEventListener('change', function (e) {
     var k = e.target.value;
     set({ osz: k, placed: state.placed.map(function (o) { return Object.assign({}, o, { s: OSZ[k].w }); }) });
   });
-  $('orn-clear').addEventListener('click', function () { set({ placed: [] }); });
-  // random decoration: mostly the theme's colours, a little snow and a few others, spread evenly over the tree
+  // random decoration: the theme's three elements, spread evenly over the tree
   $('orn-random').addEventListener('click', function () {
-    var cols = THEME_COLORS[state.theme], all = [];
-    for (var i = 1; i <= ORN_NAMES.length; i++) all.push('n' + i, 'g' + i);
-    var themed = all.filter(function (k) { return cols.indexOf(ORNS[k].color) >= 0; });
-    var snow = all.filter(function (k) { return ORNS[k].color === 'snow'; });
+    var themed = themeKeys(state.theme);
     var any = function (list) { return list[(Math.random() * list.length) | 0]; };
     var n = 12 + ((Math.random() * 7) | 0), list = [], sizes = [OSZ.s.w, OSZ.m.w, OSZ.m.w, OSZ.l.w];
     for (var j = 0; j < n; j++) {
-      var r = Math.random(), key = r < 0.72 ? any(themed) : r < 0.85 ? any(snow) : any(all);
+      var key = any(themed);
       var fy = 0.16 + 0.76 * ((j + Math.random()) / n);              // even spread from top to bottom
       list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: sizes[(Math.random() * sizes.length) | 0] * (fy < 0.35 ? 0.8 : 1) });
     }
@@ -705,7 +701,7 @@
       clearTimeout(growT); growT = setTimeout(function () { wrap.classList.remove('grow'); }, 800);
     }
   }
-  function ornKeys() { return state.orn.length ? state.orn : ['t' + state.theme + 'a', 't' + state.theme + 'b']; }
+  function ornKeys() { return state.orn.length ? state.orn : themeKeys(state.theme); }
   function ornList() { return ornKeys().map(function (k) { return ORNS[k].src; }); }
   function renderBaubles() {
     tree.setOrnaments(ornList());
@@ -749,8 +745,6 @@
     var thumbs = ornList().slice(0, 4);
     $('orn-thumbs').innerHTML = thumbs.map(function (src) { return '<img src="' + src + '" alt="">'; }).join('');
     $('orn-summary').textContent = state.orn.length ? state.orn.length + ' selected' : 'Theme ornaments';
-    $('orn-reset').hidden = !state.orn.length;
-    $('orn-clear').hidden = !state.placed.length;
     $('orn-none').hidden = !(state.baubles || state.placed.length);
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
   }

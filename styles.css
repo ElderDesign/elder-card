@@ -333,3 +333,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   animation: edge-run 4s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .chip[aria-pressed="true"]::before, .font-btn[aria-pressed="true"]::before, .orn[aria-pressed="true"]::before { animation: none; --edge: 60deg; } }
+
+/* the picker holds only the theme's three elements */
+.orn-grid-theme { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.orn-grid-theme .orn { padding: 12px; border-radius: 12px; }
