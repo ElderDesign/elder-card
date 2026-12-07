@@ -947,6 +947,8 @@
     while (widest() > W - 120 && size > 36) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 80 - (lines.length - 1 - li) * size * 1.12); });
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
+    // exported card: a 1px frame in Elder bone
+    x.save(); x.strokeStyle = '#E6E8E0'; x.lineWidth = 1; x.strokeRect(0.5, 0.5, W - 1, H - 1); x.restore();
   }
   function savePNG() {
     prepareCard().then(function (a) {
