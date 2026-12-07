@@ -702,60 +702,6 @@
 
   // ---- applying the state ----------------------------------------------
 
-  // ---- gifts under the tree, in the theme's colours: ASCII boxes for the digital look, plain boxes for flat ----
-  // (placeholder style; the canvas covers 150% of the tree's width and 17% of its height, at its foot)
-  var GIFT_COLORS = { '1': ['#9C7DFF', '#7F003A', '#6196FF'], '2': ['#F6BEFF', '#FFE885', '#9C7DFF'], '3': ['#FFB368', '#E24A6A', '#6196FF'] };
-  // x centre (0-1 of the canvas), width and height in cells, body colour index, ribbon colour index; drawn back to front
-  var GIFTS = [{ x: 0.33, w: 9, h: 6, c: 0, r: 1 }, { x: 0.67, w: 8, h: 5, c: 1, r: 2 }, { x: 0.245, w: 6, h: 4, c: 2, r: 0 }, { x: 0.745, w: 6, h: 3, c: 0, r: 1 }];
-  var gifts = (function () {
-    var cv = $('gifts-cv');
-    var MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
-    function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-    // draws into any 2d context, in a box of W x H
-    function paint(g, W, H, look, theme, bg) {
-      var col = GIFT_COLORS[theme] || GIFT_COLORS['1'];
-      var cell = W / 50;            // ~50 cells across the canvas
-      GIFTS.forEach(function (b, gi) {
-        var bw = b.w * cell, bh = b.h * cell, x0 = b.x * W - bw / 2, y0 = H - bh - cell * 0.4 - (gi < 2 ? cell * 0.9 : 0);
-        var body = col[b.c], rib = col[b.r];
-        if (look === 'flat') {
-          g.save(); rr(g, x0, y0, bw, bh, cell * 0.5);
-          var gr = g.createLinearGradient(x0, y0, x0 + bw, y0 + bh); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.35, body); gr.addColorStop(1, body);
-          g.fillStyle = gr; g.fill(); g.clip();
-          g.fillStyle = rib; g.fillRect(x0 + bw / 2 - cell * 0.45, y0, cell * 0.9, bh); g.fillRect(x0, y0 + bh * 0.38, bw, cell * 0.8);
-          g.restore();
-          g.fillStyle = rib; [-1, 1].forEach(function (d) { g.beginPath(); g.ellipse(x0 + bw / 2 + d * cell * 0.75, y0 - cell * 0.35, cell * 0.75, cell * 0.45, d * 0.5, 0, 6.29); g.fill(); });
-          return;
-        }
-        g.fillStyle = bg || '#000'; g.globalAlpha = 0.9; rr(g, x0 - cell * 0.15, y0 - cell * 0.15, bw + cell * 0.3, bh + cell * 0.3, cell * 0.3); g.fill(); g.globalAlpha = 1;
-        g.font = '700 ' + (cell * 1.08).toFixed(1) + 'px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
-        var mid = Math.floor(b.w / 2), band = Math.floor(b.h * 0.4);
-        for (var j = 0; j < b.h; j++) for (var i = 0; i < b.w; i++) {
-          var edge = i === 0 || i === b.w - 1 || j === 0 || j === b.h - 1;
-          var ch, c = body;
-          if (i === mid) { ch = j === band ? '+' : '|'; c = rib; }
-          else if (j === band) { ch = '='; c = rib; }
-          else if (edge) ch = j === 0 || j === b.h - 1 ? (i === 0 || i === b.w - 1 ? '+' : '-') : '|';
-          else ch = ['#', 'e', '%', 'd', '#', '*'][(i * 7 + j * 3 + gi) % 6];
-          g.shadowColor = c; g.shadowBlur = cell * 0.6; g.fillStyle = c; g.globalAlpha = edge || c === rib ? 1 : 0.78;
-          g.fillText(ch, x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell);
-        }
-        g.globalAlpha = 1; g.shadowColor = rib; g.shadowBlur = cell * 0.8; g.fillStyle = rib;
-        g.fillText('>', x0 + (mid - 0.5) * cell, y0 - cell * 0.5); g.fillText('o', x0 + (mid + 0.5) * cell, y0 - cell * 0.5); g.fillText('<', x0 + (mid + 1.5) * cell, y0 - cell * 0.5);
-        g.shadowBlur = 0;
-      });
-    }
-    function render() {
-      var r = cv.getBoundingClientRect(); if (!r.width) return;
-      var d = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
-      var gx = cv.getContext("2d"); gx.clearRect(0, 0, cv.width, cv.height); paint(gx, cv.width, cv.height, state.look, state.theme, BGS[state.bg]);
-    }
-    window.addEventListener('resize', render);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
-    return { render: render, paint: paint };
-  })();
-
   // ---- New Year environment (prototype, only with ?env=1): ASCII snow hills and small far pines along the bottom ----
   var env = (function () {
     var cv = $('env-cv'), on = params.get('env') === '1';
@@ -837,7 +783,7 @@
     $('orn-summary').textContent = state.orn.length ? state.orn.length + ' selected' : 'Theme ornaments';
     $('orn-none').hidden = !(state.baubles || state.placed.length);
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
-    gifts.render(); env.render();
+    env.render();
   }
 
   // shrink the title until it fits its space (long messages, phones)
@@ -977,7 +923,6 @@
     x.imageSmoothingEnabled = false; // keep the glyphs crisp
     x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
     x.imageSmoothingEnabled = true;
-    x.save(); x.translate(tx - tw * 0.25, ty + th * (1.06 - 0.22)); gifts.paint(x, tw * 1.5, th * 0.22, state.look, state.theme, bg); x.restore();
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
