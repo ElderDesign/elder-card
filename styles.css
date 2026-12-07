@@ -322,7 +322,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .toggles { justify-content: flex-start; gap: 28px; }
 
 /* selected item: a calm static 1px outline, no animation */
-.chip[aria-pressed="true"], .font-btn[aria-pressed="true"], .orn[aria-pressed="true"] { border-color: rgba(230, 232, 224, 0.55); }
+.chip[aria-pressed="true"], .font-btn[aria-pressed="true"], .orn[aria-pressed="true"] { border-color: rgba(156, 125, 255, 0.55); }
 
 /* the picker holds only the theme's three elements */
 .orn-grid-theme { grid-template-columns: repeat(3, 1fr); gap: 8px; }
