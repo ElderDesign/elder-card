@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Junge&family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500&family=Playfair+Display:ital@0;1&family=Fraunces:opsz,wght@9..144,300&family=Cormorant+Garamond:wght@400;500&family=DM+Serif+Display&family=Space+Grotesk:wght@300;400&family=Syne:wght@500&family=Unbounded:wght@300&family=Bebas+Neue&family=Great+Vibes&family=Pacifico&display=swap">
-<link rel="stylesheet" href="styles.css?v=47">
+<link rel="stylesheet" href="styles.css?v=50">
 </head>
 <body>
 <main class="app">
@@ -48,20 +48,42 @@
         <span id="msg-count" class="msg-count" aria-hidden="true">0/40</span>
       </label>
       <button id="share" class="share-btn" type="button" aria-label="Share" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <svg class="sb-art" viewBox="-8 -8 70 70" aria-hidden="true">
+          <defs>
+            <radialGradient id="sbg" cx="30" cy="20" r="40" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".35" stop-color="#F6BEFF"/><stop offset=".7" stop-color="#B59EFF"/><stop offset="1" stop-color="#9C7DFF"/></radialGradient>
+            <mask id="sb-out"><rect x="-8" y="-8" width="70" height="70" fill="#fff"/><rect x="0" y="0" width="54" height="54" rx="12" fill="#000"/></mask>
+            <clipPath id="sb-in"><rect x="0" y="0" width="54" height="54" rx="12"/></clipPath>
+            <filter id="sb-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+          </defs>
+          <g class="sb-sharp" mask="url(#sb-out)"><g class="sbs" fill="url(#sbg)" stroke="url(#sbg)"><circle cx="45" cy="6" r="8.5" stroke="none"/><circle cx="17" cy="27" r="8" stroke="none"/><circle cx="43" cy="46" r="7.5" stroke="none"/><path d="M45 6L17 27L43 46" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+          <rect class="sb-tile" x=".5" y=".5" width="53" height="53" rx="11.5"/>
+          <g clip-path="url(#sb-in)"><g filter="url(#sb-blur)" opacity=".85"><g class="sbs" fill="url(#sbg)" stroke="url(#sbg)"><circle cx="45" cy="6" r="8.5" stroke="none"/><circle cx="17" cy="27" r="8" stroke="none"/><circle cx="43" cy="46" r="7.5" stroke="none"/><path d="M45 6L17 27L43 46" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+          <rect class="sb-rim" x=".5" y=".5" width="53" height="53" rx="11.5"/>
+        </svg>
       </button>
       <div id="menu" class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-action="copy">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
           Copy link
         </button>
+        <button type="button" role="menuitem" data-action="email">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          Email
+        </button>
+        <button type="button" role="menuitem" data-action="via" aria-expanded="false" class="via-toggle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4"/><path d="M15.4 6.5l-6.8 4"/></svg>
+          Share via…
+          <span class="via-caret" aria-hidden="true"></span>
+        </button>
+        <div class="via" id="via" hidden>
+          <button type="button" role="menuitem" data-action="whatsapp">WhatsApp</button>
+          <button type="button" role="menuitem" data-action="viber">Viber</button>
+          <button type="button" role="menuitem" data-action="linkedin">LinkedIn</button>
+          <button type="button" role="menuitem" data-action="native" id="share-native">Share on phone</button>
+        </div>
         <button type="button" role="menuitem" data-action="video">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2.5v9L17 14"/></svg>
           Download video (6 s)
-        </button>
-        <button type="button" role="menuitem" data-action="png">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
-          Download image (PNG)
         </button>
       </div>
     </div>
@@ -161,6 +183,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=59"></script>
+<script src="app.js?v=60"></script>
 </body>
 </html>

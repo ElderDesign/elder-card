@@ -807,18 +807,32 @@
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
   function showToast(t) { toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
-  function setMenu(open) { menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  function setMenu(open) { if (!open) { $('via').hidden = true; menu.querySelector('.via-toggle').setAttribute('aria-expanded', 'false'); } menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   shareBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(menu.hidden); });
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  if (!navigator.share) $('share-native').remove();
   menu.addEventListener('click', function (e) {
     var btn = e.target.closest('button'); if (!btn) return;
-    var a = btn.dataset.action, url = cardURL(true);
-    if (a === 'copy') {
+    var a = btn.dataset.action, url = cardURL(true), enc = encodeURIComponent;
+    var line = 'Someone sent you a New Year card: ' + url;
+    if (a === 'via') {
+      var v = $('via'); v.hidden = !v.hidden; btn.setAttribute('aria-expanded', v.hidden ? 'false' : 'true');
+      e.stopPropagation(); return;
+    }
+    if (a === 'email') {
+      location.href = 'mailto:?subject=' + enc('A New Year card for you') + '&body=' + enc('Hi,\n\nSomeone sent you a New Year card.\n\n' + url + '\n');
+    } else if (a === 'whatsapp') {
+      window.open('https://wa.me/?text=' + enc(line), '_blank', 'noopener');
+    } else if (a === 'viber') {
+      location.href = 'viber://forward?text=' + enc(line);
+    } else if (a === 'linkedin') {
+      window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + enc(url), '_blank', 'noopener');
+    } else if (a === 'native') {
+      if (navigator.share) navigator.share({ title: 'A New Year card', text: 'Someone sent you a New Year card', url: url }).catch(function () {});
+    } else if (a === 'copy') {
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
         function () { showToast('Link copied'); }, function () { window.prompt('Copy this link', url); });
-    } else if (a === 'png') {
-      savePNG();
     } else if (a === 'video') {
       saveVideo();
     }
