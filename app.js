@@ -696,17 +696,18 @@
       if (k < 0) { orbitRaf = requestAnimationFrame(step); return; }
       if (k >= 1) { head.remove(); return; }
       var r = wrap.getBoundingClientRect();
-      // 0-0.78: two turns spiralling up the tree; then it shoots up and off the top of the screen
-      var SP = 0.78, kk = Math.min(1, k / SP);
-      var e = kk < 0.5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2;   // ease in-out
-      var f = 0.97 - e * 0.85;                                       // from near the foot up to near the tip
+      // 0-0.8: two turns spiralling up the tree, closing in on the tip at the end; then it carries on straight up and off the screen
+      var SP = 0.8, kk = Math.min(1, k / SP);
+      var e = (kk * kk + kk) / 2;                                      // starts gently, arrives at the tip at speed (no stop)
+      var f = 0.97 - e * 0.95;                                        // from near the foot to the tip
       var th = e * TURNS * Math.PI * 2 + Math.PI / 2;
-      var rad = r.width * (0.66 * f + 0.16) + 30;                    // the cone widens towards the bottom
+      var close = Math.max(0, (e - 0.72) / 0.28);                      // last part of the last turn: the orbit tightens onto the tip
+      var rad = (r.width * (0.66 * f + 0.16) + 30) * (1 - close * close);
       var x = r.left + r.width / 2 + rad * Math.cos(th), y = r.top + r.height * f + rad * 0.18 * Math.sin(th);
       var depth = Math.sin(th);                                        // > 0: in front of the tree
       if (k > SP) {
-        var q = (k - SP) / (1 - SP), qe = q * q;                        // accelerate upwards
-        x += Math.sin(q * 2.2) * 60; y -= (y + 80) * qe; depth = 1;
+        var q = (k - SP) / (1 - SP);
+        y -= (y + 80) * (0.55 * q + 0.45 * q * q); x += Math.sin(q * 2.4) * 36; depth = 1;
       }
       var layer = depth > 0 ? orbitFront : orbitBack;
       if (head.parentNode !== layer) layer.appendChild(head);
@@ -950,7 +951,7 @@
     var pat = PATTERNS[state.grid];
     return Promise.all([null, loadImg('assets/logo-e.svg'), fontLoad.catch(function () {}), pat ? loadImg(pat.src) : null]).then(function (r) {
       var flakes = [];
-      for (var i = 0; i < 120; i++) flakes.push({ x: Math.random() * CARD_W, y: Math.random() * CARD_H, s: [2, 3, 4, 6][i % 4] * 1.5, v: 40 + Math.random() * 60, ph: Math.random() * 6.28 });
+      for (var i = 0; i < 280; i++) flakes.push({ x: Math.random() * CARD_W, y: Math.random() * CARD_H, s: [2, 3, 4, 6, 8][i % 5] * 1.5, v: 40 + Math.random() * 60, ph: Math.random() * 6.28 });
       return { top: r[0], logo: r[1], flakes: flakes, pat: r[3] };
     });
   }
@@ -970,7 +971,7 @@
       for (var gy = (H / 2) % 72; gy < H; gy += 72) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
     }
     if (state.snow) {
-      x.fillStyle = light ? 'rgba(38,34,36,.3)' : 'rgba(230,232,224,.3)';
+      x.fillStyle = light ? 'rgba(38,34,36,.55)' : 'rgba(230,232,224,.6)';
       a.flakes.forEach(function (fl) {
         var y = (fl.y + fl.v * t) % (H + 20), xx = fl.x + Math.sin(fl.ph + t * 0.8) * 12;
         x.fillRect(Math.round(xx / 3) * 3, Math.round(y / 3) * 3, fl.s, fl.s);
@@ -1053,14 +1054,14 @@
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       flakes = []; dots = [];
-      var n = Math.round(Math.min(130, (W * H) / 9000));
+      var n = Math.round(Math.min(340, (W * H) / 3800));
       for (var i = 0; i < n; i++) flakes.push(make(true));
       var m = Math.round(Math.min(90, (W * H) / 14000));
       for (var j = 0; j < m; j++) dots.push(dot());
     }
     function make(anywhere) {
-      return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, s: [2, 2, 3, 3, 4, 6][(Math.random() * 6) | 0],
-        a: 0.3 + Math.random() * 0.5, vy: 16 + Math.random() * 30, sway: 6 + Math.random() * 14, ph: Math.random() * 6.28 };
+      return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, s: [2, 3, 3, 4, 4, 6, 6, 8][(Math.random() * 8) | 0],
+        a: 0.35 + Math.random() * 0.65, vy: 22 + Math.random() * 40, sway: 6 + Math.random() * 14, ph: Math.random() * 6.28 };
     }
     // tiny squares sitting on the grid, fading in and out
     function dot() {
@@ -1091,7 +1092,7 @@
           if (!reduce) { f.y += f.vy * dt; f.ph += dt * 0.7; }
           if (f.y > H + 10) { flakes[i] = make(false); continue; }
           var x = f.x + Math.sin(f.ph) * f.sway;
-          ctx.globalAlpha = f.a * 0.3 / 0.8; // at most 30%
+          ctx.globalAlpha = f.a * 0.75; // up to 75%
           // snap to a 3px raster for a pixel feel
           ctx.fillRect(Math.round(x / 3) * 3, Math.round(f.y / 3) * 3, f.s, f.s);
         }
