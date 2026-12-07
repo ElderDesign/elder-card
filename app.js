@@ -744,6 +744,24 @@
     return { render: render, paint: paint };
   })();
 
+  // ---- Elder e.graphics (Figma 15701-1923): an animated shape over a black tile, under a frosted glass tile, floating slowly ----
+  // the shape image is 2.35x the tile and centred on it, as in Figma (385 / 164)
+  (function () {
+    var box = $('floaters'); if (!box) return;
+    var F = [
+      { n: 'moon', x: 11, y: 24, sz: 76, d: 9 },
+      { n: 'bubble', x: 31, y: 13, sz: 58, d: 10.5 },
+      { n: 'elder', x: 66, y: 15, sz: 70, d: 10 },
+      { n: 'star', x: 70, y: 40, sz: 60, d: 11 },
+      { n: 'dots', x: 17, y: 57, sz: 64, d: 12 },
+      { n: 'triangle', x: 9, y: 85, sz: 60, d: 9.5 }
+    ];
+    box.innerHTML = F.map(function (f, i) {
+      return '<div class="fl" style="left:' + f.x + '%;top:' + f.y + '%;--sz:' + f.sz + 'px;--d:' + f.d + 's;--dl:' + (-i * 1.7) + 's">' +
+        '<span class="fl-base"></span><img class="fl-shape" src="assets/eg/' + f.n + '.webp" alt="" decoding="async"><span class="fl-glass"></span></div>';
+    }).join('');
+  })();
+
   function apply() {
     var pat = PATTERNS[state.grid], bg = BGS[state.bg], light = pat ? pat.light : isLight(bg);
     stage.style.backgroundImage = pat ? 'url(' + pat.src + ')' : '';
