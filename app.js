@@ -683,6 +683,45 @@
   })();
 
   var growT;
+
+  // ---- a sparkly comet that spirals up around the tree, in front of it on the near side and behind it on the far side ----
+  var orbitBack = $('orbit-back'), orbitFront = $('orbit-front'), orbitRaf = 0;
+  function orbitTree(delay) {
+    if (reduce || !orbitBack) return;
+    cancelAnimationFrame(orbitRaf);
+    var head = document.createElement('span'); head.className = 'orbit-head';
+    var T = 3400, t0 = performance.now() + (delay || 0), last = 0, TURNS = 2;
+    function step(now) {
+      var k = (now - t0) / T;
+      if (k < 0) { orbitRaf = requestAnimationFrame(step); return; }
+      if (k >= 1) { head.remove(); return; }
+      var r = wrap.getBoundingClientRect();
+      var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // ease in-out
+      var f = 0.97 - e * 0.85;                                       // from near the foot up to near the tip
+      var th = e * TURNS * Math.PI * 2 + Math.PI / 2;
+      var rad = r.width * 0.64 * f + 22;                               // the cone widens towards the bottom
+      var x = r.left + r.width / 2 + rad * Math.cos(th), y = r.top + r.height * f + rad * 0.2 * Math.sin(th);
+      var depth = Math.sin(th);                                        // > 0: in front of the tree
+      var layer = depth > 0 ? orbitFront : orbitBack;
+      if (head.parentNode !== layer) layer.appendChild(head);
+      var sc = 0.95 + 0.4 * depth;
+      head.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sc.toFixed(2) + ')';
+      head.style.opacity = (0.7 + 0.3 * Math.max(0, depth)).toFixed(2);
+      if (now - last > 10) {
+        last = now;
+        for (var si = 0; si < 2; si++) {
+        var d = document.createElement('span'); d.className = 'orbit-spark';
+        d.style.left = x + 'px'; d.style.top = y + 'px';
+        d.style.background = ['#FFFFFF', '#F6BEFF', '#9C7DFF', '#CDBEFF'][(Math.random() * 4) | 0];
+        d.style.setProperty('--dx', (Math.random() * 28 - 14) + 'px'); d.style.setProperty('--dy', (Math.random() * 28 - 14) + 'px');
+        d.style.setProperty('--s', sc.toFixed(2));
+        layer.appendChild(d); (function (n) { setTimeout(function () { n.remove(); }, 1400); })(d);
+        }
+      }
+      orbitRaf = requestAnimationFrame(step);
+    }
+    orbitRaf = requestAnimationFrame(step);
+  }
   function renderTree(animate) {
     var t = TREES[state.tree];
     wrap.style.setProperty('--ar', t.ar);
@@ -692,6 +731,7 @@
     if (animate && !reduce) {
       wrap.classList.remove('grow'); void wrap.offsetWidth; wrap.classList.add('grow');
       clearTimeout(growT); growT = setTimeout(function () { wrap.classList.remove('grow'); }, 800);
+      orbitTree(300);
     }
   }
   function ornKeys() { return state.orn.length ? state.orn : themeKeys(state.theme); }
@@ -1358,6 +1398,7 @@
   document.querySelectorAll('[data-look]').forEach(function (b) { b.addEventListener('click', function () { set({ look: b.dataset.look }); }); });
   tree.look = state.look; refreshPreviews();
   renderTree(false);
+  orbitTree(900);
   apply();
   // colour transitions only after the first paint, so a card opens in its own colours
   requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('ready'); }); });

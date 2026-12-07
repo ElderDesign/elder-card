@@ -379,3 +379,11 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 @keyframes landed { 0% { stroke: #fff; stroke-width: 3; } 100% { stroke: rgba(255,255,255,.24); stroke-width: 1; } }
 .share-btn.landed { animation: landed-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes landed-pop { 0% { transform: scale(.85); } 100% { transform: scale(1); } }
+
+/* comet around the tree (layers before and after the tree, so it passes behind and in front of it) */
+.orbit { position: absolute; inset: 0; pointer-events: none; }
+.orbit-head { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 12px 4px rgba(246, 190, 255, 0.95), 0 0 34px 12px rgba(156, 125, 255, 0.7); will-change: transform; }
+.orbit-spark { position: fixed; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none;
+  transform: scale(var(--s, 1)); box-shadow: 0 0 10px 2px rgba(246, 190, 255, .8); animation: orbit-spark 1.4s ease-out forwards; }
+@keyframes orbit-spark { to { transform: translate(var(--dx), var(--dy)) scale(.15); opacity: 0; } }
