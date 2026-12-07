@@ -37,18 +37,11 @@
   };
   var FONTS = {
     poppins: { name: 'Poppins', family: '"Poppins", system-ui, sans-serif', weight: 200 },
-    junge: { name: 'Junge', family: '"Junge", Georgia, serif', weight: 400 },
     jura: { name: 'Jura', family: '"Jura", system-ui, sans-serif', weight: 300 },
-    playfair: { name: 'Playfair', family: '"Playfair Display", Georgia, serif', weight: 400 },
     fraunces: { name: 'Fraunces', family: '"Fraunces", Georgia, serif', weight: 300 },
-    cormorant: { name: 'Cormorant', family: '"Cormorant Garamond", Georgia, serif', weight: 500 },
     dmserif: { name: 'DM Serif', family: '"DM Serif Display", Georgia, serif', weight: 400 },
-    grotesk: { name: 'Grotesk', family: '"Space Grotesk", system-ui, sans-serif', weight: 300 },
     syne: { name: 'Syne', family: '"Syne", system-ui, sans-serif', weight: 500 },
-    unbounded: { name: 'Unbounded', family: '"Unbounded", system-ui, sans-serif', weight: 300 },
-    bebas: { name: 'Bebas Neue', family: '"Bebas Neue", Impact, sans-serif', weight: 400 },
-    vibes: { name: 'Great Vibes', family: '"Great Vibes", cursive', weight: 400 },
-    pacifico: { name: 'Pacifico', family: '"Pacifico", cursive', weight: 400 }
+    bebas: { name: 'Bebas Neue', family: '"Bebas Neue", Impact, sans-serif', weight: 400 }
   };
   // Figma "ORNAMENTI NORMAL" / "ORNAMENTI GLASS" (node 18041-67), in the order they are laid out there
   var ORN_NAMES = ['Pink star', 'Orange star', 'Lilac bauble', 'Blue bauble', 'Wine sparkle', 'Yellow sparkle',
@@ -88,7 +81,7 @@
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 40),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
-    glass: params.get('glass') !== '0',
+    glass: false, // the glass look on the title is gone
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
     look: params.get('look') === 'flat' ? 'flat' : 'digital',
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
@@ -783,7 +776,6 @@
     if (state.orn.length) p.set('orn', state.orn.join('-'));
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
     if (state.osz !== 'm') p.set('osz', state.osz);
-    if (!state.glass) p.set('glass', '0');
     if (state.tcol === 'green') p.set('tc', 'green');
     if (state.look === 'flat') p.set('look', 'flat');
     if (state.msg) p.set('msg', state.msg);
