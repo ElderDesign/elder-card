@@ -801,13 +801,13 @@
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
   function showToast(t) { toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
   function setMenu(open) { if (!open) { $('via').hidden = true; menu.querySelector('.via-toggle').setAttribute('aria-expanded', 'false'); } menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  shareBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(menu.hidden); });
+  shareBtn.addEventListener('click', function (e) { e.stopPropagation(); var opening = menu.hidden; setMenu(opening); if (opening) flyLetter(); });
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
 
   // ---- "sending" flight: a digital letter leaves the share button, loops over the card with a sparkly trail and comes back ----
   var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function flyLetter(msg) {
+  function flyLetter() {
     if (REDUCED || document.querySelector('.letter')) return;
     var r = shareBtn.getBoundingClientRect(), W = innerWidth, H = innerHeight;
     var sx = r.left + r.width / 2, sy = r.top + r.height / 2;
@@ -820,11 +820,10 @@
       return [cr(p0[0], p1[0], p2[0], p3[0], t), cr(p0[1], p1[1], p2[1], p3[1], t)];
     }
     var el = document.createElement('div'); el.className = 'letter'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<svg viewBox="0 0 64 46" width="64" height="46"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6BEFF"/><stop offset=".55" stop-color="#B59EFF"/><stop offset="1" stop-color="#9C7DFF"/></linearGradient></defs>' +
-      '<rect x="1" y="1" width="62" height="44" rx="7" fill="url(#lg)" stroke="rgba(255,255,255,.7)"/>' +
-      '<path d="M3 5l29 21L61 5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" opacity=".9"/>' +
-      '<path d="M3 43l20-17M61 43L41 26" stroke="#fff" stroke-width="1.4" opacity=".55"/>' +
-      '<circle cx="32" cy="27" r="7.5" fill="#262224"/><text x="32" y="30.5" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="700" font-size="10" fill="#E6E8E0">e.</text></svg>';
+    el.innerHTML = '<svg viewBox="0 0 56 56" width="56" height="56"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6BEFF"/><stop offset=".55" stop-color="#B59EFF"/><stop offset="1" stop-color="#9C7DFF"/></linearGradient></defs>' +
+      '<rect x="1" y="1" width="54" height="54" rx="13" fill="url(#lg)" stroke="rgba(255,255,255,.75)"/>' +
+      '<path d="M4 9l24 17L52 9" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" opacity=".55"/></svg>' +
+      '<img src="assets/logo-e.svg" alt="">';
     document.body.appendChild(el);
     var T = 2600, t0 = performance.now(), lastTrail = 0, prev = P[0];
     function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
@@ -841,10 +840,10 @@
       // grows on the way out, shrinks back into the button
       var sc = k < 0.15 ? 0.3 + k / 0.15 * 0.9 : k > 0.85 ? 1.2 - (k - 0.85) / 0.15 * 0.95 : 1.2;
       var tilt = Math.max(-35, Math.min(35, ang > 90 || ang < -90 ? ang + 180 : ang));
-      el.style.transform = 'translate(' + (p[0] - 32) + 'px,' + (p[1] - 23) + 'px) rotate(' + tilt.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')';
+      el.style.transform = 'translate(' + (p[0] - 28) + 'px,' + (p[1] - 28) + 'px) rotate(' + tilt.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')';
       if (now - lastTrail > 18 && k > 0.04 && k < 0.96) { trail(p[0], p[1]); lastTrail = now; }
       if (k < 1) requestAnimationFrame(step);
-      else { el.remove(); shareBtn.classList.remove('landed'); void shareBtn.offsetWidth; shareBtn.classList.add('landed'); if (msg) showToast(msg); }
+      else { el.remove(); shareBtn.classList.remove('landed'); void shareBtn.offsetWidth; shareBtn.classList.add('landed'); }
     })(t0);
   }
   if (!navigator.share) $('share-native').remove();
@@ -873,7 +872,6 @@
       saveVideo();
     }
     setMenu(false);
-    if (a !== 'video') setTimeout(function () { flyLetter(a === 'copy' ? '' : 'On its way ✨'); }, a === 'copy' ? 900 : 150);
   });
   function download(canvas, name) {
     var a = document.createElement('a');
