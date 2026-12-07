@@ -690,18 +690,24 @@
     if (reduce || !orbitBack) return;
     cancelAnimationFrame(orbitRaf);
     var head = document.createElement('span'); head.className = 'orbit-head';
-    var T = 3400, t0 = performance.now() + (delay || 0), last = 0, TURNS = 2;
+    var T = 4300, t0 = performance.now() + (delay || 0), last = 0, TURNS = 2;
     function step(now) {
       var k = (now - t0) / T;
       if (k < 0) { orbitRaf = requestAnimationFrame(step); return; }
       if (k >= 1) { head.remove(); return; }
       var r = wrap.getBoundingClientRect();
-      var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // ease in-out
+      // 0-0.78: two turns spiralling up the tree; then it shoots up and off the top of the screen
+      var SP = 0.78, kk = Math.min(1, k / SP);
+      var e = kk < 0.5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2;   // ease in-out
       var f = 0.97 - e * 0.85;                                       // from near the foot up to near the tip
       var th = e * TURNS * Math.PI * 2 + Math.PI / 2;
-      var rad = r.width * (0.66 * f + 0.16) + 30;                               // the cone widens towards the bottom
+      var rad = r.width * (0.66 * f + 0.16) + 30;                    // the cone widens towards the bottom
       var x = r.left + r.width / 2 + rad * Math.cos(th), y = r.top + r.height * f + rad * 0.18 * Math.sin(th);
       var depth = Math.sin(th);                                        // > 0: in front of the tree
+      if (k > SP) {
+        var q = (k - SP) / (1 - SP), qe = q * q;                        // accelerate upwards
+        x += Math.sin(q * 2.2) * 60; y -= (y + 80) * qe; depth = 1;
+      }
       var layer = depth > 0 ? orbitFront : orbitBack;
       if (head.parentNode !== layer) layer.appendChild(head);
       var sc = 0.85 + 0.3 * depth;
