@@ -747,7 +747,9 @@
   function fitTitle() {
     greeting.style.fontSize = '';
     var size = parseFloat(getComputedStyle(greeting).fontSize);
-    while (greeting.scrollWidth > greeting.clientWidth + 1 && size > 14) { size -= 1; greeting.style.fontSize = size + 'px'; }
+    function lines() { return Math.round(greeting.clientHeight / (size * 1.1)); }
+    if (lines() > 1) { size = Math.min(size, 48); greeting.style.fontSize = size + 'px'; }   // two lines: a bit smaller
+    while ((greeting.scrollWidth > greeting.clientWidth + 1 || lines() > 2) && size > 14) { size -= 1; greeting.style.fontSize = size + 'px'; }
   }
   window.addEventListener('resize', fitTitle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
@@ -924,21 +926,21 @@
     x.imageSmoothingEnabled = true;
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
-    while (x.measureText(state.msg || DEFAULT_MSG).width > W - 120 && size > 40) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-    var msg = state.msg || DEFAULT_MSG;
-    if (state.glass) {
-      var top = H - 80 - size * 0.8, gr = x.createLinearGradient(0, top, 0, H - 80 + size * 0.2);
-      var stops = light ? [[0, 'rgba(38,34,36,.95)'], [0.45, 'rgba(38,34,36,.6)'], [0.7, 'rgba(156,125,255,.55)'], [1, 'rgba(38,34,36,.85)']]
-                        : [[0, 'rgba(255,255,255,.98)'], [0.42, 'rgba(255,255,255,.62)'], [0.52, 'rgba(210,214,250,.32)'], [0.78, 'rgba(156,125,255,.45)'], [1, 'rgba(255,255,255,.85)']];
-      stops.forEach(function (st) { gr.addColorStop(st[0], st[1]); });
-      x.save();
-      x.shadowColor = 'rgba(156,125,255,.4)'; x.shadowBlur = 22; x.shadowOffsetY = 6;
-      x.fillStyle = gr; x.fillText(msg, W / 2, H - 80);
-      x.shadowColor = 'transparent';
-      x.lineWidth = 1.6; x.strokeStyle = light ? 'rgba(38,34,36,.35)' : 'rgba(255,255,255,.55)'; x.strokeText(msg, W / 2, H - 80);
-      x.restore();
-    } else x.fillText(msg, W / 2, H - 80);
+    // the title: one line if it fits, otherwise two balanced lines, shrunk until each fits
+    var msg = state.msg || DEFAULT_MSG, lines = [msg], size = 96;
+    x.font = f.weight + ' ' + size + 'px ' + f.family;
+    if (x.measureText(msg).width > W - 120 && msg.indexOf(' ') > 0) {
+      var words = msg.split(' '), best = null;
+      for (var wi = 1; wi < words.length; wi++) {
+        var l1 = words.slice(0, wi).join(' '), l2 = words.slice(wi).join(' ');
+        var wmax = Math.max(x.measureText(l1).width, x.measureText(l2).width);
+        if (!best || wmax < best.w) best = { w: wmax, l: [l1, l2] };
+      }
+      lines = best.l; size = 84; x.font = f.weight + ' ' + size + 'px ' + f.family;
+    }
+    function widest() { return Math.max.apply(null, lines.map(function (l) { return x.measureText(l).width; })); }
+    while (widest() > W - 120 && size > 36) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 80 - (lines.length - 1 - li) * size * 1.12); });
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
   }
   function savePNG() {
