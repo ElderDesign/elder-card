@@ -704,18 +704,17 @@
       var depth = Math.sin(th);                                        // > 0: in front of the tree
       var layer = depth > 0 ? orbitFront : orbitBack;
       if (head.parentNode !== layer) layer.appendChild(head);
-      var sc = 0.95 + 0.4 * depth;
+      var sc = 0.85 + 0.3 * depth;
       head.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + sc.toFixed(2) + ')';
       head.style.opacity = (0.7 + 0.3 * Math.max(0, depth)).toFixed(2);
-      if (now - last > 10) {
+      if (now - last > 18) {
         last = now;
-        for (var si = 0; si < 2; si++) {
+        for (var si = 0; si < 1; si++) {
         var d = document.createElement('span'); d.className = 'orbit-spark';
         d.style.left = x + 'px'; d.style.top = y + 'px';
         d.style.background = ['#FFFFFF', '#F6BEFF', '#9C7DFF', '#CDBEFF'][(Math.random() * 4) | 0];
-        d.style.setProperty('--dx', (Math.random() * 28 - 14) + 'px'); d.style.setProperty('--dy', (Math.random() * 28 - 14) + 'px');
-        d.style.setProperty('--s', sc.toFixed(2));
-        layer.appendChild(d); (function (n) { setTimeout(function () { n.remove(); }, 1400); })(d);
+        d.style.setProperty('--dx', (Math.random() * 24 - 12) + 'px'); d.style.setProperty('--dy', (Math.random() * 24 - 12) + 'px');
+        layer.appendChild(d); (function (n) { setTimeout(function () { n.remove(); }, 1100); })(d);
         }
       }
       orbitRaf = requestAnimationFrame(step);
