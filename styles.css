@@ -321,18 +321,8 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .orn-none:hover svg { color: #E24A6A; }
 .toggles { justify-content: flex-start; gap: 28px; }
 
-/* selected item: the same running lilac light as the panel edge, 1px */
-.chip, .font-btn, .orn { position: relative; }
-.chip[aria-pressed="true"], .font-btn[aria-pressed="true"], .orn[aria-pressed="true"] { border-color: rgba(255, 255, 255, 0.12); }
-.chip[aria-pressed="true"]::before, .font-btn[aria-pressed="true"]::before, .orn[aria-pressed="true"]::before {
-  content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
-  background: conic-gradient(from var(--edge), transparent 0deg 200deg, rgba(156, 125, 255, 0.15) 240deg, #9C7DFF 300deg, #F6BEFF 330deg, #FFFFFF 338deg,
-    rgba(156, 125, 255, 0.6) 346deg, transparent 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: edge-run 4s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .chip[aria-pressed="true"]::before, .font-btn[aria-pressed="true"]::before, .orn[aria-pressed="true"]::before { animation: none; --edge: 60deg; } }
+/* selected item: a calm static 1px outline, no animation */
+.chip[aria-pressed="true"], .font-btn[aria-pressed="true"], .orn[aria-pressed="true"] { border-color: rgba(230, 232, 224, 0.55); }
 
 /* the picker holds only the theme's three elements */
 .orn-grid-theme { grid-template-columns: repeat(3, 1fr); gap: 8px; }
