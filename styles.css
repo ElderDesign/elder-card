@@ -364,5 +364,5 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .chip[aria-pressed="true"], .font-btn[aria-pressed="true"], .orn[aria-pressed="true"] { border-color: rgba(156, 125, 255, 0.55); }
 
 /* the picker holds only the theme's three elements */
-.orn-grid-theme { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.orn-grid-theme .orn { padding: 12px; border-radius: 12px; }
+.orn-grid-theme { grid-template-columns: repeat(3, 52px); gap: 10px; justify-content: start; }
+.orn-grid-theme .orn { padding: 8px; border-radius: 10px; }
