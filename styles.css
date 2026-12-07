@@ -55,7 +55,7 @@ body.ready .stage { transition: background-color .4s; }
 
 .greeting { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); margin: 0;
   font-family: var(--title-font); font-weight: var(--title-weight); font-size: clamp(36px, 4.4vw, 64px); line-height: 1.1;
-  color: var(--ink); white-space: normal; text-wrap: balance; overflow-wrap: break-word; text-align: center; width: max-content; max-width: calc(100% - 800px); min-width: 0; }
+  color: var(--ink); white-space: nowrap; text-align: center; max-width: calc(100% - 800px); min-width: 0; }
 @media (max-width: 1180px) { .greeting { max-width: calc(100% - 440px); } }
 body.view .greeting { max-width: calc(100% - 48px); }
 body.ready .greeting { transition: color .4s; }

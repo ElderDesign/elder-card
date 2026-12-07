@@ -715,7 +715,8 @@
     var f = FONTS[state.font];
     document.documentElement.style.setProperty('--title-font', f.family);
     document.documentElement.style.setProperty('--title-weight', f.weight);
-    greeting.textContent = state.msg || DEFAULT_MSG;
+    greeting.textContent = '';
+    titleLines(state.msg || DEFAULT_MSG).forEach(function (l, i) { if (i) greeting.appendChild(document.createElement('br')); greeting.appendChild(document.createTextNode(l)); });
     fitTitle();
     greeting.classList.toggle('glass', state.glass);
     if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
@@ -743,6 +744,13 @@
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
   }
 
+  // a long title (over 22 characters) breaks into two lines at the space closest to the middle
+  function titleLines(msg) {
+    if (msg.length <= 22 || msg.indexOf(' ') < 0) return [msg];
+    var mid = msg.length / 2, best = -1;
+    for (var i = 0; i < msg.length; i++) if (msg[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+    return [msg.slice(0, best), msg.slice(best + 1)];
+  }
   // shrink the title until it fits its space (long messages, phones)
   function fitTitle() {
     greeting.style.fontSize = '';
@@ -927,17 +935,8 @@
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     // the title: one line if it fits, otherwise two balanced lines, shrunk until each fits
-    var msg = state.msg || DEFAULT_MSG, lines = [msg], size = 96;
+    var lines = titleLines(state.msg || DEFAULT_MSG), size = lines.length > 1 ? 84 : 96;
     x.font = f.weight + ' ' + size + 'px ' + f.family;
-    if (x.measureText(msg).width > W - 120 && msg.indexOf(' ') > 0) {
-      var words = msg.split(' '), best = null;
-      for (var wi = 1; wi < words.length; wi++) {
-        var l1 = words.slice(0, wi).join(' '), l2 = words.slice(wi).join(' ');
-        var wmax = Math.max(x.measureText(l1).width, x.measureText(l2).width);
-        if (!best || wmax < best.w) best = { w: wmax, l: [l1, l2] };
-      }
-      lines = best.l; size = 84; x.font = f.weight + ' ' + size + 'px ' + f.family;
-    }
     function widest() { return Math.max.apply(null, lines.map(function (l) { return x.measureText(l).width; })); }
     while (widest() > W - 120 && size > 36) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 80 - (lines.length - 1 - li) * size * 1.12); });
