@@ -109,11 +109,22 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .panel-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 999px; border: 2px solid var(--panel); }
 .panel-scroll::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 .url-row { position: relative; display: flex; gap: 6px; }
-.url-row input { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 10px 12px; font: 13px var(--sans); color: var(--text);
-  background: var(--field); border: 1px solid var(--line); border-radius: 10px; }
-.url-row input::placeholder { color: var(--muted); }
-.url-row input:focus { outline: none; border-color: var(--accent); }
-.share-btn { flex: 0 0 42px; height: 42px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px;
+/* message field: pencil, small caption, counter; lilac gradient rim and glow on hover/focus */
+.msg-field { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 12px;
+  border-radius: 12px; cursor: text; background: linear-gradient(135deg, rgba(156,125,255,.14), rgba(246,190,255,.05) 60%, rgba(255,255,255,.03));
+  border: 1px solid rgba(156,125,255,.35); transition: border-color .2s, box-shadow .2s, background .2s; }
+.msg-field:hover { border-color: rgba(156,125,255,.7); background: linear-gradient(135deg, rgba(156,125,255,.2), rgba(246,190,255,.08) 60%, rgba(255,255,255,.04)); }
+.msg-field:focus-within { border-color: #9C7DFF; box-shadow: 0 0 0 3px rgba(156,125,255,.22), 0 0 22px rgba(156,125,255,.35); }
+.msg-ico { flex: 0 0 auto; color: #9C7DFF; transition: transform .2s; }
+.msg-field:hover .msg-ico, .msg-field:focus-within .msg-ico { transform: rotate(-12deg) scale(1.1); color: #CDBEFF; }
+.msg-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.msg-cap { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #B59EFF; }
+.url-row .msg-field input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; font: 500 15px var(--sans); color: var(--text); }
+.url-row .msg-field input::placeholder { color: rgba(244,243,239,.45); }
+.url-row .msg-field input:focus { outline: none; }
+.msg-count { flex: 0 0 auto; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; }
+.msg-field:hover .msg-count, .msg-field:focus-within .msg-count { opacity: 1; }
+.share-btn { flex: 0 0 54px; align-self: stretch; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px;
   background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .share-btn:hover { filter: brightness(1.08); }
 
@@ -268,9 +279,9 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
     border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
   .panel-scroll { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
   .panel::before, .panel::after { display: none; }
-  .url-row input, .share-btn { min-height: 40px; height: 40px; }
-  .url-row input { font-size: 16px; padding: 8px 12px; }
-  .share-btn { flex-basis: 40px; }
+  .msg-field { min-height: 48px; padding: 6px 12px; }
+  .url-row .msg-field input { font-size: 16px; }
+  .share-btn { flex-basis: 48px; }
   .menu { top: 48px; }
   .trees .chip { min-height: 0; height: 60px; }
   .chip img { height: 40px; }

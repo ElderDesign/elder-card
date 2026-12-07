@@ -798,8 +798,10 @@
 
   $('snow-on').addEventListener('change', function (e) { set({ snow: e.target.checked }); });
   $('lights-on').addEventListener('change', function (e) { set({ lights: e.target.checked }); });
-  msgInput.value = state.msg;
-  msgInput.addEventListener('input', function () { set({ msg: msgInput.value.slice(0, 40) }); });
+  var msgCount = $('msg-count');
+  function countMsg() { if (msgCount) msgCount.textContent = msgInput.value.length + '/40'; }
+  msgInput.value = state.msg; countMsg();
+  msgInput.addEventListener('input', function () { countMsg(); set({ msg: msgInput.value.slice(0, 40) }); });
   $('make').addEventListener('click', function () { set({ view: false }); requestAnimationFrame(function () { if (qr) qr.relayout(); }); });
 
   // ---- share menu -----------------------------------------------------
