@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Junge&family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500&family=Playfair+Display:ital@0;1&family=Fraunces:opsz,wght@9..144,300&family=Cormorant+Garamond:wght@400;500&family=DM+Serif+Display&family=Space+Grotesk:wght@300;400&family=Syne:wght@500&family=Unbounded:wght@300&family=Bebas+Neue&family=Great+Vibes&family=Pacifico&display=swap">
-<link rel="stylesheet" href="styles.css?v=40">
+<link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
 <main class="app">
@@ -61,10 +61,7 @@
     </div>
 
     <div class="group">
-      <div class="label-row">
-        <div class="section-label" id="font-label">Font</div>
-        <label class="switch small"><input id="glass-on" type="checkbox" checked><span class="track" aria-hidden="true"></span>Glass</label>
-      </div>
+      <div class="section-label" id="font-label">Font</div>
       <button id="font-btn" class="dropdown" type="button" aria-expanded="false" aria-controls="font-pop" aria-labelledby="font-label font-current">
         <span class="dd-text font-current" id="font-current">Poppins</span>
         <span class="dd-caret" aria-hidden="true"></span>
@@ -109,9 +106,15 @@
         <span class="dd-text" id="orn-summary">Theme ornaments</span>
         <span class="dd-caret" aria-hidden="true"></span>
       </button>
-      <div class="orn-actions">
-        <button id="orn-random" class="orn-reset orn-random" type="button">&#x2728; Random ornaments</button>
-        <button id="orn-none" class="orn-reset orn-none" type="button">Remove all ornaments</button>
+      <div class="orn-main">
+        <button id="orn-random" class="orn-act orn-random" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+          Random
+        </button>
+        <button id="orn-none" class="orn-act orn-none" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
+          Remove all
+        </button>
       </div>
       <div id="orn-pop" class="orn-pop" hidden>
         <p class="orn-help">Click to add to the tree, or drag one onto the exact spot you want. On the tree: click an ornament to resize or remove it, drag it to move it.</p>
@@ -129,13 +132,12 @@
     </div>
 
     <div class="group">
-      <div class="section-label" id="grid-label">Grid or pattern colour</div>
+      <div class="section-label" id="grid-label">Grid pattern color</div>
       <div class="swatches" id="grids" role="group" aria-labelledby="grid-label"></div>
     </div>
 
     <div class="toggles">
       <label class="switch"><input id="snow-on" type="checkbox" checked><span class="track" aria-hidden="true"></span>Snow</label>
-      <label class="switch"><input id="baubles-on" type="checkbox" checked><span class="track" aria-hidden="true"></span>Baubles</label>
       <label class="switch"><input id="lights-on" type="checkbox" checked><span class="track" aria-hidden="true"></span>Lights</label>
     </div>
 
@@ -157,6 +159,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=55"></script>
+<script src="app.js?v=56"></script>
 </body>
 </html>

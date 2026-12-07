@@ -728,7 +728,6 @@
     greeting.textContent = state.msg || DEFAULT_MSG;
     fitTitle();
     greeting.classList.toggle('glass', state.glass);
-    $('glass-on').checked = state.glass;
     if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
     document.querySelectorAll('[data-tcol]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tcol === state.tcol ? 'true' : 'false'); });
     document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
@@ -753,7 +752,7 @@
     $('orn-reset').hidden = !state.orn.length;
     $('orn-clear').hidden = !state.placed.length;
     $('orn-none').hidden = !(state.baubles || state.placed.length);
-    $('snow-on').checked = state.snow; $('baubles-on').checked = state.baubles; $('lights-on').checked = state.lights;
+    $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
   }
 
   // shrink the title until it fits its space (long messages, phones)
@@ -804,9 +803,7 @@
   }
 
   $('snow-on').addEventListener('change', function (e) { set({ snow: e.target.checked }); });
-  $('baubles-on').addEventListener('change', function (e) { set({ baubles: e.target.checked }); });
   $('lights-on').addEventListener('change', function (e) { set({ lights: e.target.checked }); });
-  $('glass-on').addEventListener('change', function (e) { set({ glass: e.target.checked }); });
   msgInput.value = state.msg;
   msgInput.addEventListener('input', function () { set({ msg: msgInput.value.slice(0, 40) }); });
   $('make').addEventListener('click', function () { set({ view: false }); requestAnimationFrame(function () { if (qr) qr.relayout(); }); });
