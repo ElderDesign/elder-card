@@ -1034,16 +1034,16 @@
       f.strokeStyle = 'rgba(150,190,255,.6)'; f.lineWidth = Math.max(1, R * 0.0035);   // a thin cool rim
       f.beginPath(); f.arc(cx, cy, R - 1, 0, Math.PI * 2); f.stroke();
       f.restore();
-      // the base, seen straight from the front: cream metal (#E6E8E0), no ribs
+      // the base, seen straight from the front: lilac metal, no ribs
       var bt = G.bt, tw = Math.sqrt(Math.max(0, R * R - (bt - cy) * (bt - cy))) + R * 0.03, bh = R * 0.28, bw = tw * 1.07, cr = R * 0.035;
       f.beginPath(); f.moveTo(cx - tw, bt); f.lineTo(cx + tw, bt);
       f.lineTo(cx + bw - cr * 0.3, bt + bh - cr); f.quadraticCurveTo(cx + bw, bt + bh, cx + bw - cr, bt + bh);
       f.lineTo(cx - bw + cr, bt + bh); f.quadraticCurveTo(cx - bw, bt + bh, cx - bw + cr * 0.3, bt + bh - cr); f.closePath();
       f.save(); f.clip();
-      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0);                // cream metal, lit across like the earlier ring
-      ['#9A9C92', '#D6D8CF', '#F7F8F3', '#E6E8E0', '#7F8178', '#BFC1B8', '#EEF0E9', '#9A9C92'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
+      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0);                // lilac metal, lit across
+      ['#5a4a8a', '#c9b6ff', '#f4f0ff', '#9C7DFF', '#3c2f66', '#7F5FE6', '#d8ccff', '#5a4a8a'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
       f.fillStyle = g; f.fillRect(cx - bw, bt, bw * 2, bh);
-      g = f.createLinearGradient(0, bt, 0, bt + bh); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.3)');
+      g = f.createLinearGradient(0, bt, 0, bt + bh); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
       f.fillStyle = g; f.fillRect(cx - bw, bt, bw * 2, bh); f.restore();
       f.strokeStyle = 'rgba(255,255,255,.55)'; f.lineWidth = Math.max(1, R * 0.006);   // a thin light edge along the top
       f.beginPath(); f.moveTo(cx - tw, bt); f.lineTo(cx + tw, bt); f.stroke();
