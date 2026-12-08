@@ -775,7 +775,12 @@
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
           var pool = upper.length ? upper : front, src = pool[(Math.random() * pool.length) | 0];
           var side = src[1] < footX ? -1 : 1;                                // flung out to its own side
-          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: side * treeW * (0.35 + Math.random() * 0.3), vy: -treeW * (0.35 + Math.random() * 0.2),
+          // fling it sideways, but only as far as it can go and still land whole inside the tree's canvas
+          var vy0 = -treeW * (0.35 + Math.random() * 0.2), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
+          var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - src[2]))) / gD;
+          var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
+          var vxD = side * Math.min(treeW * (0.35 + Math.random() * 0.3), Math.max(0, room) / Math.max(0.2, tl));
+          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0,
             rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
         }
       }
@@ -783,6 +788,7 @@
       drops = drops.filter(function (d) {
         if (!d.rest) {
           d.vy += treeW * 2.4 * dtD; d.x += d.vx * dtD; d.y += d.vy * dtD; d.rot += d.vr * dtD;
+          d.x = Math.max(d.w * 0.75, Math.min(cv.width - d.w * 0.75, d.x));   // never past the canvas edge, so it is never cut
           if (d.y + d.h * 0.3 >= d.ground) { d.y = d.ground - d.h * 0.3; if (d.vy > treeW * 0.3) { d.vy *= -0.3; d.vx *= 0.5; d.vr *= 0.5; } else d.rest = time; }
         }
         var al = d.rest ? 1 - (time - d.rest) / 1.6 : 1;                  // settles, then sinks into the snow
