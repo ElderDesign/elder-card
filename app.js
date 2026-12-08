@@ -1715,7 +1715,6 @@
       function up() {
         document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
         if (moved) blockClickUntil = Date.now() + 300;
-        else if (tree.isWild()) tree.poke();                // a click on Popcorn: it jumps and throws a handful
       }
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
     }
@@ -1743,12 +1742,6 @@
     document.addEventListener('pointerdown', function (e) { if (!menuEl.hidden && !menuEl.contains(e.target)) closeOrnMenu(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOrnMenu(); });
 
-    var lastShake = 0;                            // Popcorn shivers when the pointer runs over it
-    wrap.addEventListener('pointermove', function (e) {
-      if (drag || !tree.isWild() || e.pointerType !== 'mouse' || Date.now() - lastShake < 900) return;
-      if (Math.abs(e.movementX) + Math.abs(e.movementY) < 4) return;
-      lastShake = Date.now(); tree.shake();
-    });
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
       if (!h) { spinStart(e); return; }
