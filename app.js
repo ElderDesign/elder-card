@@ -1440,10 +1440,17 @@
     var cv = $('fx'), ctx = cv.getContext('2d');
     var W = 0, H = 0, dpr = 1, flakes = [], dots = [];
     var api = { snow: true, light: false, grid: '#6196FF' };
+    // some of the snow circles the tree: the half behind it is drawn here, the half in front on a layer over the tree
+    var fcv = document.createElement('canvas'), fctx = fcv.getContext('2d'), wrapEl = document.querySelector('.tree-wrap'), orbit = [];
+    fcv.className = 'drops'; fcv.setAttribute('aria-hidden', 'true');
+    if (wrapEl) wrapEl.parentNode.appendChild(fcv);
+    for (var oi = 0; oi < 120; oi++) orbit.push({ th: Math.random() * 6.28, w: 0.45 + Math.random() * 0.4, u: Math.random(), vu: 0.025 + Math.random() * 0.035,
+      m: 1.2 + Math.random() * 0.7, s: [3, 4, 4, 6, 6, 6][(Math.random() * 6) | 0], a: 0.6 + Math.random() * 0.4 });
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      fcv.width = Math.round(window.innerWidth * dpr); fcv.height = Math.round(window.innerHeight * dpr);
       flakes = []; dots = [];
       var n = Math.round(Math.min(230, (W * H) / 5800));
       for (var i = 0; i < n; i++) flakes.push(make(true));
@@ -1489,6 +1496,26 @@
         }
       }
       ctx.globalAlpha = 1;
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.clearRect(0, 0, fcv.width / dpr, fcv.height / dpr);
+      var wr = wrapEl && api.snow && !document.body.classList.contains('qr-on') ? wrapEl.getBoundingClientRect() : null;
+      if (wr && wr.width) {
+        var cr = cv.getBoundingClientRect(), col = api.light ? '#262224' : '#E6E8E0';
+        ctx.fillStyle = col; fctx.fillStyle = col;
+        var ocx = wr.left + wr.width / 2, top = wr.top + wr.height * 0.04, hh = wr.height * 0.9;
+        for (var k = 0; k < orbit.length; k++) {
+          var o = orbit[k];
+          if (!reduce) { o.th += o.w * dt; o.u += o.vu * dt; if (o.u > 1) { o.u = 0; o.th = Math.random() * 6.28; } }
+          var rr = wr.width * (0.08 + 0.5 * o.u) * o.m + 8, sn = Math.sin(o.th);
+          var ox = ocx + Math.cos(o.th) * rr, oy = top + o.u * hh + sn * rr * 0.16;
+          var fadeU = Math.min(1, o.u * 6, (1 - o.u) * 6);
+          var g = sn > 0 ? fctx : ctx;                                   // in front of the tree, or behind it
+          g.globalAlpha = o.a * fadeU * (sn > 0 ? 0.95 : 0.45);
+          var sz = o.s * (sn > 0 ? 1 : 0.75);
+          if (g === ctx) g.fillRect(Math.round((ox - cr.left) / 3) * 3, Math.round((oy - cr.top) / 3) * 3, sz, sz);
+          else g.fillRect(Math.round(ox / 3) * 3, Math.round(oy / 3) * 3, sz, sz);
+        }
+        ctx.globalAlpha = 1; fctx.globalAlpha = 1;
+      }
       requestAnimationFrame(frame);
     }
     window.addEventListener('resize', resize);
