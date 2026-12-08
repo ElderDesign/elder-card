@@ -872,7 +872,7 @@
           var pool = upper.length ? upper : front, src = pool[(Math.random() * pool.length) | 0];
           var side = src[1] < footX ? -1 : 1;                                // flung out to its own side
           // fling it sideways, but only as far as it can go and still land whole inside the tree's canvas
-          var vy0 = -treeW * (0.08 + Math.random() * 0.15), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
+          var vy0 = -treeW * (0.35 + Math.random() * 0.2), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
           var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - src[2]))) / gD;
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
