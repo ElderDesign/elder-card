@@ -638,12 +638,14 @@
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.032 + i * 0.003)) * A;            // the others rock around their tips, the bottom ones as much as the rest
+        if (i === n - 3) rot *= 1.9;                                     // the third tier from the top rocks more, so it is seen to move
         if (shakeReq) { shakeReq = false; shakeUntil = time + 0.6; }
         var shk = wild && !reduce && (hopNow(time).u !== undefined || time < shakeUntil) ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
         if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.015 + Math.sin(time * 9.3 + i) * 0.01;
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (1.05 + i * 0.08) * A
           + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.004 : 0);   // each tier slides left and right on its own
+        if (i === n - 3) sway *= 1.9;
         var tk = 1;                                                       // the whole tree is there at once: the intro reveals it with a rising light
         var drop = (1 - tk) * dh * 0.28;                                 // falls into place
         tierT[i] = { px: px, py: py - drop, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
