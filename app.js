@@ -567,7 +567,7 @@
       var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - y0))) / gD;
       return (tx - x0) / Math.max(0.2, tl);
     }
-    var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null, lastGround = null;
+    var wildDropT = 0, tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null, lastGround = null;
     api.fullOut = {};
     function warp(x, y) {
       if (!model || !curSpec || !tierT.length) return { x: x, y: y, rot: 0 };
@@ -838,7 +838,7 @@
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
       lastHopU = hp.u === undefined ? -1 : hp.u;
       var nd = landed ? 1 : 0;                                          // one shakes loose each time
-      if (isWild() && nd && Math.random() < 0.6) nd = 0;   // the popcorn tree throws one now and then, one at a time
+      if (isWild()) { nd = 0; if (time - wildDropT > 2.4 + Math.random() * 1.5) { wildDropT = time; nd = 1; } }   // the popcorn tree throws one now and then, one at a time
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
