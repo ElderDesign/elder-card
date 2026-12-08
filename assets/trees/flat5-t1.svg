@@ -1,16 +1,17 @@
-<svg width="663" height="854" viewBox="0 0 663 854" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="770" height="921" viewBox="0 0 770 921" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="Frame 2018778406">
-<g id="Jelka 1">
-<g id="Star 14" filter="url(#filter0_n_17922_863)">
-<path d="M331.298 248.136L498.934 502.774L662.595 759.456C662.595 759.456 622.028 853.193 331.298 853.193C40.5671 853.193 0 759.456 0 759.456L163.661 502.774L331.298 248.136Z" fill="url(#paint0_radial_17922_863)"/>
+<g id="Jelka 2">
+<g id="Star 18" filter="url(#filter0_n_17922_863)">
+<path d="M424.344 249.914L594.279 517.792L760.041 787.728C760.041 787.728 704.89 919.234 426.31 914.526C147.729 909.817 70.6633 776.076 70.6633 776.076L245.454 511.896L424.344 249.914Z" fill="url(#paint0_radial_17922_863)"/>
 </g>
+
 
 
 
 </g>
 </g>
 <defs>
-<filter id="filter0_n_17922_863" x="0" y="248.136" width="662.596" height="605.056" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<filter id="filter0_n_17922_863" x="70.6631" y="249.914" width="689.378" height="664.735" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
 <feTurbulence type="fractalNoise" baseFrequency="2 2" stitchTiles="stitch" numOctaves="3" result="noise" seed="6660" />
@@ -26,7 +27,7 @@
 <feMergeNode in="color1" />
 </feMerge>
 </filter>
-<filter id="filter1_n_17922_863" x="44.0547" y="164.525" width="574.488" height="524.143" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<filter id="filter1_n_17922_863" x="70.6035" y="225.584" width="649.504" height="631.574" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
 <feTurbulence type="fractalNoise" baseFrequency="2 2" stitchTiles="stitch" numOctaves="3" result="noise" seed="6660" />
@@ -42,7 +43,7 @@
 <feMergeNode in="color1" />
 </feMerge>
 </filter>
-<filter id="filter2_n_17922_863" x="108.785" y="79.1157" width="445.027" height="405.469" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<filter id="filter2_n_17922_863" x="115.765" y="143.884" width="566.558" height="520.733" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
 <feTurbulence type="fractalNoise" baseFrequency="2 2" stitchTiles="stitch" numOctaves="3" result="noise" seed="6660" />
@@ -58,7 +59,7 @@
 <feMergeNode in="color1" />
 </feMerge>
 </filter>
-<filter id="filter3_n_17922_863" x="177.113" y="0" width="308.371" height="281.401" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<filter id="filter3_n_17922_863" x="185.205" y="90.7417" width="439.043" height="402.714" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
 <feTurbulence type="fractalNoise" baseFrequency="2 2" stitchTiles="stitch" numOctaves="3" result="noise" seed="6660" />
@@ -74,21 +75,41 @@
 <feMergeNode in="color1" />
 </feMerge>
 </filter>
-<radialGradient id="paint0_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(440.524 440.524) rotate(119.648) scale(377.492 394.359)">
-<stop offset="0.201923" stop-color="#424F2F"/>
-<stop offset="1" stop-color="#D7F4AE"/>
+<filter id="filter4_n_17922_863" x="251.686" y="17.9829" width="303.137" height="280.263" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="2 2" stitchTiles="stitch" numOctaves="3" result="noise" seed="6660" />
+<feColorMatrix in="noise" type="luminanceToAlpha" result="alphaNoise" />
+<feComponentTransfer in="alphaNoise" result="coloredNoise1">
+<feFuncA type="discrete" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "/>
+</feComponentTransfer>
+<feComposite operator="in" in2="shape" in="coloredNoise1" result="noise1Clipped" />
+<feFlood flood-color="rgba(0, 0, 0, 0.25)" result="color1Flood" />
+<feComposite operator="in" in2="noise1Clipped" in="color1Flood" result="color1" />
+<feMerge result="effect1_noise_17922_863">
+<feMergeNode in="shape" />
+<feMergeNode in="color1" />
+</feMerge>
+</filter>
+<radialGradient id="paint0_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(534.602 451.999) rotate(146.444) scale(594.944 621.528)">
+<stop stop-color="#2E1F5E"/>
+<stop offset="1" stop-color="#C9B6FF"/>
 </radialGradient>
-<radialGradient id="paint1_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(191.375 317.239) rotate(68.5411) scale(352.507 368.581)">
-<stop offset="0.0961538" stop-color="#424F2F"/>
-<stop offset="1" stop-color="#D7F4AE"/>
+<radialGradient id="paint1_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(458.385 399.088) rotate(111.63) scale(373.686 390.384)">
+<stop offset="0.201923" stop-color="#2E1F5E"/>
+<stop offset="1" stop-color="#C9B6FF"/>
 </radialGradient>
-<radialGradient id="paint2_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(434.852 144.42) rotate(88.7697) scale(264.183 276.609)">
-<stop offset="0.0961538" stop-color="#424F2F"/>
-<stop offset="1" stop-color="#D7F4AE"/>
+<radialGradient id="paint2_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(285.947 282.486) rotate(73.5124) scale(348.953 364.865)">
+<stop offset="0.0961538" stop-color="#2E1F5E"/>
+<stop offset="1" stop-color="#C9B6FF"/>
 </radialGradient>
-<radialGradient id="paint3_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(331.168 -35.0768) rotate(90) scale(277.004 289.58)">
-<stop offset="0.0961538" stop-color="#424F2F"/>
-<stop offset="1" stop-color="#D7F4AE"/>
+<radialGradient id="paint3_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(484.281 146.727) rotate(84.0466) scale(261.52 273.82)">
+<stop offset="0.0961538" stop-color="#2E1F5E"/>
+<stop offset="1" stop-color="#C9B6FF"/>
+</radialGradient>
+<radialGradient id="paint4_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(434.952 -16.5136) rotate(96.7663) scale(274.211 286.66)">
+<stop offset="0.0961538" stop-color="#2E1F5E"/>
+<stop offset="1" stop-color="#C9B6FF"/>
 </radialGradient>
 </defs>
 </svg>

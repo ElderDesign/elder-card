@@ -31,9 +31,9 @@
     '4': { name: 'Popcorn', src: 'assets/trees/tree4.svg', ar: 769.033 / 920.129, wild: true, spots: [
       [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
       [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
-    '5': { name: 'Globe', src: 'assets/trees/tree5.svg', ar: 662.595 / 853.193, globe: true, spots: [
-      [0.40, 0.31, 0.10], [0.56, 0.43, 0.12], [0.33, 0.52, 0.12], [0.72, 0.60, 0.10],
-      [0.46, 0.66, 0.11], [0.22, 0.80, 0.11], [0.62, 0.84, 0.13], [0.84, 0.86, 0.10] ] }
+    '5': { name: 'Globe', src: 'assets/trees/tree5.svg', ar: 769.033 / 920.129, globe: true, wild: true, spots: [
+      [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
+      [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] }
   };
   // Figma "Tema 1-3": the "e" goes on top of the tree, two glass ornaments hang on it
   var THEMES = {
@@ -122,7 +122,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.dataset[kind] = key;
     b.setAttribute('aria-label', label);
-    b.innerHTML = inner + '<span>' + label + '</span>' + (kind === 'tree' && TREES[key].wild ? '<i class="fave" aria-hidden="true">★ Fave</i><i class="sparks" aria-hidden="true"></i>' : '');
+    b.innerHTML = inner + '<span>' + label + '</span>' + (kind === 'tree' && key === '4' ? '<i class="fave" aria-hidden="true">★ Fave</i><i class="sparks" aria-hidden="true"></i>' : '');
     b.addEventListener('click', function () { onPick(key); });
     parent.appendChild(b);
   }
@@ -226,7 +226,7 @@
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
     var COLS = 46, PADX = 0.17, PADT = 0.08, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
-    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', '4': 'swirl', '5': 'classic', L: 'classic' };
+    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', '4': 'swirl', '5': 'swirl', L: 'classic' };
     // glyphs from sparse to dense; each tree has its own set (all mixed with the letters of e-l-d-e-r)
     var GLYPH_SETS = {
       classic: [['.', ':', '.'], [':', '-', '·'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']],
@@ -526,7 +526,7 @@
       '2': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },           // pointy tier corners: sway less so they never peek out
       '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [889, 763, 621, 541, 414, 300] },
       '4': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },
-      '5': { w: 663, tiers: [[331.3, 248.1], [331.3, 164.5], [331.3, 79.1], [331.3, 0]], bottoms: [854, 689, 485, 281] }
+      '5': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 }
     };
     function tierSpec(key) {
       var sp = SPECS[key]; if (!sp) return null;
@@ -562,7 +562,15 @@
     // where a falling ornament should land: near the tree, at the end of the drift or just past it, on either side,
     // in the free spot farthest from the ones already lying there, so they do not land on each other
     function pickLanding(x0, w) {
-      if (isGlobe() && globeG) return globeG.cx + (Math.random() * 2 - 1) * (globeG.R * 0.72 - w / 2);
+      if (isGlobe() && globeG) {                                       // in the globe: side by side along the floor, in the freest spot
+        var gb = null, gd = -1, span = globeG.R * 0.74 - w / 2;
+        for (var gk = 0; gk < 24; gk++) {
+          var gx = globeG.cx + (Math.random() * 2 - 1) * span, gm = 1e9;
+          drops.forEach(function (d) { if (!d.gone) { var dx = Math.abs((d.tx !== undefined ? d.tx : d.x) - gx); if (dx < gm) gm = dx; } });
+          if (gm > gd) { gd = gm; gb = gx; }
+        }
+        return gb;
+      }
       var s0 = snowTop, cx = s0 ? s0.cx : cv.width / 2, half = s0 ? s0.w / 1.25 * 0.85 : cv.width * 0.2;
       var lo = dropB.lo + w, hi = dropB.hi - w, best = null, bestD = -1, pref = x0 < cx ? -1 : 1;
       for (var k = 0; k < 20; k++) {
@@ -603,6 +611,12 @@
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
       return hopKeys((p - W0) / (1 - W0));
     }
+    // the opening: the tiers drop in one by one, then the ornaments pop on from the bottom up, the lights, then the star
+    var buildT0 = -9, buildReq = false, buildNow = 99;
+    api.build = function () { buildReq = true; };
+    function backOut(k) { if (k <= 0) return 0; if (k >= 1) return 1; var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); }
+    function bK(delay, dur) { return reduce ? 1 : backOut((buildNow - delay) / dur); }
+    function ornK(fy) { return bK(0.75 + (1 - fy) * 0.9, 0.35); }    // fy: 0 at the top, 1 at the foot
     function isGlobe() { return !!(model && TREES[model.key] && TREES[model.key].globe && api.look === 'flat'); }
     api.isGlobe = isGlobe;
     function isWild() { return !!(model && TREES[model.key] && TREES[model.key].wild && api.look === 'flat'); }
@@ -626,9 +640,11 @@
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A
           + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.004 : 0);   // each tier slides left and right on its own
-        tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
-        ctx.save();
-        ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
+        var tk = bK(i * 0.16, 0.5); if (tk <= 0) { tierT[i] = { px: px, py: py, sway: 0, rot: 0, sx: 1, cos: 1, sin: 0 }; continue; }
+        var drop = (1 - tk) * dh * 0.28;                                 // falls into place
+        tierT[i] = { px: px, py: py - drop, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
+        ctx.save(); ctx.globalAlpha = Math.min(1, tk * 2.5);
+        ctx.translate(px + sway, py - drop); ctx.rotate(rot); ctx.scale(sx, 1);
         ctx.drawImage(im, -px + ox, -py + oy, dw, dh);
         ctx.restore();
       }
@@ -765,12 +781,14 @@
       if (api.look === 'flat' && model.key !== 'L' && !model.flatImg) { if (flatStore[model.key]) model.flatImg = flatStore[model.key]; else loadFlat(model.key); }
       var lay = model.key === 'L', flat = lay || (api.look === 'flat' && model.flatImg);
       // the hop: the tree crouches, jumps and lands; the snow (or block) under it stays where it is
+      if (buildReq) { buildReq = false; buildT0 = time; }
+      buildNow = buildT0 >= 0 ? time - buildT0 : 99;
       if (hopReq) { hopReq = false; if (!(hopNow(time).u !== undefined)) forceHopT = time; }
       var hp = api.hopOverride || hopNow(time), footX = ox + model.ring[model.first][0] * cell + (flat ? dxAt(model.first) * cell : 0), footY = oy + (model.last + 1) * cell;
       function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
       if (flat) drawBase('back', ox, oy, cell);
       hopOn();
-      if (api.lights) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
+      if (api.lights && buildNow > 1.9) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
       curSpec = lay ? tierSpec('L') : tierSpec(model.key);
       if (!(curSpec && drawLayers(curSpec, ox, oy, treeW, model.rows * cell, time))) { curSpec = null; if (flat && !lay) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); }
       ctx.restore();
@@ -791,6 +809,7 @@
           var fim = ornImg[p.slot % ornImg.length], fw = fw0 * p.sz * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
           var pk = popS && popS.idx === p.idx ? popScale(time - popS.t0) : 1;   // Popcorn: this one is popping
           if (pk !== 1) { fw *= pk; fh *= pk; }
+          var ok0 = ornK(p.j / model.rows); if (ok0 < 1) { if (ok0 <= 0) continue; fw *= ok0; fh *= ok0; }
           q = warp(ox + surfX(p.cx, p.r, p.a, p.a + phi, p.jr) * cell, oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.6 + p.ph) * cell * 0.25));
           x = q.x; y = q.y;
           ctx.globalAlpha = Math.min(1, (c + 0.2) * 2.5);
@@ -803,7 +822,7 @@
           if (c > 0.3) api.hits.push({ full: p.idx, slot: p.slot, im: fim, x: x, y: y, w: fw, h: fh, r: fw * 0.45 });   // can be clicked off the tree
         }
         ctx.globalAlpha = 1;
-        if (wildT && !reduce && cv === api.canvas && time > nextPop && (!popS || time - popS.t0 > 1)) {   // Popcorn: now and then a kernel pops
+        if (wildT && !reduce && cv === api.canvas && buildNow > 3 && time > nextPop && (!popS || time - popS.t0 > 1)) {   // Popcorn: now and then a kernel pops
           var cand = vis.filter(function (v) { return v[0] > 0.55; });
           if (cand.length) { popS = { idx: cand[(Math.random() * cand.length) | 0][1].idx, t0: time, done: false }; nextPop = time + 0.8 + Math.random() * 1.2; }
         }
@@ -811,7 +830,8 @@
       if (api.baubles && !fullOn && ornImg.length) {
         for (i = 0; i < model.orns.length; i++) {
           p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
-          var im = ornImg[p.slot % ornImg.length], w = p.size * fct * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
+          var im = ornImg[p.slot % ornImg.length], w = p.size * fct * treeW * (0.82 + 0.18 * c) * Math.max(0, ornK(p.j / model.rows)), h = w * im.height / im.width;
+          if (w <= 0) continue;
           q = warp(ox + surfX(p.cx, p.r, p.a, ang, p.j) * cell, oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.7));
           x = q.x; y = q.y;
           ctx.globalAlpha = Math.min(1, (c - 0.08) * 5);
@@ -824,7 +844,8 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : Math.min(o.s || PLACED_SIZE, OSZ.m.w)) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : Math.min(o.s || PLACED_SIZE, OSZ.m.w)) * treeW * (0.82 + 0.18 * cc) * Math.max(0, ornK(o.fy)), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        if (w <= 0) return;
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         var wq = warp(px, py); px = wq.x; py = wq.y;
@@ -833,7 +854,7 @@
         if (cc > 0.3) { api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5) }); front.push([im, px, py, w, h]); }
       });
       ctx.globalAlpha = 1;
-      if (api.lights) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
+      if (api.lights && buildNow > 1.9) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
       // the star on the tip: dim until the comet reaches it, then it flares up and keeps shining
       var tip = model.ring[model.first];
       if (tip) {
@@ -857,7 +878,7 @@
             }
           }
         }
-        ctx.scale(1 + flare * 0.7, 1 + flare * 0.7);                       // the star pops as it lights
+        var stk = bK(2.0, 0.5); ctx.scale((1 + flare * 0.7) * stk, (1 + flare * 0.7) * stk);                       // the star pops as it lights
         if (starImg) {                                                     // the Figma star (zvezda.svg)
           var sw = R * 1.8;
           ctx.globalAlpha = 1;                                           // always fully opaque
@@ -871,8 +892,8 @@
       // on landing, now and then an ornament shakes loose, drops into the snow and melts away
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
       lastHopU = hp.u === undefined ? -1 : hp.u;
-      var nd = landed ? 1 : 0;                                          // one shakes loose each time
-      if (nd || time - wildDropT > (isWild() ? 0.7 + Math.random() * 0.6 : isGlobe() ? 1.6 + Math.random() * 1.2 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8)) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
+      var nd = landed && buildNow > 3 ? 1 : 0;                                          // one shakes loose each time
+      if (nd || time - wildDropT > (isGlobe() ? 1.3 + Math.random() * 1 : isWild() ? 0.7 + Math.random() * 0.6 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8) && buildNow > 3) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
       if (landed && burstN) { nd = burstN; burstN = 0; }                // a click: it throws a handful
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
@@ -904,9 +925,6 @@
           d.x = Math.max(dropB.lo + d.w * 0.75, Math.min(dropB.hi - d.w * 0.75, d.x));   // stays on screen, never under the panel
           if (globeG && isGlobe()) { var gl = globeG.R * 0.8 - d.w / 2; if (Math.abs(d.x - globeG.cx) > gl) { d.x = globeG.cx + Math.sign(d.x - globeG.cx) * gl; d.vx *= -0.4; } }
           var gnd = groundAt(d.x, d.ground, d.off);
-          if (isGlobe()) drops.forEach(function (r) {
-            if (r !== d && r.rest && Math.abs(r.x - d.x) < (r.w + d.w) * 0.36) gnd = Math.min(gnd, r.y - r.h * 0.38 - d.h * 0.1);
-          });
           if (d.y + d.h * 0.3 >= gnd) {
             d.y = gnd - d.h * 0.3;
             if (Math.abs(d.vy) > treeW * 0.09) {                          // bounces, each time lower, tumbling a bit
@@ -976,14 +994,15 @@
       b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
       g = b.createRadialGradient(cx, cy - R * 0.15, 0, cx, cy - R * 0.15, R * 0.8); g.addColorStop(0, 'rgba(201,182,255,.32)'); g.addColorStop(1, 'rgba(201,182,255,0)');
       b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
-      b.globalCompositeOperation = 'lighter';
-      gStreaks.forEach(function (st, k) {                              // little rainbow light streaks around the tree
-        var tw = reduce ? 1 : 0.6 + 0.4 * Math.sin(time * 2 + k);
-        var px = cx + Math.cos(st.a) * st.d * R, py = cy - R * 0.1 + Math.sin(st.a) * st.d * R;
-        b.strokeStyle = 'hsla(' + st.hue + ',100%,72%,' + (st.al * tw) + ')'; b.lineWidth = st.w * R * 0.006;
-        b.beginPath(); b.moveTo(px, py); b.lineTo(px + Math.cos(st.a) * st.l * R, py + Math.sin(st.a) * st.l * R); b.stroke();
+      if (ornImg.length) gStreaks.forEach(function (st, k) {             // tiny ornaments of the theme floating in the glass
+        if (k % 2) return;
+        var im = ornImg[k % ornImg.length], fl = reduce ? 0 : Math.sin(time * 0.8 + k) * R * 0.015;
+        var px = cx + Math.cos(st.a) * st.d * R, py = cy - R * 0.1 + Math.sin(st.a) * st.d * R + fl;
+        var sz = R * (0.022 + st.l * 0.35), hh = sz * im.height / im.width;
+        b.globalAlpha = 0.35 + 0.35 * (reduce ? 1 : 0.5 + 0.5 * Math.sin(time * 1.5 + k * 1.7));
+        b.save(); b.translate(px, py); b.rotate(st.a + (reduce ? 0 : time * 0.2 * (k % 3 - 1))); b.drawImage(im, -sz / 2, -hh / 2, sz, hh); b.restore();
       });
-      b.globalCompositeOperation = 'source-over';
+      b.globalAlpha = 1;
       g = b.createLinearGradient(0, G.F - R * 0.12, 0, cy + R); g.addColorStop(0, '#F4F5EF'); g.addColorStop(1, '#B9BCCB');   // the snow floor
       b.fillStyle = g; b.beginPath(); b.moveTo(cx - R, G.F + R * 0.02);
       b.bezierCurveTo(cx - R * 0.55, G.F - R * 0.1, cx + R * 0.55, G.F - R * 0.1, cx + R, G.F + R * 0.02); b.lineTo(cx + R, cy + R); b.lineTo(cx - R, cy + R); b.fill();
@@ -1047,6 +1066,16 @@
       g = f.createLinearGradient(0, py0, 0, py0 + ph); g.addColorStop(0, '#B59EFF'); g.addColorStop(1, '#7F5FE6'); f.fillStyle = g;
       f.beginPath(); if (f.roundRect) f.roundRect(px0, py0, pw, ph, R * 0.04); else f.rect(px0, py0, pw, ph); f.fill(); f.restore();
       if (logoImg) { var lw2 = pw * 0.62, lh2 = lw2 * logoImg.height / logoImg.width; f.drawImage(logoImg, cx - lw2 / 2, py0 + ph / 2 - lh2 / 2, lw2, lh2); }
+      // a glass bezel and a soft ring that breathes out, so it reads as a button
+      var bz = R * 0.022, rx0 = px0 - bz, ry0 = py0 - bz, rw0 = pw + bz * 2, rh0 = ph + bz * 2, rad = R * 0.055;
+      function rr(c, x0, y0, w0, h0, r0) { c.beginPath(); if (c.roundRect) c.roundRect(x0, y0, w0, h0, r0); else c.rect(x0, y0, w0, h0); }
+      g = f.createLinearGradient(0, ry0, 0, ry0 + rh0); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.45, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(201,182,255,.55)');
+      f.strokeStyle = g; f.lineWidth = Math.max(1.2, R * 0.012); rr(f, rx0, ry0, rw0, rh0, rad); f.stroke();
+      f.save(); rr(f, px0, py0, pw, ph, R * 0.04); f.clip();
+      g = f.createLinearGradient(0, py0, 0, py0 + ph * 0.55); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, py0, pw * 0.62, ph * 0.5, 0, 0, Math.PI * 2); f.fill(); f.restore();
+      if (!reduce) { var ph2 = (time * 0.7) % 1, grow = R * 0.06 * ph2;
+        f.strokeStyle = 'rgba(201,182,255,' + (0.7 * (1 - ph2)) + ')'; f.lineWidth = Math.max(1, R * 0.008); rr(f, rx0 - grow, ry0 - grow, rw0 + grow * 2, rh0 + grow * 2, rad + grow); f.stroke(); }
       var sc2 = dropB.s, rl = dropB.r.left, rt = dropB.r.top;
       gBtn.style.left = (rl + px0 * sc2) + 'px'; gBtn.style.top = (rt + py0 * sc2) + 'px'; gBtn.style.width = (pw * sc2) + 'px'; gBtn.style.height = (ph * sc2) + 'px';
     }
@@ -1731,6 +1760,7 @@
       raf = requestAnimationFrame(step);
     }
     api.intro = function () { api.mode = 'tree'; buildIntro(); p = 0; draw(); run(1, 2000); };
+    api.show = function () { cancelAnimationFrame(raf); api.mode = 'tree'; p = 1; draw(); };
     api.toTree = function () { api.mode = 'tree'; wrap.setAttribute('aria-label', 'Show the QR code'); if (!plate) buildQR(); run(1, 1500); apply(); };
     api.toQR = function () { api.mode = 'qr'; wrap.setAttribute('aria-label', 'Show the tree'); buildQR(); p = Math.min(p, 1); run(0, 1300); apply(); };
     api.toggle = function () { if (api.mode === 'qr') api.toTree(); else api.toQR(); };
@@ -1968,6 +1998,6 @@
   Promise.all([(img.decode ? img.decode() : Promise.resolve()).catch(function () {}), treeReady]).then(function () {
     tree.drawNow();                                  // build glyph atlas etc. before the animation starts
     if (freeze) { qr.freeze(+freeze[1], !!freeze[2]); introDone(); return; }
-    qr.intro(); setTimeout(introDone, 2300);
+    qr.show(); tree.build(); setTimeout(introDone, 2600);     // the tree builds itself: tiers, ornaments, lights, star
   });
 })();
