@@ -1224,19 +1224,29 @@
         ground: g.footY - g.cell * (0.5 + Math.random() * 1.5), t: 0, rest: 0 });
     };
     api.toCanvas = function (cx, cy) { return toCanvas(cx, cy); };
+    var candyCache = null;                                              // the Candy ornaments, for the Globe chip
+    function candyImgs(cb) {
+      if (candyCache) return cb(candyCache);
+      var ks = themeKeys('2'), out = [], left = ks.length;
+      ks.forEach(function (k, i) { crisp(ORNS[k].src, function (c) { out[i] = c; if (--left === 0) { candyCache = out.filter(Boolean); cb(candyCache); } }); });
+    }
     api.preview = function (key, hpx, cb) {
+      if (TREES[key] && TREES[key].globe && !api.previewCandy) {       // the Globe chip: the Popcorn tree full of Candy ornaments
+        return candyImgs(function (imgs) { api.previewCandy = imgs; api.preview(key, hpx, function (u) { api.previewCandy = null; cb(u); }); });
+      }
       build(key, function (m) {
         var t = TREES[key], h = hpx, w = h * t.ar;
         var c = document.createElement('canvas');
         c.width = Math.round(w * (1 + PADX * 2)); c.height = Math.round(h * (1 + PADT + PADB));
         if (!m) return;
-        var keep = { cv: cv, ctx: ctx, model: model, phi: phi, b: api.baubles, l: api.lights, f: api.full, placed: state.placed };
+        var keep = { cv: cv, ctx: ctx, model: model, phi: phi, b: api.baubles, l: api.lights, f: api.full, fo: api.fullOut, oi: ornImg, placed: state.placed };
         cv = c; ctx = c.getContext('2d'); model = m; phi = 0.35; api.lights = false; api.full = false; api.baubles = false; state.placed = [];
+        if (api.previewCandy) { api.full = true; api.fullOut = {}; ornImg = api.previewCandy; }
         draw(0, true);
         var px = c.getContext('2d');                       // a little pixel snow in the preview
         px.fillStyle = 'rgba(230,232,224,.75)';
         for (var f = 0; f < 34; f++) { var q = 2 + (f % 3); px.fillRect(Math.round(Math.random() * c.width), Math.round(Math.random() * c.height), q, q); }
-        cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; api.full = keep.f; api.baubles = keep.b; state.placed = keep.placed;
+        cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; api.full = keep.f; api.fullOut = keep.fo; ornImg = keep.oi; api.baubles = keep.b; state.placed = keep.placed;
         cb(c.toDataURL('image/png'));
       });
     };
