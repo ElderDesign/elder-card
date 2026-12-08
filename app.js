@@ -100,6 +100,17 @@
   };
 
   var wrap = $('tree-wrap'), img = $('tree-img');
+  // two reindeer in the snow beside the tree (inline SVG, so the head and ear can move); they hop with the tree
+  var deerImg = null;
+  fetch('assets/deer.svg').then(function (r) { return r.text(); }).then(function (svg) {
+    ['l', 'r'].forEach(function (side) {
+      var d = document.createElement('div'); d.className = 'deer deer-' + side; d.setAttribute('aria-hidden', 'true');
+      d.innerHTML = svg.replace(/id="dB"/, 'id="dB' + side + '"').replace(/url\(#dB\)/g, 'url(#dB' + side + ')');
+      d.style.animationDelay = (2.5 - performance.now() / 1000) + 's';   // in step with the tree's hop
+      wrap.appendChild(d);
+    });
+    var im = new Image(); im.onload = function () { deerImg = im; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }).catch(function () {});
   var msgInput = $('msg'), greeting = $('greeting'), stage = $('stage');
   var qr = null, fx = null; // set up below
 
@@ -1215,6 +1226,11 @@
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
     x.restore();
+    if (deerImg) {                                                     // the reindeer, as on screen (hopping with the tree)
+      var dw2 = tw * 0.32, dy2 = ty + th * 1.06 - dw2 + hopAt(t).y * th * 1.6;
+      x.drawImage(deerImg, tx - tw * 0.3, dy2, dw2, dw2);
+      x.save(); x.translate(tx + tw * 1.3, 0); x.scale(-1, 1); x.drawImage(deerImg, 0, dy2, dw2, dw2); x.restore();
+    }
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     // the title: one line if it fits, otherwise two balanced lines, shrunk until each fits
