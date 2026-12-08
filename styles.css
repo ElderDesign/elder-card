@@ -154,6 +154,7 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .chip { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 8px 2px 6px;
   border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted); font: 500 12px var(--sans);
   cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.chips.trees { grid-template-columns: repeat(4, 1fr); }
 .trees .chip { min-height: 78px; }
 .chip img { height: 44px; width: auto; opacity: .7; transition: opacity .2s, transform .2s; }
 .chip .trio { display: flex; align-items: center; gap: 2px; height: 30px; }
@@ -268,7 +269,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .toast[hidden] { display: none; }
 
 /* narrow laptops / tablets: the panel would cover a centred tree, so keep it in the free space left of the panel */
-@media (min-width: 721px) {
+@media (min-width: 721px) and (max-width: 1180px) {
   body:not(.view) .tree-wrap, body:not(.view) .greeting, body:not(.view) .hint { left: calc((100% - 380px) / 2); }
 }
 
@@ -405,33 +406,3 @@ body.look-layered #trees { display: none; }
 .orn-full:hover { filter: brightness(1.06); box-shadow: 0 0 18px rgba(156, 125, 255, .45); }
 .orn-full[aria-pressed="true"] { background: #9C7DFF; color: #E6E8E0; box-shadow: 0 0 18px rgba(156, 125, 255, .55); }
 
-/* the reindeer beside the tree */
-.deer { position: absolute; bottom: -7%; width: 40%; aspect-ratio: 1; pointer-events: none; transform-origin: 50% 100%;
-  animation: deerhop 5.5s cubic-bezier(.3, 0, .3, 1) infinite; }
-.deer svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.deer::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -4%; height: 12%; border-radius: 50%;   /* a little drift it stands in */
-  background: radial-gradient(closest-side, #FFFFFF, #E6E8E0 60%, rgba(191, 195, 214, 0) 100%); opacity: .9; }
-.deer-l { left: -46%; }
-.deer-r { right: -46%; }
-@media (max-width: 720px) { .deer { width: 26%; } .deer-l { left: -16%; } .deer-r { right: -16%; } }
-.deer-r svg { transform: scaleX(-1); }
-.deer .deer-head { transform-box: view-box; transform-origin: 136px 104px; animation: nod 6.5s ease-in-out infinite; }
-.deer-r .deer-head { animation-delay: -3.1s; }
-.deer .deer-ear { transform-box: view-box; transform-origin: 142px 57px; animation: twitch 3.4s infinite; }
-.deer-r .deer-ear { animation-delay: -1.3s; }
-@keyframes nod {                      /* now and then it lowers its head to sniff the snow */
-  0%, 50%, 100% { transform: rotate(0); }
-  58%, 74% { transform: rotate(16deg); }
-  66% { transform: rotate(13deg); }
-  82% { transform: rotate(-5deg); }
-  90% { transform: rotate(0); }
-}
-@keyframes twitch { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(-28deg); } 92% { transform: rotate(0); } 95% { transform: rotate(-18deg); } }
-@keyframes deerhop {                   /* the same little jump as the tree */
-  0%, 72%, 100% { transform: translateY(0) scale(1, 1); }
-  77% { transform: translateY(0) scale(1.08, .88); }
-  84% { transform: translateY(-16%) scale(.95, 1.07); }
-  91% { transform: translateY(0) scale(1.1, .86); }
-  95% { transform: translateY(0) scale(.97, 1.03); }
-}
-@media (prefers-reduced-motion: reduce) { .deer, .deer .deer-head, .deer .deer-ear { animation: none; } }

@@ -26,7 +26,11 @@
       [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
     '3': { name: 'Wave', src: 'assets/trees/tree3.svg', ar: 643.046 / 888.681, spots: [
       [0.38, 0.30, 0.10], [0.62, 0.36, 0.11], [0.46, 0.48, 0.12], [0.74, 0.54, 0.10],
-      [0.30, 0.62, 0.11], [0.58, 0.70, 0.12], [0.22, 0.86, 0.11], [0.74, 0.88, 0.12] ] }
+      [0.30, 0.62, 0.11], [0.58, 0.70, 0.12], [0.22, 0.86, 0.11], [0.74, 0.88, 0.12] ] },
+    // the wild one: purple, always full, never still, always throwing ornaments about
+    '4': { name: 'Wild', src: 'assets/trees/tree4.svg', ar: 769.033 / 920.129, wild: true, spots: [
+      [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
+      [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] }
   };
   // Figma "Tema 1-3": the "e" goes on top of the tree, two glass ornaments hang on it
   var THEMES = {
@@ -100,17 +104,6 @@
   };
 
   var wrap = $('tree-wrap'), img = $('tree-img');
-  // two reindeer in the snow beside the tree (inline SVG, so the head and ear can move); they hop with the tree
-  var deerImg = null;
-  fetch('assets/deer.svg').then(function (r) { return r.text(); }).then(function (svg) {
-    ['l', 'r'].forEach(function (side) {
-      var d = document.createElement('div'); d.className = 'deer deer-' + side; d.setAttribute('aria-hidden', 'true');
-      d.innerHTML = svg.replace(/id="dB"/, 'id="dB' + side + '"').replace(/url\(#dB\)/g, 'url(#dB' + side + ')');
-      d.style.animationDelay = (2.5 - performance.now() / 1000) + 's';   // in step with the tree's hop
-      wrap.appendChild(d);
-    });
-    var im = new Image(); im.onload = function () { deerImg = im; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  }).catch(function () {});
   var msgInput = $('msg'), greeting = $('greeting'), stage = $('stage');
   var qr = null, fx = null; // set up below
 
@@ -229,7 +222,7 @@
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
     var COLS = 46, PADX = 0.17, PADT = 0.08, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
-    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', L: 'classic' };
+    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', '4': 'swirl', L: 'classic' };
     // glyphs from sparse to dense; each tree has its own set (all mixed with the letters of e-l-d-e-r)
     var GLYPH_SETS = {
       classic: [['.', ':', '.'], [':', '-', '·'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']],
@@ -515,14 +508,33 @@
       kg.drawImage(c, 0, 0); kg.globalCompositeOperation = 'source-in'; kg.fillStyle = '#262224'; kg.fillRect(0, 0, k.width, k.height); logoImg = k;
     });
     // ---- the layered tree: each tier sways gently around its own tip, out of step with the others ----
-    var layerImgs = [];
-    LAYERED.tiers.forEach(function (t, i) { hiRes('assets/trees/layer' + (i + 1) + '.svg', 1400, function (c) { layerImgs[i] = c; }); });
+    // every tree is drawn from its separate tiers (cut from the Figma SVGs), each one swaying on its own:
+    // [x, y] of each tier's tip and how low it reaches, in the SVG's own units
+    var T2 = [[424.3, 249.9], [324.8, 225.6], [437.0, 143.9], [376.8, 90.7], [431.0, 18.0]], B2 = [919, 887, 682, 507, 310];
+    var SPECS = {
+      L: { w: 770, tiers: LAYERED.tiers, bottoms: LAYERED.bottoms, file: function (i) { return 'assets/trees/layer' + (i + 1) + '.svg'; } },
+      '1': { w: 663, tiers: [[331.3, 248.1], [331.3, 164.5], [331.3, 79.1], [331.3, 0]], bottoms: [854, 689, 485, 281] },
+      '2': { w: 770, tiers: T2, bottoms: B2 },
+      '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [889, 763, 621, 541, 414, 300] },
+      '4': { w: 770, tiers: T2, bottoms: B2 }
+    };
+    function tierSpec(key) {
+      var sp = SPECS[key]; if (!sp) return null;
+      if (!sp.imgs) {
+        sp.imgs = [];
+        sp.tiers.forEach(function (t, i) {
+          hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg', 1400, function (c) { sp.imgs[i] = c; });
+        });
+      }
+      return sp;
+    }
+    tierSpec('L');
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
-    var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0;
+    var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null;
     function warp(x, y) {
-      if (!model || model.key !== 'L' || !tierT.length) return { x: x, y: y, rot: 0 };
+      if (!model || !curSpec || !tierT.length) return { x: x, y: y, rot: 0 };
       var ys = (y - tierOy) / tierK, ti = 0;
-      for (var i = LAYERED.tiers.length - 1; i >= 0; i--) if (ys >= LAYERED.tiers[i][1] && ys <= LAYERED.bottoms[i]) { ti = i; break; }
+      for (var i = curSpec.tiers.length - 1; i >= 0; i--) if (ys >= curSpec.tiers[i][1] && ys <= curSpec.bottoms[i]) { ti = i; break; }
       var T = tierT[ti]; if (!T) return { x: x, y: y, rot: 0 };
       var dx = (x - T.px) * T.sx, dy = y - T.py;
       return { x: T.px + T.sway + dx * T.cos - dy * T.sin, y: T.py + dx * T.sin + dy * T.cos, rot: T.rot };
@@ -530,27 +542,35 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
-      var p = ((time - 2.5) % 5.5 + 5.5) % 5.5 / 5.5;
-      if (time < 2.5 || p < 0.72) return { y: 0, sx: 1, sy: 1 };
-      return hopKeys((p - 0.72) / 0.28);
+      var P = isWild() ? 2.2 : 5.5, W0 = isWild() ? 0.3 : 0.72;      // the wild tree hops all the time
+      var p = ((time - 2.5) % P + P) % P / P;
+      if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
+      return hopKeys((p - W0) / (1 - W0));
     }
-    function drawLayers(ox, oy, dw, dh, time) {
-      var k = dw / 770; tierK = k; tierOy = oy;
+    function isWild() { return !!(model && TREES[model.key] && TREES[model.key].wild && api.look === 'flat'); }
+    api.isWild = isWild;
+    // false until all of the tree's tiers have loaded
+    function drawLayers(sp, ox, oy, dw, dh, time) {
+      var n = sp.tiers.length, i;
+      for (i = 0; i < n; i++) if (!sp.imgs[i]) return false;
+      var k = dw / sp.w; tierK = k; tierOy = oy;
+      var wild = isWild(), A = wild ? 2.3 : 1, F = wild ? 1.9 : 1;       // the wild tree sways twice as far and almost twice as fast
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      for (var i = 0; i < LAYERED.tiers.length; i++) {
-        var im = layerImgs[i]; if (!im) continue;
-        var px = ox + LAYERED.tiers[i][0] * k, py = oy + LAYERED.tiers[i][1] * k;
-        var t = reduce ? 0 : time, w = i * 1.13;
-        var rot = i === 4 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
-          : Math.sin(t * 1.6 + w) * (0.028 + i * 0.004);                // the others rock gently around their tips
+      for (i = 0; i < n; i++) {
+        var im = sp.imgs[i];
+        var px = ox + sp.tiers[i][0] * k, py = oy + sp.tiers[i][1] * k;
+        var t = reduce ? 0 : time * F, w = i * 1.13;
+        var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
+          : Math.sin(t * 1.6 + w) * (0.022 + i * 0.006)) * A;            // the others rock around their tips (the bottom one least)
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
-        var sway = Math.sin(t * 1.3 + w * 1.4) * dw * 0.02 * (1 + i * 0.12);   // each tier slides left and right on its own
+        var sway = Math.sin(t * 1.3 + w * 1.4) * dw * 0.02 * (0.6 + i * 0.2) * A;   // each tier slides left and right on its own
         tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
         ctx.save();
         ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
         ctx.drawImage(im, -px + ox, -py + oy, dw, dh);
         ctx.restore();
       }
+      return true;
     }
     // tiny cream fairy lights on a barely-there wire spiralling around the tree, each twinkling on its own
     // side 1: the half facing us (drawn over the ornaments); side -1: the half behind the tree (dimmer, smaller)
@@ -564,7 +584,7 @@
         ctx.globalAlpha = Math.min(1, (c + 0.05) * 4) * (back ? 0.15 : 0.35);
         ctx.fillRect(q.x - ws / 2, q.y - ws / 2, ws, ws);
       }
-      var pop = api.full && !back ? 1.35 : 1;                            // a touch stronger over a full tree, to show among the ornaments
+      var pop = (api.full || isWild()) && !back ? 1.35 : 1;                            // a touch stronger over a full tree, to show among the ornaments
       var glowS = sprite('#FFE9B8'), core = Math.max(0.9, cell * (back ? 0.13 : 0.18) * pop);   // tiny points, a soft small glow
       for (i = 0; i < model.bulbs.length; i++) {
         p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang) * side; if (c < -0.05) continue;
@@ -688,19 +708,21 @@
       if (flat) drawBase('back', ox, oy, cell);
       hopOn();
       if (api.lights) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
-      if (lay) drawLayers(ox, oy, treeW, model.rows * cell, time);
-      else if (flat) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell);
+      curSpec = lay ? tierSpec('L') : tierSpec(model.key);
+      if (!(curSpec && drawLayers(curSpec, ox, oy, treeW, model.rows * cell, time))) { curSpec = null; if (flat && !lay) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); }
       ctx.restore();
       if (flat) drawBase('front', ox, oy, cell);
       hopOn();
       api.hits = []; var front = [];                                   // front: ornaments facing us, any of which may fall off on a landing
       var fct = api.sizeFactor;
-      if (api.full && ornImg.length && model.full) {
+      var fullOn = api.full || isWild();                                // the wild tree is always full
+      if (fullOn && ornImg.length && model.full) {
         var vis = [];
         // side ones first, then the ones facing us in a fixed random order: nothing swaps places down the middle as the tree turns
-        for (i = 0; i < model.full.length; i++) { p = model.full[i]; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
+        var wildT = isWild();                                            // the wild tree: a little sparser and smaller, so its purple shows
+        for (i = 0; i < model.full.length; i++) { p = model.full[i]; if (wildT && p.ord > 0.68) continue; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
         vis.sort(function (u, v) { return u[2] - v[2]; });
-        var fw0 = 0.085 * treeW * fct;
+        var fw0 = 0.085 * treeW * fct * (wildT ? 0.85 : 1);
         for (i = 0; i < vis.length; i++) {
           c = vis[i][0]; p = vis[i][1];
           var fim = ornImg[p.slot % ornImg.length], fw = fw0 * p.sz * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
@@ -713,7 +735,7 @@
         }
         ctx.globalAlpha = 1;
       }
-      if (api.baubles && !api.full && ornImg.length) {
+      if (api.baubles && !fullOn && ornImg.length) {
         for (i = 0; i < model.orns.length; i++) {
           p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
           var im = ornImg[p.slot % ornImg.length], w = p.size * fct * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
@@ -780,8 +802,9 @@
       // on landing, now and then an ornament shakes loose, drops into the snow and melts away
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
       lastHopU = hp.u === undefined ? -1 : hp.u;
-      if (landed && front.length && !reduce) {
-        var nd = Math.random() < 0.5 ? 2 : 3;                            // two or three shake loose each time
+      var nd = landed ? (Math.random() < 0.5 ? 2 : 3) : 0;               // two or three shake loose each time
+      if (isWild() && Math.random() < Math.min(1, (time - (lastDropT || time)) * 3)) nd++;   // the wild one throws them about all the time
+      if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
           var pool = upper.length ? upper : front, src = pool[(Math.random() * pool.length) | 0];
@@ -1226,11 +1249,6 @@
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
     x.restore();
-    if (deerImg) {                                                     // the reindeer, as on screen (hopping with the tree)
-      var dw2 = tw * 0.32, dy2 = ty + th * 1.06 - dw2 + hopAt(t).y * th * 1.6;
-      x.drawImage(deerImg, tx - tw * 0.3, dy2, dw2, dw2);
-      x.save(); x.translate(tx + tw * 1.3, 0); x.scale(-1, 1); x.drawImage(deerImg, 0, dy2, dw2, dw2); x.restore();
-    }
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     // the title: one line if it fits, otherwise two balanced lines, shrunk until each fits
