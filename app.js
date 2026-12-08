@@ -14,6 +14,7 @@
   // the main tree (Figma "Jelka 2"): five tiers drawn separately so each can sway; apex of each tier in SVG units (770 x 926)
   var LAYERED = { name: 'Tree', src: 'assets/trees/layered.svg', ar: 770 / 926,
     tiers: [[424, 256], [325, 231], [437, 150], [386, 96], [437, 25]],
+      bottoms: [922, 885, 690, 505, 318],                                // lowest point of each tier, to know which tier an ornament sits on
     spots: [[0.50, 0.30, 0.09], [0.62, 0.42, 0.10], [0.38, 0.50, 0.11], [0.70, 0.62, 0.10],
       [0.48, 0.66, 0.11], [0.26, 0.80, 0.10], [0.60, 0.84, 0.12], [0.84, 0.86, 0.09]] };
   var TREES = {
@@ -366,10 +367,10 @@
         for (var w = 0; w <= N; w++) {
           var u = w / N, fy = 0.13 + 0.8 * u, jj = nearest(Math.round(fy * (rows - 1))); if (jj < 0) continue;
           var aw = u * TURNS * Math.PI * 2, g = ring[jj];
-          var wp = { a: aw, j: fy * (rows - 1), cx: g[0], r: g[1] * 1.04, jr: jj };
+          var wp = { a: aw, j: fy * (rows - 1), cx: g[0], r: g[1] * 1.2 + cols * 0.025, jr: jj };   // a little away from the tree, so they show over full ornaments
           wire.push(wp);
           if (lastP) acc += Math.hypot(g[1] * Math.abs(aw - lastP.a), wp.j - lastP.j);
-          if (acc > 2.1) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: g[1] * 1.04, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
+          if (acc > 2.1) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: wp.r, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
           lastP = wp;
         }
         cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, full: full, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
@@ -498,8 +499,18 @@
     // ---- the layered tree: each tier sways gently around its own tip, out of step with the others ----
     var layerImgs = [];
     LAYERED.tiers.forEach(function (t, i) { hiRes('assets/trees/layer' + (i + 1) + '.svg', 1400, function (c) { layerImgs[i] = c; }); });
+    // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
+    var tierT = [], tierK = 1, tierOy = 0;
+    function warp(x, y) {
+      if (!model || model.key !== 'L' || !tierT.length) return { x: x, y: y, rot: 0 };
+      var ys = (y - tierOy) / tierK, ti = 0;
+      for (var i = LAYERED.tiers.length - 1; i >= 0; i--) if (ys >= LAYERED.tiers[i][1] && ys <= LAYERED.bottoms[i]) { ti = i; break; }
+      var T = tierT[ti]; if (!T) return { x: x, y: y, rot: 0 };
+      var dx = (x - T.px) * T.sx, dy = y - T.py;
+      return { x: T.px + T.sway + dx * T.cos - dy * T.sin, y: T.py + dx * T.sin + dy * T.cos, rot: T.rot };
+    }
     function drawLayers(ox, oy, dw, dh, time) {
-      var k = dw / 770;
+      var k = dw / 770; tierK = k; tierOy = oy;
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (var i = 0; i < LAYERED.tiers.length; i++) {
         var im = layerImgs[i]; if (!im) continue;
@@ -508,12 +519,43 @@
         var rot = i === 4 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.028 + i * 0.004);                // the others rock gently around their tips
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
-        var sway = Math.sin(t * 1.3 + w * 1.4) * dw * 0.008 * (1 + i * 0.15);
+        var sway = Math.sin(t * 1.3 + w * 1.4) * dw * 0.02 * (1 + i * 0.12);   // each tier slides left and right on its own
+        tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
         ctx.save();
         ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
         ctx.drawImage(im, -px + ox, -py + oy, dw, dh);
         ctx.restore();
       }
+    }
+    // tiny cream fairy lights on a barely-there wire spiralling around the tree, each twinkling on its own
+    // side 1: the half facing us (drawn over the ornaments); side -1: the half behind the tree (dimmer, smaller)
+    function drawLights(side, ox, oy, cell, time) {
+      var i, p, ang, c, q, back = side < 0;
+      ctx.fillStyle = 'rgba(230,220,190,.5)';
+      var ws = Math.max(1, cell * 0.12);
+      for (i = 0; i < model.wire.length; i++) {
+        p = model.wire[i]; ang = p.a + phi; c = Math.cos(ang) * side; if (c < -0.05) continue;
+        q = warp(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell, oy + (p.j + 0.5) * cell);
+        ctx.globalAlpha = Math.min(1, (c + 0.05) * 4) * (back ? 0.15 : 0.35);
+        ctx.fillRect(q.x - ws / 2, q.y - ws / 2, ws, ws);
+      }
+      var big = api.full && !back ? 1.45 : 1;                             // over a full tree they need to shine harder to show
+      var glowS = sprite('#FFE9B8'), core = Math.max(1.2, cell * (back ? 0.2 : 0.3) * big);
+      for (i = 0; i < model.bulbs.length; i++) {
+        p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang) * side; if (c < -0.05) continue;
+        var on = reduce ? 1 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 3.1 + p.ph * 2.3));
+        q = warp(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell, oy + (p.j + 0.5) * cell);
+        var fade = Math.min(1, (c + 0.05) * 4) * (back ? 0.45 : 1), gsz = cell * (back ? 1.8 + 1.2 * on : 2.6 + 2 * on);
+        gsz *= big;
+        if (big > 1) { ctx.globalAlpha = fade * 0.5; ctx.fillStyle = 'rgba(40,30,70,.55)'; ctx.beginPath(); ctx.arc(q.x, q.y, core * 1.9, 0, Math.PI * 2); ctx.fill(); }   // a soft dark halo so the light reads on pastel ornaments
+        ctx.globalAlpha = fade * on;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(glowS, q.x - gsz / 2, q.y - gsz / 2, gsz, gsz);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = fade * (0.7 + 0.3 * on);
+        ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(q.x, q.y, core, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
     var flatLoading = {};
     function loadFlat(key, cb) {
@@ -612,7 +654,7 @@
       ctx.clearRect(0, 0, cv.width, cv.height);
       if (!model || (!force && wrap.style.opacity === '0')) return;
       var m = metrics(), treeW = m.treeW, cell = m.cell, ox = m.ox, oy = m.oy, style = model.style;
-      var i, p, ang, c, x, y, rr;
+      var i, p, ang, c, x, y, rr, q;
       var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
 
       if (api.look === 'flat' && model.key !== 'L' && !model.flatImg) loadFlat(model.key);
@@ -632,6 +674,7 @@
         ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
+      if (api.lights) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
       if (lay) { drawBase('back', ox, oy, cell); drawLayers(ox, oy, treeW, model.rows * cell, time); drawBase('front', ox, oy, cell); }
       else if (flat) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell);
       else for (var pass = 0; pass < 2; pass++) {
@@ -645,28 +688,6 @@
           ctx.drawImage(spr, Math.round(x - S / 2), Math.round(y - S / 2));
         }
       }
-      if (api.lights) {
-        // tiny cream fairy lights on a barely-there wire, each twinkling on its own
-        ctx.fillStyle = 'rgba(66,79,47,.35)';
-        var ws = Math.max(1, cell * 0.14);
-        for (i = 0; i < model.wire.length; i++) {
-          p = model.wire[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
-          ctx.globalAlpha = Math.min(1, c * 4) * 0.6;
-          ctx.fillRect(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell - ws / 2, oy + (p.j + 0.5) * cell - ws / 2, ws, ws);
-        }
-        var glowS = sprite('#FFE9B8'), core = Math.max(1.2, cell * 0.26);
-        for (i = 0; i < model.bulbs.length; i++) {
-          p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
-          var on = reduce ? 1 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 3.1 + p.ph * 2.3));
-          x = ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell; y = oy + (p.j + 0.5) * cell;
-          var fade = Math.min(1, c * 4), gsz = cell * (2.2 + 1.6 * on);
-          ctx.globalAlpha = fade * on;
-          ctx.drawImage(glowS, x - gsz / 2, y - gsz / 2, gsz, gsz);
-          ctx.globalAlpha = fade * (0.7 + 0.3 * on);
-          ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(x, y, core, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      }
       api.hits = [];
       var fct = api.sizeFactor;
       if (api.full && ornImg.length && model.full) {
@@ -677,10 +698,10 @@
         for (i = 0; i < vis.length; i++) {
           c = vis[i][0]; p = vis[i][1];
           var fim = ornImg[p.slot % ornImg.length], fw = fw0 * p.sz * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
-          x = ox + surfX(p.cx, p.r, p.a, p.a + phi, p.jr) * cell;
-          y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.6 + p.ph) * cell * 0.25);
+          q = warp(ox + surfX(p.cx, p.r, p.a, p.a + phi, p.jr) * cell, oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.6 + p.ph) * cell * 0.25));
+          x = q.x; y = q.y;
           ctx.globalAlpha = Math.min(1, (c + 0.2) * 2.5);
-          ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot + (reduce ? 0 : Math.sin(time * 1.2 + p.ph) * 0.08));
+          ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot + p.rot + (reduce ? 0 : Math.sin(time * 1.2 + p.ph) * 0.08));
           ctx.drawImage(fim, -fw / 2, -fh / 2, fw, fh); ctx.restore();
         }
         ctx.globalAlpha = 1;
@@ -689,8 +710,8 @@
         for (i = 0; i < model.orns.length; i++) {
           p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
           var im = ornImg[p.slot % ornImg.length], w = p.size * fct * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
-          x = ox + surfX(p.cx, p.r, p.a, ang, p.j) * cell;
-          y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.7);
+          q = warp(ox + surfX(p.cx, p.r, p.a, ang, p.j) * cell, oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.3 + p.ph) * cell * 0.7));
+          x = q.x; y = q.y;
           ctx.globalAlpha = Math.min(1, (c - 0.08) * 5);
           ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
           if (c > 0.3) api.hits.push({ auto: i, x: x, y: y, r: Math.max(w * 0.55, cell * 1.5) });
@@ -704,17 +725,21 @@
         var w = (o.s || PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
+        var wq = warp(px, py); px = wq.x; py = wq.y;
         ctx.globalAlpha = Math.min(1, (cc - 0.08) * 5);
         ctx.drawImage(im, px - w / 2, py - h / 2, w, h);
         if (cc > 0.3) api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5) });
       });
       ctx.globalAlpha = 1;
+      if (api.lights) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
       // the top "e", sitting on the tip of the top ring (that ring turns in place, so the e never drifts)
       var tip = model.ring[model.first];
       if (topImg && tip) {
         var tw = treeW * 0.06, thh = tw * topImg.height / topImg.width;
         var tx = ox + (tip[0] + (flat ? dxAt(model.first) : 0)) * cell, ty = oy + (model.first + 1.4) * cell - thh / 2;   // bottom of the e sits on the tip, no floating
-        ctx.drawImage(topImg, tx - tw / 2, ty - thh / 2, tw, thh);
+        var tq = warp(tx, ty + thh / 2);                                   // the e rides the wiggling top tier
+        ctx.save(); ctx.translate(tq.x, tq.y); ctx.rotate(tq.rot);
+        ctx.drawImage(topImg, -tw / 2, -thh, tw, thh); ctx.restore();
       }
     }
     var PLACED_SIZE = 0.1, placedCache = {};
