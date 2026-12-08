@@ -425,9 +425,9 @@
         var im = layerImgs[i]; if (!im) continue;
         var px = ox + LAYERED.tiers[i][0] * k, py = oy + LAYERED.tiers[i][1] * k;
         var t = reduce ? 0 : time, w = i * 1.13;
-        var rot = Math.sin(t * 0.9 + w) * 0.02;                           // a slow rock around the tier's tip
-        var sx = 1 + Math.sin(t * 1.1 + w + phi * 2) * 0.022;              // breathes in and out, as if it turned
-        var sway = Math.sin(t * 0.7 + w * 1.4) * dw * 0.006 * (1 + i * 0.15);
+        var rot = Math.sin(t * 1.6 + w) * 0.028;                           // a slow rock around the tier's tip
+        var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
+        var sway = Math.sin(t * 1.3 + w * 1.4) * dw * 0.008 * (1 + i * 0.15);
         ctx.save();
         ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
         ctx.drawImage(im, -px + ox, -py + oy, dw, dh);
@@ -667,7 +667,7 @@
     };
     function frame(t) {
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-      if (!reduce) phi += dt * 0.2;             // about 30 s per turn
+      if (!reduce) phi += dt * 0.55;            // about 11 s per turn: a cheerful pace
       draw(t / 1000);
       requestAnimationFrame(frame);
     }
