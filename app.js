@@ -85,6 +85,7 @@
     snow: params.get('snow') !== '0',
     baubles: params.get('baubles') !== '0',
     full: params.get('full') === '1',
+    base: params.get('base') === 'cube' ? 'cube' : 'snow',
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
@@ -448,7 +449,7 @@
       g.putImageData(id, 0, 0);
       return (grain = ctx.createPattern(c, 'repeat'));
     }
-    api.base = (params.get('base') === 'cube') ? 'cube' : 'snow';
+    api.base = 'snow';
     function drawBase(layer, ox, oy, cell) {
       // the widest ring near the bottom is the tree's foot
       var j = model.last, best = -1, hwC = 0;
@@ -459,7 +460,7 @@
       ctx.save();
       if (api.base === 'cube') {
         if (layer !== 'back') { ctx.restore(); return; }
-        var bw = hw * 0.62, bh = hw * 0.36, top = by - hw * 0.08, d = bw * 0.16;
+        var bw = hw * 0.62, bh = hw * 0.24, top = by - hw * 0.08, d = bw * 0.16;
         // top face (lighter), front face (lilac), a thin bone edge, the e. on the front
         ctx.fillStyle = '#CDBEFF';
         ctx.beginPath(); ctx.moveTo(cx - bw, top); ctx.lineTo(cx + bw, top); ctx.lineTo(cx + bw - d, top - d * 0.9); ctx.lineTo(cx - bw + d, top - d * 0.9); ctx.closePath(); ctx.fill();
@@ -539,19 +540,14 @@
         ctx.globalAlpha = Math.min(1, (c + 0.05) * 4) * (back ? 0.15 : 0.35);
         ctx.fillRect(q.x - ws / 2, q.y - ws / 2, ws, ws);
       }
-      var big = api.full && !back ? 1.45 : 1;                             // over a full tree they need to shine harder to show
-      var glowS = sprite('#FFE9B8'), core = Math.max(1.2, cell * (back ? 0.2 : 0.3) * big);
+      var glowS = sprite('#FFE9B8'), core = Math.max(0.9, cell * (back ? 0.13 : 0.18));   // tiny points, a soft small glow
       for (i = 0; i < model.bulbs.length; i++) {
         p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang) * side; if (c < -0.05) continue;
         var on = reduce ? 1 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 3.1 + p.ph * 2.3));
         q = warp(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell, oy + (p.j + 0.5) * cell);
-        var fade = Math.min(1, (c + 0.05) * 4) * (back ? 0.45 : 1), gsz = cell * (back ? 1.8 + 1.2 * on : 2.6 + 2 * on);
-        gsz *= big;
-        if (big > 1) { ctx.globalAlpha = fade * 0.5; ctx.fillStyle = 'rgba(40,30,70,.55)'; ctx.beginPath(); ctx.arc(q.x, q.y, core * 1.9, 0, Math.PI * 2); ctx.fill(); }   // a soft dark halo so the light reads on pastel ornaments
-        ctx.globalAlpha = fade * on;
-        ctx.globalCompositeOperation = 'lighter';
+        var fade = Math.min(1, (c + 0.05) * 4) * (back ? 0.45 : 1), gsz = cell * (back ? 0.9 + 0.5 * on : 1.2 + 0.7 * on);
+        ctx.globalAlpha = fade * on * 0.45;
         ctx.drawImage(glowS, q.x - gsz / 2, q.y - gsz / 2, gsz, gsz);
-        ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = fade * (0.7 + 0.3 * on);
         ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(q.x, q.y, core, 0, Math.PI * 2); ctx.fill();
       }
@@ -661,7 +657,7 @@
       var lay = model.key === 'L', flat = lay || (api.look === 'flat' && model.flatImg);
       // under the tree: ASCII branches (digital) or a soft shadow (flat)
       var base = model.ring[model.last];
-      if (base && flat && !lay) {
+      if (base && flat && !lay && false) {
         var mr = 0; model.ring.forEach(function (g) { if (g && g[1] > mr) mr = g[1]; });
         var sx0 = ox + (model.ring[model.last][0] + dxAt(model.last)) * cell, sy0 = oy + (model.last + 0.6) * cell;
         ctx.save(); ctx.translate(sx0, sy0); ctx.scale(1, 0.16);
@@ -676,7 +672,7 @@
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
       if (api.lights) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
       if (lay) { drawBase('back', ox, oy, cell); drawLayers(ox, oy, treeW, model.rows * cell, time); drawBase('front', ox, oy, cell); }
-      else if (flat) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell);
+      else if (flat) { drawBase('back', ox, oy, cell); drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); drawBase('front', ox, oy, cell); }
       else for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
           p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
@@ -732,14 +728,31 @@
       });
       ctx.globalAlpha = 1;
       if (api.lights) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
-      // the top "e", sitting on the tip of the top ring (that ring turns in place, so the e never drifts)
+      // the star on the tip: dim until the comet reaches it, then it flares up and keeps shining
       var tip = model.ring[model.first];
-      if (topImg && tip) {
-        var tw = treeW * 0.06, thh = tw * topImg.height / topImg.width;
-        var tx = ox + (tip[0] + (flat ? dxAt(model.first) : 0)) * cell, ty = oy + (model.first + 1.4) * cell - thh / 2;   // bottom of the e sits on the tip, no floating
-        var tq = warp(tx, ty + thh / 2);                                   // the e rides the wiggling top tier
-        ctx.save(); ctx.translate(tq.x, tq.y); ctx.rotate(tq.rot);
-        ctx.drawImage(topImg, -tw / 2, -thh, tw, thh); ctx.restore();
+      if (tip) {
+        var tx = ox + (tip[0] + (flat ? dxAt(model.first) : 0)) * cell, ty = oy + (model.first + 1.2) * cell;
+        var tq = warp(tx, ty), R = treeW * 0.045;
+        var lit = reduce ? 1 : (api.starLit ? Math.min(1, (performance.now() - api.starLit) / 350) : 0);
+        var flare = (!reduce && api.starLit) ? Math.max(0, 1 - (performance.now() - api.starLit) / 1400) : 0;
+        var tw2 = reduce ? 1 : 0.85 + 0.15 * Math.sin(time * 2.4);
+        ctx.save(); ctx.translate(tq.x, tq.y - R * 0.75); ctx.rotate(tq.rot);
+        if (lit > 0) {
+          var gs = R * (3.2 + flare * 5) * tw2;
+          ctx.globalAlpha = lit * (0.55 + flare * 0.45);
+          ctx.drawImage(sprite('#FFE9B8'), -gs / 2, -gs / 2, gs, gs);
+        }
+        ctx.beginPath();
+        for (var si = 0; si < 10; si++) {
+          var sr = si % 2 ? R * 0.45 : R, sa = -Math.PI / 2 + si * Math.PI / 5;
+          ctx[si ? 'lineTo' : 'moveTo'](Math.cos(sa) * sr, Math.sin(sa) * sr);
+        }
+        ctx.closePath();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = lit > 0 ? 'rgba(255,246,226,' + (0.25 + 0.75 * lit) + ')' : 'rgba(205,190,255,.25)';
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, R * 0.08); ctx.strokeStyle = lit > 0 ? 'rgba(255,233,184,.9)' : 'rgba(205,190,255,.55)'; ctx.stroke();
+        ctx.restore(); ctx.globalAlpha = 1;
       }
     }
     var PLACED_SIZE = 0.1, placedCache = {};
@@ -830,15 +843,18 @@
 
   // ---- a sparkly comet that spirals up around the tree, in front of it on the near side and behind it on the far side ----
   var orbitBack = $('orbit-back'), orbitFront = $('orbit-front'), orbitRaf = 0;
-  function orbitTree(delay) {
-    if (reduce || !orbitBack) return;
-    cancelAnimationFrame(orbitRaf);
+  var orbiting = false;
+  function orbitTree(delay, keepStar) {
+    if (reduce || !orbitBack || orbiting) return;                     // one comet at a time
+    orbiting = true;
     var head = document.createElement('span'); head.className = 'orbit-head';
+    if (!keepStar) tree.starLit = 0;                                   // a new tree: the star goes dark until the comet gets there
     var T = 4300, t0 = performance.now() + (delay || 0), last = 0, TURNS = 2;
     function step(now) {
       var k = (now - t0) / T;
       if (k < 0) { orbitRaf = requestAnimationFrame(step); return; }
-      if (k >= 1) { head.remove(); return; }
+      if (k >= 1) { head.remove(); orbiting = false; return; }
+      if (k >= 0.8 && !tree.starLit) tree.starLit = performance.now();   // the comet reaches the tip: the star lights up
       var r = wrap.getBoundingClientRect();
       // 0-0.8: two turns spiralling up the tree, closing in on the tip at the end; then it carries on straight up and off the screen
       var SP = 0.8, kk = Math.min(1, k / SP);
@@ -911,6 +927,9 @@
     greeting.classList.toggle('glass', state.glass);
     if (tree.look !== state.look) { tree.look = state.look; tree.setTree(state.tree); refreshPreviews(); }
     document.body.classList.toggle('look-layered', state.look === 'digital');
+    tree.base = state.base;
+    document.body.classList.toggle('base-cube', state.base === 'cube');
+    document.querySelectorAll('[data-base]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.base === state.base ? 'true' : 'false'); });
     document.querySelectorAll('[data-tcol]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tcol === state.tcol ? 'true' : 'false'); });
     document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
     var AUTO_PAL = { brown: 'green', black: 'green' };
@@ -947,7 +966,7 @@
   function fitTitle() {
     greeting.style.fontSize = '';
     var msg = state.msg || DEFAULT_MSG;
-    if (greeting.childNodes.length === 1 && greeting.scrollWidth > greeting.clientWidth + 1) {   // one line that does not fit: break it
+    if (greeting.childNodes.length === 1 && msg.length > 18 && greeting.scrollWidth > greeting.clientWidth + 1) {   // a long line that does not fit: break it (short ones shrink instead)
       var two = titleLines(msg, true);
       if (two.length > 1) { greeting.textContent = two[0]; greeting.appendChild(document.createElement('br')); greeting.appendChild(document.createTextNode(two[1])); }
     }
@@ -967,6 +986,8 @@
     if (treeChanged) {
       if (qr && qr.mode === 'qr') { renderTree(false); qr.toTree(); } else renderTree(true);
     } else if (themeChanged || ornChanged) renderBaubles();
+    // while decorating, the comet runs around the tree again
+    if (!treeChanged && (themeChanged || ornChanged || 'full' in changes || 'placed' in changes || 'baubles' in changes)) orbitTree(0, true);
     writeURL(); apply();
   }
 
@@ -981,6 +1002,7 @@
     if (!state.snow) p.set('snow', '0');
     if (!state.baubles) p.set('baubles', '0');
     if (state.full) p.set('full', '1');
+    if (state.base === 'cube') p.set('base', 'cube');
     if (!state.lights) p.set('lights', '0');
     if (state.orn.length) p.set('orn', state.orn.join('-'));
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
@@ -1151,8 +1173,9 @@
     var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
     var lines = titleLines(state.msg || DEFAULT_MSG, x.measureText(state.msg || DEFAULT_MSG).width > W - 120);
     if (lines.length > 1) { size = 58; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    else { size = 128; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     function widest() { return Math.max.apply(null, lines.map(function (l) { return x.measureText(l).width; })); }
-    while (widest() > W - 120 && size > 36) { size -= 4; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    while (widest() > W - 120 && size > 36) { size -= 2; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 80 - (lines.length - 1 - li) * size * 1.12); });
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
     // exported card: a 1px frame in Elder bone
@@ -1564,6 +1587,7 @@
   function introDone() { introBusy = false; if (previewQueued) { previewQueued = false; refreshPreviews(); } }
   document.querySelectorAll('[data-tcol]').forEach(function (b) { b.addEventListener('click', function () { set({ tcol: b.dataset.tcol }); }); });
   document.querySelectorAll('[data-look]').forEach(function (b) { b.addEventListener('click', function () { set({ look: b.dataset.look }); }); });
+  document.querySelectorAll('[data-base]').forEach(function (b) { b.addEventListener('click', function () { set({ base: b.dataset.base }); }); });
   tree.look = state.look; tree.setTree(state.tree); refreshPreviews();
   document.body.classList.toggle('look-layered', state.look === 'digital');
   renderTree(false);
