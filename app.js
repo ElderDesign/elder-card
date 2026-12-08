@@ -600,16 +600,16 @@
       var n = sp.tiers.length, i;
       for (i = 0; i < n; i++) if (!sp.imgs[i]) return false;
       var k = dw / sp.w; tierK = k; tierOy = oy;
-      var wild = isWild(), A = (wild ? 0.8 : 1) * (sp.amp || 1), F = wild ? 2 : 1;   // the wild tree: a bit quicker, but its shapes barely shift       
+      var wild = isWild(), A = wild ? 1.15 : (sp.amp || 1), F = wild ? 1.5 : 1;   // the wild tree: its tiers wave left and right, one after another       
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (i = 0; i < n; i++) {
         var im = sp.imgs[i];
         var px = ox + sp.tiers[i][0] * k, py = oy + sp.tiers[i][1] * k;
-        var t = reduce ? 0 : time * F, w = i * 1.13;
+        var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.022 + i * 0.006)) * A;            // the others rock around their tips (the bottom one least)
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
-        var sway = Math.sin(t * 1.3 + w * 1.4) * dw * 0.02 * (0.6 + i * 0.2) * A;   // each tier slides left and right on its own
+        var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A;   // each tier slides left and right on its own
         tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
         ctx.save();
         ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
