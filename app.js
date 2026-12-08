@@ -460,7 +460,7 @@
       ctx.save();
       if (api.base === 'cube') {
         if (layer !== 'back') { ctx.restore(); return; }
-        var bw = hw * 0.62, bh = hw * 0.24, top = by - hw * 0.08, d = bw * 0.16;
+        var bh = hw * 0.5, bw = bh / 2, d = bw * 0.5, top = by - hw * 0.04 + d * 0.9;   // a cube: square front, its top face just under the tree's foot
         // top face (lighter), front face (lilac), a thin bone edge, the e. on the front
         ctx.fillStyle = '#CDBEFF';
         ctx.beginPath(); ctx.moveTo(cx - bw, top); ctx.lineTo(cx + bw, top); ctx.lineTo(cx + bw - d, top - d * 0.9); ctx.lineTo(cx - bw + d, top - d * 0.9); ctx.closePath(); ctx.fill();
@@ -510,6 +510,13 @@
       var dx = (x - T.px) * T.sx, dy = y - T.py;
       return { x: T.px + T.sway + dx * T.cos - dy * T.sin, y: T.py + dx * T.sin + dy * T.cos, rot: T.rot };
     }
+    // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
+    function hopNow(time) {
+      if (reduce) return { y: 0, sx: 1, sy: 1 };
+      var p = ((time - 2.5) % 5.5 + 5.5) % 5.5 / 5.5;
+      if (time < 2.5 || p < 0.72) return { y: 0, sx: 1, sy: 1 };
+      return hopKeys((p - 0.72) / 0.28);
+    }
     function drawLayers(ox, oy, dw, dh, time) {
       var k = dw / 770; tierK = k; tierOy = oy;
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -553,13 +560,14 @@
       }
       ctx.globalAlpha = 1;
     }
-    var flatLoading = {};
+    var flatLoading = {}, flatStore = {};
     function loadFlat(key, cb) {
       var m = cache[key];
       if (m && (m.flatImg || m.flatFailed)) { if (cb) cb(); return; }      // loaded, or failed once: don't retry every frame
       if (flatLoading[key]) { if (cb) flatLoading[key].push(cb); return; }
       flatLoading[key] = cb ? [cb] : [];
       hiRes('assets/trees/flat' + key + '.svg', 1500, function (c) {
+        flatStore[key] = c || null;                                       // kept even if the model is built later (previews)
         if (cache[key]) { cache[key].flatImg = c; cache[key].flatFailed = !c; }
         var l = flatLoading[key]; delete flatLoading[key]; l.forEach(function (f) { f(); });
       });
@@ -653,37 +661,19 @@
       var i, p, ang, c, x, y, rr, q;
       var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
 
-      if (api.look === 'flat' && model.key !== 'L' && !model.flatImg) loadFlat(model.key);
+      if (api.look === 'flat' && model.key !== 'L' && !model.flatImg) { if (flatStore[model.key]) model.flatImg = flatStore[model.key]; else loadFlat(model.key); }
       var lay = model.key === 'L', flat = lay || (api.look === 'flat' && model.flatImg);
-      // under the tree: ASCII branches (digital) or a soft shadow (flat)
-      var base = model.ring[model.last];
-      if (base && flat && !lay && false) {
-        var mr = 0; model.ring.forEach(function (g) { if (g && g[1] > mr) mr = g[1]; });
-        var sx0 = ox + (model.ring[model.last][0] + dxAt(model.last)) * cell, sy0 = oy + (model.last + 0.6) * cell;
-        ctx.save(); ctx.translate(sx0, sy0); ctx.scale(1, 0.16);
-        var sh = ctx.createRadialGradient(0, 0, 0, 0, 0, mr * cell * 1.1);
-        sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, mr * cell * 1.1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      } else if (base && !lay) {
-        var maxR = 0; model.ring.forEach(function (g) { if (g && g[1] > maxR) maxR = g[1]; });
-        var br = branches(style, cell, Math.min(maxR * 2 * cell * 0.62, cv.width * 0.96));
-        ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
-      }
-      // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
+      // the hop: the tree crouches, jumps and lands; the snow (or block) under it stays where it is
+      var hp = api.hopOverride || hopNow(time), footX = ox + model.ring[model.first][0] * cell + (flat ? dxAt(model.first) * cell : 0), footY = oy + (model.last + 1) * cell;
+      function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
+      if (flat) drawBase('back', ox, oy, cell);
+      hopOn();
       if (api.lights) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
-      if (lay) { drawBase('back', ox, oy, cell); drawLayers(ox, oy, treeW, model.rows * cell, time); drawBase('front', ox, oy, cell); }
-      else if (flat) { drawBase('back', ox, oy, cell); drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); drawBase('front', ox, oy, cell); }
-      else for (var pass = 0; pass < 2; pass++) {
-        for (i = 0; i < model.pts.length; i++) {
-          p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
-          if (c < 0 || (c < 0.45) !== (pass === 0)) continue;
-          rr = rad(style, p.r, p.a, p.j);
-          x = ox + (p.cx + rr * Math.sin(ang)) * cell; y = oy + (p.j + 0.5) * cell;
-          var b = (0.25 + 0.75 * p.lum) * (0.35 + 0.65 * c);
-          var spr = (!reduce && Math.random() < 0.0025) ? at.spark : at[Math.min(top, b * (top + 1) | 0)][p.v];
-          ctx.drawImage(spr, Math.round(x - S / 2), Math.round(y - S / 2));
-        }
-      }
+      if (lay) drawLayers(ox, oy, treeW, model.rows * cell, time);
+      else if (flat) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell);
+      ctx.restore();
+      if (flat) drawBase('front', ox, oy, cell);
+      hopOn();
       api.hits = [];
       var fct = api.sizeFactor;
       if (api.full && ornImg.length && model.full) {
@@ -764,6 +754,7 @@
         ctx.lineWidth = Math.max(1, R * 0.08); ctx.strokeStyle = lit > 0 ? 'rgba(255,233,184,.9)' : 'rgba(205,190,255,.55)'; ctx.stroke();
         ctx.restore(); ctx.globalAlpha = 1;
       }
+      ctx.restore();                                                    // end of the hop
     }
     var PLACED_SIZE = 0.1, placedCache = {};
     function placedImg(k) {
@@ -1123,6 +1114,15 @@
   function loadImg(src) {
     return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; });
   }
+  // crouch, spring up stretched, land squashed, settle (u: 0..1 through one hop; y is a share of the tree's height)
+  function hopKeys(u) {
+    var K = [[0, 0, 1, 1], [0.143, 0, 1.1, 0.84], [0.214, 0, 1.12, 0.82], [0.393, -0.08, 0.93, 1.1], [0.536, -0.09, 0.97, 1.03], [0.679, 0, 1.14, 0.8], [0.786, 0, 0.96, 1.05], [0.893, 0, 1.02, 0.98], [1, 0, 1, 1]];
+    for (var i = 1; i < K.length; i++) if (u <= K[i][0]) {
+      var a = K[i - 1], b = K[i], f = (u - a[0]) / (b[0] - a[0]); f = f * f * (3 - 2 * f);
+      return { y: a[1] + (b[1] - a[1]) * f, sx: a[2] + (b[2] - a[2]) * f, sy: a[3] + (b[3] - a[3]) * f };
+    }
+    return { y: 0, sx: 1, sy: 1 };
+  }
   var CARD_W = 1080, CARD_H = 1350;
   function prepareCard() {
     var f = FONTS[state.font];
@@ -1137,15 +1137,10 @@
   // one frame of the card; t = seconds since the start (moves the snow and the top e)
   // the tree's hop in the video, the same shape as the CSS one on screen: two hops in the 6 s clip
   function hopAt(t) {
-    var K = [[0, 0, 1, 1], [0.143, 0, 1.1, 0.84], [0.214, 0, 1.12, 0.82], [0.393, -0.08, 0.93, 1.1], [0.536, -0.09, 0.97, 1.03], [0.679, 0, 1.14, 0.8], [0.786, 0, 0.96, 1.05], [0.893, 0, 1.02, 0.98], [1, 0, 1, 1]];
     var D = 1.54, starts = [1.2, 4.0], u = -1;
     starts.forEach(function (s0) { if (t >= s0 && t < s0 + D) u = (t - s0) / D; });
     if (u < 0 || reduce) return { y: 0, sx: 1, sy: 1 };
-    for (var i = 1; i < K.length; i++) if (u <= K[i][0]) {
-      var a = K[i - 1], b = K[i], f = (u - a[0]) / (b[0] - a[0]); f = f * f * (3 - 2 * f);
-      return { y: a[1] + (b[1] - a[1]) * f, sx: a[2] + (b[2] - a[2]) * f, sy: a[3] + (b[3] - a[3]) * f };
-    }
-    return { y: 0, sx: 1, sy: 1 };
+    return hopKeys(u);
   }
   function drawCard(x, a, t) {
     var W = CARD_W, H = CARD_H, tr = TREES[state.tree], bg = BGS[state.bg], pat = PATTERNS[state.grid];
@@ -1170,10 +1165,9 @@
     }
     if (state.look === 'digital') tr = LAYERED;
     var th = 820, tw = th * tr.ar, tx = (W - tw) / 2, ty = 200;
-    tree.drawNow();
-    var pc = tree.canvas, pd = tree.pad, hp = hopAt(t);
+    tree.hopOverride = hopAt(t); tree.drawNow(); tree.hopOverride = null;   // the tree hops inside its canvas; the base stays
+    var pc = tree.canvas, pd = tree.pad;
     x.save();
-    x.translate(tx + tw / 2, ty + th * 0.9 + hp.y * th); x.scale(hp.sx, hp.sy); x.translate(-(tx + tw / 2), -(ty + th * 0.9));
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
     x.restore();
