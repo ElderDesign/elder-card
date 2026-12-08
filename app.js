@@ -648,8 +648,8 @@
         ctx.globalAlpha = fade * on * 0.45 * pop;
         ctx.drawImage(glowS, q.x - gsz / 2, q.y - gsz / 2, gsz, gsz);
         ctx.globalAlpha = fade * (0.7 + 0.3 * on);
-        ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(q.x, q.y, core, 0, Math.PI * 2); ctx.fill();
-        if (pop > 1) { ctx.strokeStyle = 'rgba(60,40,100,.45)'; ctx.lineWidth = Math.max(1, core * 0.45); ctx.stroke(); }   // a hairline rim, so the point reads on pale ornaments
+        var bk = [0.3, 0.6, 1, 0.3, 0.6][(i * 7 + (i >> 2)) % 5];             // very tiny, a little bigger, and the biggest as before
+        ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(0.5, core * bk), 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
