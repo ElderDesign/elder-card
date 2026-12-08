@@ -287,6 +287,7 @@
       im.onerror = function () { cb(null); };
       im.src = src;
     }
+    var starImg = null; crisp('assets/star.svg', function (c) { if (c) starImg = c; });
     function sprite(col) {
       if (glow[col]) return glow[col];
       var s = document.createElement('canvas'); s.width = s.height = 64;
@@ -788,16 +789,11 @@
           }
         }
         ctx.scale(1 + flare * 0.7, 1 + flare * 0.7);                       // the star pops as it lights
-        ctx.beginPath();
-        for (var si = 0; si < 10; si++) {
-          var sr = si % 2 ? R * 0.45 : R, sa = -Math.PI / 2 + si * Math.PI / 5;
-          ctx[si ? 'lineTo' : 'moveTo'](Math.cos(sa) * sr, Math.sin(sa) * sr);
+        if (starImg) {                                                     // the Figma star (zvezda.svg), a little dimmer until it is lit
+          var sw = R * 2.3;
+          ctx.globalAlpha = 0.55 + 0.45 * lit;
+          ctx.drawImage(starImg, -sw / 2, -sw / 2, sw, sw);
         }
-        ctx.closePath();
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = 'rgba(255,246,226,' + (0.45 + 0.55 * lit) + ')';
-        ctx.fill();
-        ctx.lineWidth = Math.max(1, R * 0.08); ctx.strokeStyle = 'rgba(255,233,184,' + (0.6 + 0.3 * lit) + ')'; ctx.stroke();
         ctx.restore(); ctx.globalAlpha = 1;
       }
       ctx.restore();                                                    // end of the hop
