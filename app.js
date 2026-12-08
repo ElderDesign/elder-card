@@ -619,7 +619,9 @@
     api.build = function () { buildReq = true; };
     function backOut(k) { if (k <= 0) return 0; if (k >= 1) return 1; var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); }
     function bK(delay, dur) { return reduce ? 1 : backOut((buildNow - delay) / dur); }
-    function ornK(fy) { return bK(0.75 + (1 - fy) * 0.9, 0.35); }    // fy: 0 at the top, 1 at the foot
+    var REV0 = 0.15, REVD = 1.3;                                       // the reveal: a light rises from the foot to the tip
+    function revealE() { var k = Math.max(0, Math.min(1, (buildNow - REV0) / REVD)); return reduce ? 1 : k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+    function ornK(fy) { var k = Math.max(0, Math.min(1, 1 - fy)), e = Math.sqrt(k / 2), t = k < 0.5 ? e : 1 - Math.sqrt((1 - k) / 2); return bK(REV0 + t * REVD + 0.05, 0.35); }    // fy: 0 at the top, 1 at the foot: pops on just as the light passes
     function isGlobe() { return !!(model && TREES[model.key] && TREES[model.key].globe && api.look === 'flat'); }
     api.isGlobe = isGlobe;
     function isWild() { return !!(model && TREES[model.key] && TREES[model.key].wild && api.look === 'flat'); }
@@ -643,7 +645,7 @@
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A
           + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.004 : 0);   // each tier slides left and right on its own
-        var tk = bK(i * 0.16, 0.5); if (tk <= 0) { tierT[i] = { px: px, py: py, sway: 0, rot: 0, sx: 1, cos: 1, sin: 0 }; continue; }
+        var tk = 1;                                                       // the whole tree is there at once: the intro reveals it with a rising light
         var drop = (1 - tk) * dh * 0.28;                                 // falls into place
         tierT[i] = { px: px, py: py - drop, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
         ctx.save(); ctx.globalAlpha = Math.min(1, tk * 2.5);
@@ -789,9 +791,15 @@
       if (hopReq) { hopReq = false; if (!(hopNow(time).u !== undefined)) forceHopT = time; }
       var hp = api.hopOverride || hopNow(time), footX = ox + model.ring[model.first][0] * cell + (flat ? dxAt(model.first) * cell : 0), footY = oy + (model.last + 1) * cell;
       function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
+      var revOn = !reduce && buildNow < REV0 + REVD + 0.05, revY = 0;
+      if (revOn) {                                                      // only what the rising light has passed is there
+        var revTop = oy + model.first * cell - cell * 3, revBot = footY + cell * 4;
+        revY = revBot - (revBot - revTop) * revealE();
+        ctx.save(); ctx.beginPath(); ctx.rect(0, revY, cv.width, cv.height); ctx.clip();
+      }
       if (flat) drawBase('back', ox, oy, cell);
       hopOn();
-      if (api.lights && buildNow > 1.9) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
+      if (api.lights && buildNow > 1.55) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
       curSpec = lay ? tierSpec('L') : tierSpec(model.key);
       if (!(curSpec && drawLayers(curSpec, ox, oy, treeW, model.rows * cell, time))) { curSpec = null; if (flat && !lay) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); }
       ctx.restore();
@@ -857,7 +865,21 @@
         if (cc > 0.3) { api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5) }); front.push([im, px, py, w, h]); }
       });
       ctx.globalAlpha = 1;
-      if (api.lights && buildNow > 1.9) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
+      if (api.lights && buildNow > 1.55) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
+      if (revOn) {
+        ctx.restore();
+        if (buildNow > REV0) {                                          // the light itself: a thin lilac line with a soft glow under it
+          var fade = Math.min(1, (REV0 + REVD + 0.05 - buildNow) / 0.25), lx0 = ox - treeW * 0.05, lw = treeW * 1.1;
+          ctx.save(); ctx.globalAlpha = fade;
+          var lg = ctx.createLinearGradient(lx0, 0, lx0 + lw, 0); lg.addColorStop(0, 'rgba(156,125,255,0)'); lg.addColorStop(0.5, 'rgba(156,125,255,.3)'); lg.addColorStop(1, 'rgba(156,125,255,0)');
+          ctx.fillStyle = lg;                                           // soft glow under the line, fading down and out to the sides
+          for (var gi = 0; gi < 8; gi++) { ctx.globalAlpha = fade * (1 - gi / 8) * 0.35; ctx.fillRect(lx0, revY + gi * cell * 0.6, lw, cell * 0.6); }
+          ctx.globalAlpha = fade;
+          var ln = ctx.createLinearGradient(lx0, 0, lx0 + lw, 0); ln.addColorStop(0, 'rgba(201,182,255,0)'); ln.addColorStop(0.25, '#C9B6FF'); ln.addColorStop(0.5, '#FFFFFF'); ln.addColorStop(0.75, '#C9B6FF'); ln.addColorStop(1, 'rgba(201,182,255,0)');
+          ctx.fillStyle = ln; ctx.fillRect(lx0, revY - cell * 0.12, lw, cell * 0.24);
+          ctx.restore();
+        }
+      }
       // the star on the tip: dim until the comet reaches it, then it flares up and keeps shining
       var tip = model.ring[model.first];
       if (tip) {
@@ -881,7 +903,7 @@
             }
           }
         }
-        var stk = bK(2.0, 0.5); ctx.scale((1 + flare * 0.7) * stk, (1 + flare * 0.7) * stk);                       // the star pops as it lights
+        var stk = bK(1.45, 0.5); ctx.scale((1 + flare * 0.7) * stk, (1 + flare * 0.7) * stk);                       // the star pops as it lights
         if (starImg) {                                                     // the Figma star (zvezda.svg)
           var sw = R * 1.8;
           ctx.globalAlpha = 1;                                           // always fully opaque
