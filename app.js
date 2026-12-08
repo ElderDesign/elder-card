@@ -556,7 +556,7 @@
       var n = sp.tiers.length, i;
       for (i = 0; i < n; i++) if (!sp.imgs[i]) return false;
       var k = dw / sp.w; tierK = k; tierOy = oy;
-      var wild = isWild(), A = wild ? 2.3 : 1, F = wild ? 1.9 : 1;       // the wild tree sways twice as far and almost twice as fast
+      var wild = isWild(), A = wild ? 0.8 : 1, F = wild ? 1.4 : 1;   // the wild tree: a bit quicker, but its shapes barely shift       
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (i = 0; i < n; i++) {
         var im = sp.imgs[i];
@@ -721,10 +721,10 @@
       if (fullOn && ornImg.length && model.full) {
         var vis = [];
         // side ones first, then the ones facing us in a fixed random order: nothing swaps places down the middle as the tree turns
-        var wildT = isWild();                                            // the wild tree: a little sparser and smaller, so its purple shows
-        for (i = 0; i < model.full.length; i++) { p = model.full[i]; if ((wildT && p.ord > 0.68) || api.fullOut[p.idx]) continue; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
+        var wildT = isWild();
+        for (i = 0; i < model.full.length; i++) { p = model.full[i]; if (api.fullOut[p.idx]) continue; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
         vis.sort(function (u, v) { return u[2] - v[2]; });
-        var fw0 = 0.085 * treeW * fct * (wildT ? 0.85 : 1);
+        var fw0 = 0.085 * treeW * fct * (wildT ? 1.25 : 1);   // the wild tree: packed full
         for (i = 0; i < vis.length; i++) {
           c = vis[i][0]; p = vis[i][1];
           var fim = ornImg[p.slot % ornImg.length], fw = fw0 * p.sz * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
