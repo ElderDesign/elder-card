@@ -341,10 +341,18 @@
         var orns = [];
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
+        var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
         for (var fj = first + 1, li2 = 0; fj <= lastRow; fj += OS * 0.42, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
           var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.5)));
-          for (var fq = 0; fq < fn; fq++) full.push({ a: (fq + (li2 % 2) * 0.5) / fn * Math.PI * 2 + li2 * 0.37, j: fj, jr: jr, cx: fcx, r: fr * 1.02, slot: fslot++, ph: fslot * 0.61 });
+          for (var fq = 0; fq < fn; fq++) {
+            // scattered, not in rows: random element, nudged around, its own size and tilt (seeded, so every visit looks the same)
+            var fjj = Math.max(first + 0.5, Math.min(lastRow, fj + (rnd() - 0.5) * OS * 0.5)), jr2 = nearest(Math.round(fjj));
+            if (jr2 < 0) jr2 = jr;
+            full.push({ a: (fq + rnd() * 0.8) / fn * Math.PI * 2 + rnd() * 6.28, j: fjj, jr: jr2, cx: ring[jr2][0], r: ring[jr2][1] * 1.02,
+              slot: (rnd() * 3) | 0, ph: rnd() * 6.28, sz: 0.8 + rnd() * 0.45, rot: (rnd() - 0.5) * 0.9 });
+            fslot++;
+          }
         }
         t.spots.forEach(function (sp, i) {
           var j = nearest(Math.round(sp[1] * rows)); if (j < 0) return;
@@ -497,7 +505,8 @@
         var im = layerImgs[i]; if (!im) continue;
         var px = ox + LAYERED.tiers[i][0] * k, py = oy + LAYERED.tiers[i][1] * k;
         var t = reduce ? 0 : time, w = i * 1.13;
-        var rot = Math.sin(t * 1.6 + w) * 0.028;                           // a slow rock around the tier's tip
+        var rot = i === 4 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
+          : Math.sin(t * 1.6 + w) * (0.028 + i * 0.004);                // the others rock gently around their tips
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * 1.3 + w * 1.4) * dw * 0.008 * (1 + i * 0.15);
         ctx.save();
@@ -667,11 +676,12 @@
         var fw0 = 0.085 * treeW * fct;
         for (i = 0; i < vis.length; i++) {
           c = vis[i][0]; p = vis[i][1];
-          var fim = ornImg[p.slot % ornImg.length], fw = fw0 * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
+          var fim = ornImg[p.slot % ornImg.length], fw = fw0 * p.sz * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
           x = ox + surfX(p.cx, p.r, p.a, p.a + phi, p.jr) * cell;
           y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.6 + p.ph) * cell * 0.25);
           ctx.globalAlpha = Math.min(1, (c + 0.2) * 2.5);
-          ctx.drawImage(fim, x - fw / 2, y - fh / 2, fw, fh);
+          ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot + (reduce ? 0 : Math.sin(time * 1.2 + p.ph) * 0.08));
+          ctx.drawImage(fim, -fw / 2, -fh / 2, fw, fh); ctx.restore();
         }
         ctx.globalAlpha = 1;
       }
