@@ -992,7 +992,7 @@
       requestAnimationFrame(frame);
     }
     api.clearDrops = function () { drops = []; };
-    api.setTree = function (key, cb) { drops = []; parts = []; popS = null; var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); } if (cb) cb(); }); };
+    api.setTree = function (key, cb) { drops = []; parts = []; popS = null; var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); if (TREES[key] && TREES[key].wild) hopReq = true; } if (cb) cb(); }); };
     var ornToken = 0;
     api.setOrnaments = function (list) {
       var token = ++ornToken, imgs = [], left = list.length;
