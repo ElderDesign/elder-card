@@ -555,18 +555,13 @@
       var right = pr && pr.width && pr.left > r.right - 10 ? pr.left - 12 : W;   // not under the panel
       dropB = { lo: -r.left / sc, hi: (right - r.left) / sc, s: sc, r: r, dpr: dpr2 };
     }
-    // where a falling ornament should land: half of them close to the tree on its own side (they may pile up),
-    // the rest flung anywhere across the ground, as far as possible from the others
+    // where a falling ornament should land: near the tree, at the end of the drift or just past it, on either side,
+    // in the free spot farthest from the ones already lying there, so they do not land on each other
     function pickLanding(x0, w) {
       var s0 = snowTop, cx = s0 ? s0.cx : cv.width / 2, half = s0 ? s0.w / 1.25 * 0.85 : cv.width * 0.2;
-      var lo = dropB.lo + w, hi = dropB.hi - w;
-      if (Math.random() < 0.5) {
-        var side = x0 < cx ? -1 : 1;
-        return Math.max(lo, Math.min(hi, cx + side * half * (1.15 + Math.random() * 0.5)));
-      }
-      var best = null, bestD = -1;
-      for (var k = 0; k < 16; k++) {
-        var sd = k % 2 ? 1 : -1, x = sd < 0 ? lo + Math.random() * (cx - half - lo) : cx + half + Math.random() * (hi - cx - half);
+      var lo = dropB.lo + w, hi = dropB.hi - w, best = null, bestD = -1, pref = x0 < cx ? -1 : 1;
+      for (var k = 0; k < 20; k++) {
+        var sd = k % 3 ? pref : -pref, x = Math.max(lo, Math.min(hi, cx + sd * half * (0.95 + Math.random() * 0.9)));
         var dmin = 1e9;
         drops.forEach(function (d) { var dx = Math.abs((d.tx !== undefined ? d.tx : d.x) - x); if (dx < dmin) dmin = dx; });
         dmin += Math.random() * w * 0.3;
@@ -593,7 +588,7 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
-      var P = isWild() ? 4 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
+      var P = isWild() ? 2.6 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
       var p = ((time - 2.5) % P + P) % P / P;
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
       return hopKeys((p - W0) / (1 - W0));
@@ -605,7 +600,7 @@
       var n = sp.tiers.length, i;
       for (i = 0; i < n; i++) if (!sp.imgs[i]) return false;
       var k = dw / sp.w; tierK = k; tierOy = oy;
-      var wild = isWild(), A = (wild ? 0.8 : 1) * (sp.amp || 1), F = wild ? 1.4 : 1;   // the wild tree: a bit quicker, but its shapes barely shift       
+      var wild = isWild(), A = (wild ? 0.8 : 1) * (sp.amp || 1), F = wild ? 2 : 1;   // the wild tree: a bit quicker, but its shapes barely shift       
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (i = 0; i < n; i++) {
         var im = sp.imgs[i];
@@ -851,7 +846,7 @@
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
       lastHopU = hp.u === undefined ? -1 : hp.u;
       var nd = landed ? 1 : 0;                                          // one shakes loose each time
-      if (nd || time - wildDropT > (isWild() ? 1.3 + Math.random() * 0.9 : 3 + Math.random() * 2)) { if (time - wildDropT > 0.8) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
+      if (nd || time - wildDropT > (isWild() ? 0.7 + Math.random() * 0.6 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8)) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
@@ -878,9 +873,6 @@
           d.vy += treeW * 2.4 * dtD; d.x += d.vx * dtD; d.y += d.vy * dtD; d.rot += d.vr * dtD;
           d.x = Math.max(dropB.lo + d.w * 0.75, Math.min(dropB.hi - d.w * 0.75, d.x));   // stays on screen, never under the panel
           var gnd = groundAt(d.x, d.ground, d.off);
-          drops.forEach(function (r) {                                     // lands on top of the ones already lying there
-            if (r !== d && r.rest && Math.abs(r.x - d.x) < (r.w + d.w) * 0.38) gnd = Math.min(gnd, r.y - r.h * 0.4 - d.h * 0.1);
-          });
           if (d.y + d.h * 0.3 >= gnd) {
             d.y = gnd - d.h * 0.3;
             if (Math.abs(d.vy) > treeW * 0.09) {                          // bounces, each time lower, tumbling a bit
@@ -891,11 +883,14 @@
             }
           }
         }
+        if (d.gone) { dropCtx.globalAlpha = Math.max(0, 1 - (time - d.gone) / 0.8); if (dropCtx.globalAlpha <= 0) return false; }
         dropCtx.save(); dropCtx.translate(d.x, d.y); dropCtx.rotate(d.rot);
-        dropCtx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); dropCtx.restore();
+        dropCtx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); dropCtx.restore(); dropCtx.globalAlpha = 1;
         return true;
       });
-      if (drops.length > 80) drops.splice(0, drops.length - 80);         // the oldest ones go when the snow gets too crowded
+      dropCtx.globalAlpha = 1;
+      var live = drops.filter(function (d) { return !d.gone; });           // only a few lie by the tree: the oldest melt away
+      for (var dg = 0; dg < live.length - 14; dg++) live[dg].gone = time;
       ctx.globalAlpha = 1;
       }
     }
