@@ -78,20 +78,20 @@
   function pick(name, table, dflt) { var v = params.get(name); return Object.prototype.hasOwnProperty.call(table, v) ? v : dflt; }
   var state = {
     tree: pick('tree', TREES, '1'),
-    theme: pick('theme', THEMES, '1'),
+    theme: pick('theme', THEMES, '2'),                 // first visit: Candy
     bg: pick('bg', BGS, 'black'),
     grid: pick('grid', GRIDS, 'blue'),
     font: pick('font', FONTS, 'poppins'),
     snow: params.get('snow') !== '0',
     baubles: params.get('baubles') !== '0',
-    full: params.get('full') === '1',
+    full: params.get('full') !== '0',                  // first visit: the whole tree filled
     base: params.get('base') === 'cube' ? 'cube' : 'snow',
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
     glass: false, // the glass look on the title is gone
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
-    look: params.get('look') === 'flat' ? 'flat' : 'digital',
+    look: params.get('look') === 'layered' ? 'digital' : 'flat',   // first visit: the Classic flat tree
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
@@ -553,16 +553,18 @@
         ctx.globalAlpha = Math.min(1, (c + 0.05) * 4) * (back ? 0.15 : 0.35);
         ctx.fillRect(q.x - ws / 2, q.y - ws / 2, ws, ws);
       }
-      var glowS = sprite('#FFE9B8'), core = Math.max(0.9, cell * (back ? 0.13 : 0.18));   // tiny points, a soft small glow
+      var pop = api.full && !back ? 1.35 : 1;                            // a touch stronger over a full tree, to show among the ornaments
+      var glowS = sprite('#FFE9B8'), core = Math.max(0.9, cell * (back ? 0.13 : 0.18) * pop);   // tiny points, a soft small glow
       for (i = 0; i < model.bulbs.length; i++) {
         p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang) * side; if (c < -0.05) continue;
         var on = reduce ? 1 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 3.1 + p.ph * 2.3));
         q = warp(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell, oy + (p.j + 0.5) * cell);
-        var fade = Math.min(1, (c + 0.05) * 4) * (back ? 0.45 : 1), gsz = cell * (back ? 0.9 + 0.5 * on : 1.2 + 0.7 * on);
-        ctx.globalAlpha = fade * on * 0.45;
+        var fade = Math.min(1, (c + 0.05) * 4) * (back ? 0.45 : 1), gsz = cell * (back ? 0.9 + 0.5 * on : 1.2 + 0.7 * on) * pop;
+        ctx.globalAlpha = fade * on * 0.45 * pop;
         ctx.drawImage(glowS, q.x - gsz / 2, q.y - gsz / 2, gsz, gsz);
         ctx.globalAlpha = fade * (0.7 + 0.3 * on);
         ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(q.x, q.y, core, 0, Math.PI * 2); ctx.fill();
+        if (pop > 1) { ctx.strokeStyle = 'rgba(60,40,100,.45)'; ctx.lineWidth = Math.max(1, core * 0.45); ctx.stroke(); }   // a hairline rim, so the point reads on pale ornaments
       }
       ctx.globalAlpha = 1;
     }
@@ -1032,20 +1034,20 @@
   function cardURL(shared) {
     var p = new URLSearchParams();
     if (state.tree !== '1') p.set('tree', state.tree);
-    if (state.theme !== '1') p.set('theme', state.theme);
+    if (state.theme !== '2') p.set('theme', state.theme);
     if (state.bg !== 'black') p.set('bg', state.bg);
     if (state.grid !== 'blue') p.set('grid', state.grid);
     if (state.font !== 'poppins') p.set('font', state.font);
     if (!state.snow) p.set('snow', '0');
     if (!state.baubles) p.set('baubles', '0');
-    if (state.full) p.set('full', '1');
+    if (!state.full) p.set('full', '0');
     if (state.base === 'cube') p.set('base', 'cube');
     if (!state.lights) p.set('lights', '0');
     if (state.orn.length) p.set('orn', state.orn.join('-'));
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
     if (state.osz !== 'm') p.set('osz', state.osz);
     if (state.tcol === 'green') p.set('tc', 'green');
-    if (state.look === 'flat') p.set('look', 'flat');
+    if (state.look === 'digital') p.set('look', 'layered');
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
     var q = p.toString();
