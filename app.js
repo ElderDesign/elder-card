@@ -30,7 +30,10 @@
     // the wild one: purple, always full, never still, always throwing ornaments about
     '4': { name: 'Popcorn', src: 'assets/trees/tree4.svg', ar: 769.033 / 920.129, wild: true, spots: [
       [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
-      [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] }
+      [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
+    '5': { name: 'Globe', src: 'assets/trees/tree5.svg', ar: 662.595 / 853.193, globe: true, spots: [
+      [0.40, 0.31, 0.10], [0.56, 0.43, 0.12], [0.33, 0.52, 0.12], [0.72, 0.60, 0.10],
+      [0.46, 0.66, 0.11], [0.22, 0.80, 0.11], [0.62, 0.84, 0.13], [0.84, 0.86, 0.10] ] }
   };
   // Figma "Tema 1-3": the "e" goes on top of the tree, two glass ornaments hang on it
   var THEMES = {
@@ -223,7 +226,7 @@
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
     var COLS = 46, PADX = 0.17, PADT = 0.08, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
-    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', '4': 'swirl', L: 'classic' };
+    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', '4': 'swirl', '5': 'classic', L: 'classic' };
     // glyphs from sparse to dense; each tree has its own set (all mixed with the letters of e-l-d-e-r)
     var GLYPH_SETS = {
       classic: [['.', ':', '.'], [':', '-', '·'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']],
@@ -522,7 +525,8 @@
       '1': { w: 663, tiers: [[331.3, 248.1], [331.3, 164.5], [331.3, 79.1], [331.3, 0]], bottoms: [854, 689, 485, 281] },
       '2': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },           // pointy tier corners: sway less so they never peek out
       '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [889, 763, 621, 541, 414, 300] },
-      '4': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 }
+      '4': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },
+      '5': { w: 663, tiers: [[331.3, 248.1], [331.3, 164.5], [331.3, 79.1], [331.3, 0]], bottoms: [854, 689, 485, 281] }
     };
     function tierSpec(key) {
       var sp = SPECS[key]; if (!sp) return null;
@@ -558,6 +562,7 @@
     // where a falling ornament should land: near the tree, at the end of the drift or just past it, on either side,
     // in the free spot farthest from the ones already lying there, so they do not land on each other
     function pickLanding(x0, w) {
+      if (isGlobe() && globeG) return globeG.cx + (Math.random() * 2 - 1) * (globeG.R * 0.72 - w / 2);
       var s0 = snowTop, cx = s0 ? s0.cx : cv.width / 2, half = s0 ? s0.w / 1.25 * 0.85 : cv.width * 0.2;
       var lo = dropB.lo + w, hi = dropB.hi - w, best = null, bestD = -1, pref = x0 < cx ? -1 : 1;
       for (var k = 0; k < 20; k++) {
@@ -591,12 +596,15 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
+      if (isGlobe()) return { y: 0, sx: 1, sy: 1 };
       if (time >= forceHopT && time - forceHopT < 1.54) return hopKeys((time - forceHopT) / 1.54);   // a click made it jump
       var P = isWild() ? 6.5 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
       var p = ((time - 2.5) % P + P) % P / P;
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
       return hopKeys((p - W0) / (1 - W0));
     }
+    function isGlobe() { return !!(model && TREES[model.key] && TREES[model.key].globe && api.look === 'flat'); }
+    api.isGlobe = isGlobe;
     function isWild() { return !!(model && TREES[model.key] && TREES[model.key].wild && api.look === 'flat'); }
     api.isWild = isWild;
     // false until all of the tree's tiers have loaded
@@ -864,7 +872,7 @@
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
       lastHopU = hp.u === undefined ? -1 : hp.u;
       var nd = landed ? 1 : 0;                                          // one shakes loose each time
-      if (nd || time - wildDropT > (isWild() ? 0.7 + Math.random() * 0.6 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8)) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
+      if (nd || time - wildDropT > (isWild() ? 0.7 + Math.random() * 0.6 : isGlobe() ? 1.6 + Math.random() * 1.2 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8)) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
       if (landed && burstN) { nd = burstN; burstN = 0; }                // a click: it throws a handful
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
@@ -877,7 +885,7 @@
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
           var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell);
-          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0,
+          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: snowTop ? (Math.random() - 0.5) * snowTop.h * (isGlobe() ? 0.3 : 1.1) : 0,
             rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
         }
       }
@@ -887,11 +895,18 @@
       var dk = dropB.dpr * dropB.s;
       dropCtx.setTransform(dk, 0, 0, dk, dropB.dpr * dropB.r.left, dropB.dpr * dropB.r.top);
       dropCtx.imageSmoothingEnabled = true;
+      treeWLast = treeW; gTop = oy - treeW * 0.22;
+      var gOn = isGlobe(); drawGlobe(time, dtD, gOn); gOn = gOn && globeG;
+      if (gOn) { dropCtx.save(); dropCtx.beginPath(); dropCtx.arc(globeG.cx, globeG.cy, globeG.R - 2, 0, Math.PI * 2); dropCtx.clip(); }
       drops = drops.filter(function (d) {
         if (!d.rest) {
           d.vy += treeW * 2.4 * dtD; d.x += d.vx * dtD; d.y += d.vy * dtD; d.rot += d.vr * dtD;
           d.x = Math.max(dropB.lo + d.w * 0.75, Math.min(dropB.hi - d.w * 0.75, d.x));   // stays on screen, never under the panel
+          if (globeG && isGlobe()) { var gl = globeG.R * 0.8 - d.w / 2; if (Math.abs(d.x - globeG.cx) > gl) { d.x = globeG.cx + Math.sign(d.x - globeG.cx) * gl; d.vx *= -0.4; } }
           var gnd = groundAt(d.x, d.ground, d.off);
+          if (isGlobe()) drops.forEach(function (r) {
+            if (r !== d && r.rest && Math.abs(r.x - d.x) < (r.w + d.w) * 0.36) gnd = Math.min(gnd, r.y - r.h * 0.38 - d.h * 0.1);
+          });
           if (d.y + d.h * 0.3 >= gnd) {
             d.y = gnd - d.h * 0.3;
             if (Math.abs(d.vy) > treeW * 0.09) {                          // bounces, each time lower, tumbling a bit
@@ -908,6 +923,7 @@
         return true;
       });
       dropCtx.globalAlpha = 1;
+      if (gOn) dropCtx.restore();
       parts = parts.filter(function (q) {                               // sparks of popping kernels, confetti from the snow
         var age = time - q.t0; if (age > q.life || age < 0) return false;
         q.vy += q.g * dtD; q.vx *= Math.pow(q.drag, dtD); q.vy *= Math.pow(q.drag, dtD);
@@ -920,9 +936,119 @@
       });
       dropCtx.globalAlpha = 1;
       var live = drops.filter(function (d) { return !d.gone; });           // only a few lie by the tree: the oldest melt away
-      for (var dg = 0; dg < live.length - 14; dg++) live[dg].gone = time;
+      for (var dg = 0; dg < live.length - (isGlobe() ? 40 : 14); dg++) live[dg].gone = time;
       ctx.globalAlpha = 1;
       }
+    }
+    // ---- the snow globe (tree 5): inside of the glass behind the tree, glass and base in front of it
+    var globeG = null, gBack = document.createElement('canvas'), gFront = document.createElement('canvas'), gbx = gBack.getContext('2d'), gfx = gFront.getContext('2d');
+    gBack.className = 'globe-layer globe-back'; gFront.className = 'globe-layer globe-front';
+    gBack.setAttribute('aria-hidden', 'true'); gFront.setAttribute('aria-hidden', 'true');
+    wrap.parentNode.insertBefore(gBack, wrap); wrap.parentNode.appendChild(gFront);
+    var gBtn = document.createElement('button'); gBtn.type = 'button'; gBtn.className = 'globe-btn'; gBtn.setAttribute('aria-label', 'Shake the snow globe'); gBtn.hidden = true;
+    wrap.parentNode.appendChild(gBtn);
+    gBtn.addEventListener('click', function () {
+      gShakeReq = true;
+      document.body.classList.remove('globe-shake'); void document.body.offsetWidth; document.body.classList.add('globe-shake');
+      setTimeout(function () { document.body.classList.remove('globe-shake'); }, 800);
+    });
+    var gSnow = [], gShakeReq = false, gStreaks = [], gTop = 0, treeWLast = 1;
+    (function () { var sd = 5; function r() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+      for (var i = 0; i < 160; i++) { var a = r() * Math.PI * 2; gStreaks.push({ a: a, d: 0.3 + r() * 0.62, l: 0.015 + r() * 0.06, hue: (a * 360 / Math.PI + r() * 60) % 360, al: 0.2 + r() * 0.45, w: 0.6 + r() }); } })();
+    function globeGeo() {
+      var s0 = snowTop; if (!s0) return null;
+      var F = s0.by + s0.h * 0.55, R = Math.max(s0.w * 1.08, (F - gTop) / 1.58);
+      return { cx: s0.cx, cy: F - 0.6 * R, R: R, F: F };
+    }
+    function drawGlobe(time, dt, on) {
+      var dpr2 = dropB.dpr, W2 = dropCv.width, H2 = dropCv.height;
+      [gBack, gFront].forEach(function (c) { if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; } });
+      gbx.setTransform(1, 0, 0, 1, 0, 0); gbx.clearRect(0, 0, W2, H2); gfx.setTransform(1, 0, 0, 1, 0, 0); gfx.clearRect(0, 0, W2, H2);
+      gBtn.hidden = !on;
+      var G = globeG = globeGeo();
+      if (!on || !G) return;
+      var dk = dpr2 * dropB.s, cx = G.cx, cy = G.cy, R = G.R, g, i;
+      [gbx, gfx].forEach(function (c) { c.setTransform(dk, 0, 0, dk, dpr2 * dropB.r.left, dpr2 * dropB.r.top); });
+      // ---- behind the tree: the inside of the globe
+      var b = gbx;
+      b.save(); b.beginPath(); b.arc(cx, cy, R, 0, Math.PI * 2); b.clip();
+      g = b.createRadialGradient(cx, cy - R * 0.1, R * 0.05, cx, cy, R); g.addColorStop(0, 'rgba(36,20,63,.96)'); g.addColorStop(0.6, 'rgba(18,10,34,.95)'); g.addColorStop(1, 'rgba(7,4,13,.96)');
+      b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
+      g = b.createRadialGradient(cx, cy - R * 0.15, 0, cx, cy - R * 0.15, R * 0.8); g.addColorStop(0, 'rgba(201,182,255,.32)'); g.addColorStop(1, 'rgba(201,182,255,0)');
+      b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
+      b.globalCompositeOperation = 'lighter';
+      gStreaks.forEach(function (st, k) {                              // little rainbow light streaks around the tree
+        var tw = reduce ? 1 : 0.6 + 0.4 * Math.sin(time * 2 + k);
+        var px = cx + Math.cos(st.a) * st.d * R, py = cy - R * 0.1 + Math.sin(st.a) * st.d * R;
+        b.strokeStyle = 'hsla(' + st.hue + ',100%,72%,' + (st.al * tw) + ')'; b.lineWidth = st.w * R * 0.006;
+        b.beginPath(); b.moveTo(px, py); b.lineTo(px + Math.cos(st.a) * st.l * R, py + Math.sin(st.a) * st.l * R); b.stroke();
+      });
+      b.globalCompositeOperation = 'source-over';
+      g = b.createLinearGradient(0, G.F - R * 0.12, 0, cy + R); g.addColorStop(0, '#F4F5EF'); g.addColorStop(1, '#B9BCCB');   // the snow floor
+      b.fillStyle = g; b.beginPath(); b.moveTo(cx - R, G.F + R * 0.02);
+      b.bezierCurveTo(cx - R * 0.55, G.F - R * 0.1, cx + R * 0.55, G.F - R * 0.1, cx + R, G.F + R * 0.02); b.lineTo(cx + R, cy + R); b.lineTo(cx - R, cy + R); b.fill();
+      b.restore();
+      // ---- in front: snow inside, the glass, the base
+      var f = gfx;
+      if (gShakeReq) {                                                  // shaken: the snow whirls up and the fallen ornaments jump
+        gShakeReq = false;
+        for (i = 0; i < 140; i++) { var a0 = Math.random() * Math.PI * 2, rr0 = Math.sqrt(Math.random()) * R * 0.85;
+          gSnow.push({ x: cx + Math.cos(a0) * rr0, y: G.F - Math.random() * R * 0.3, vx: (Math.random() - 0.5) * R * 2.2, vy: -R * (0.6 + Math.random() * 1.4), s: R * (0.008 + Math.random() * 0.012), t0: time, life: 4 + Math.random() * 3 }); }
+        drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.4 + Math.random() * 0.5); d.vx = (Math.random() - 0.5) * treeWLast * 0.8; d.vr = (Math.random() - 0.5) * 12; } });
+      }
+      if (!reduce && gSnow.length < 26 && Math.random() < dt * 6) gSnow.push({ x: cx + (Math.random() * 2 - 1) * R * 0.8, y: cy - R * 0.85, vx: 0, vy: R * 0.06, s: R * (0.006 + Math.random() * 0.008), t0: time, life: 9, calm: 1 });
+      f.save(); f.beginPath(); f.arc(cx, cy, R - 1, 0, Math.PI * 2); f.clip();
+      f.fillStyle = '#F0F0E8';
+      gSnow = gSnow.filter(function (q) {
+        var age = time - q.t0; if (age > q.life || q.y > G.F + R * 0.05) return false;
+        if (!reduce) {
+          var drag = Math.pow(0.25, dt); q.vx *= drag; q.vy = q.vy * drag + R * 0.12 * dt;     // slows down, then drifts down gently
+          if (q.calm) q.vy = Math.min(q.vy, R * 0.09);
+          q.x += (q.vx + Math.sin(time * 1.3 + q.t0 * 7) * R * 0.04) * dt; q.y += q.vy * dt;
+        }
+        f.globalAlpha = Math.min(1, (q.life - age) / 1.2) * 0.85;
+        f.fillRect(q.x, q.y, q.s, q.s);
+        return true;
+      });
+      f.globalAlpha = 1;
+      g = f.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,20,.4)');
+      f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
+      g = f.createRadialGradient(cx - R * 0.4, cy - R * 0.5, 0, cx - R * 0.4, cy - R * 0.5, R * 0.7); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
+      f.lineCap = 'round';
+      f.strokeStyle = 'rgba(255,255,255,.45)'; f.lineWidth = R * 0.026; f.beginPath(); f.arc(cx, cy, R * 0.925, Math.PI * 1.08, Math.PI * 1.42); f.stroke();
+      f.lineWidth = R * 0.013; f.beginPath(); f.arc(cx, cy, R * 0.93, Math.PI * 1.47, Math.PI * 1.53); f.stroke();
+      f.strokeStyle = 'rgba(201,182,255,.3)'; f.lineWidth = R * 0.02; f.beginPath(); f.arc(cx, cy, R * 0.935, Math.PI * 0.12, Math.PI * 0.4); f.stroke();
+      for (i = 0; i < 40; i++) { var aa = Math.PI * (0.02 + i * 0.011); f.strokeStyle = 'hsla(' + (i * 9) + ',100%,70%,.16)'; f.lineWidth = R * 0.008; f.beginPath(); f.arc(cx, cy, R * 0.96, aa, aa + 0.012); f.stroke(); }
+      f.restore();
+      ['rgba(255,80,200,.5)', 'rgba(80,255,220,.45)', 'rgba(140,120,255,.6)'].forEach(function (c, k) {   // the glass rim, a little prismatic
+        f.strokeStyle = c; f.lineWidth = Math.max(1, R * 0.006); f.beginPath(); f.arc(cx + (k - 1) * R * 0.004, cy + (k - 1) * R * 0.002, R - 1, 0, Math.PI * 2); f.stroke(); });
+      f.strokeStyle = 'rgba(255,255,255,.5)'; f.lineWidth = Math.max(1, R * 0.004); f.beginPath(); f.arc(cx, cy, R * 0.985, 0, Math.PI * 2); f.stroke();
+      // the base: a ribbed lilac metal ring
+      var bt = cy + R * 0.84, bw = R * 0.7, bh = R * 0.3;
+      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0);
+      ['#5a4a8a', '#c9b6ff', '#f4f0ff', '#9C7DFF', '#3c2f66', '#7F5FE6', '#d8ccff', '#5a4a8a'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI * 2); f.fill();
+      f.save(); f.beginPath(); f.moveTo(cx - bw * 0.93, bt); f.lineTo(cx - bw, bt + bh); f.ellipse(cx, bt + bh, bw, R * 0.09, 0, Math.PI, 0, true); f.lineTo(cx + bw * 0.93, bt);
+      f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI, false); f.closePath(); f.clip();
+      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
+      for (i = -30; i <= 30; i++) { var u = i / 30, px = cx + Math.sin(u * 1.35) * bw * 0.98;
+        f.fillStyle = 'rgba(20,10,40,' + (0.35 * (1 - Math.abs(u) * 0.4)) + ')'; f.fillRect(px - R * 0.005, bt + R * 0.04, R * 0.012 * (1 - Math.abs(u) * 0.7), bh - R * 0.03); }
+      g = f.createLinearGradient(0, bt, 0, bt + bh + R * 0.08); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
+      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
+      f.restore();
+      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0); ['#2a2145', '#9C7DFF', '#E6DBFF', '#5a4a8a', '#2a2145'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.015, bw * 1.04, R * 0.095, 0, 0, Math.PI * 2); f.fill();
+      f.fillStyle = '#120b20'; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.005, bw * 1.005, R * 0.08, 0, 0, Math.PI * 2); f.fill();
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh - R * 0.005, bw, R * 0.08, 0, Math.PI * 0.02, Math.PI * 0.98); f.lineTo(cx - bw, bt + bh - R * 0.005); f.fill();
+      // the button in the middle: a glowing lilac plate with the e.
+      var pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(time * 2.4);
+      f.save(); f.shadowColor = 'rgba(156,125,255,' + (0.9 * pulse) + ')'; f.shadowBlur = R * 0.12 * dk;
+      g = f.createLinearGradient(0, py0, 0, py0 + ph); g.addColorStop(0, '#B59EFF'); g.addColorStop(1, '#7F5FE6'); f.fillStyle = g;
+      f.beginPath(); if (f.roundRect) f.roundRect(px0, py0, pw, ph, R * 0.04); else f.rect(px0, py0, pw, ph); f.fill(); f.restore();
+      if (logoImg) { var lw2 = pw * 0.62, lh2 = lw2 * logoImg.height / logoImg.width; f.drawImage(logoImg, cx - lw2 / 2, py0 + ph / 2 - lh2 / 2, lw2, lh2); }
+      var sc2 = dropB.s, rl = dropB.r.left, rt = dropB.r.top;
+      gBtn.style.left = (rl + px0 * sc2) + 'px'; gBtn.style.top = (rt + py0 * sc2) + 'px'; gBtn.style.width = (pw * sc2) + 'px'; gBtn.style.height = (ph * sc2) + 'px';
     }
     // a popping kernel: swells, bursts, then grows back
     function popScale(u) {
@@ -1009,7 +1135,7 @@
       var g = lastGround, tx;
       if (aim) { tx = pickLanding(x, w); vx = aimAt(x, y, tx, vy, h, g.footY - g.cell); }   // a click: it lands somewhere free
       var side = vx < 0 ? -1 : 1;
-      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0, rot: 0, vr: side * (5 + Math.random() * 5),
+      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: snowTop ? (Math.random() - 0.5) * snowTop.h * (isGlobe() ? 0.3 : 1.1) : 0, rot: 0, vr: side * (5 + Math.random() * 5),
         ground: g.footY - g.cell * (0.5 + Math.random() * 1.5), t: 0, rest: 0 });
     };
     api.toCanvas = function (cx, cy) { return toCanvas(cx, cy); };
@@ -1044,7 +1170,7 @@
   var orbitBack = $('orbit-back'), orbitFront = $('orbit-front'), orbitRaf = 0;
   var orbiting = false;
   function orbitTree(delay, keepStar) {
-    if (reduce || !orbitBack || orbiting) return;                     // one comet at a time
+    if (reduce || !orbitBack || orbiting || document.body.classList.contains('globe-on')) return;   // one comet at a time; none around the globe
     orbiting = true;
     var head = document.createElement('span'); head.className = 'orbit-head';
     tree.starOff = performance.now() + (delay || 0);                   // the star goes dark until the comet gets there
@@ -1128,6 +1254,7 @@
     document.body.classList.toggle('look-layered', state.look === 'digital');
     tree.base = state.base;
     document.body.classList.toggle('base-cube', state.base === 'cube');
+    document.body.classList.toggle('globe-on', state.tree === '5' && state.look === 'flat');
     document.querySelectorAll('[data-base]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.base === state.base ? 'true' : 'false'); });
     document.querySelectorAll('[data-tcol]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tcol === state.tcol ? 'true' : 'false'); });
     document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
