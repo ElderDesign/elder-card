@@ -1118,12 +1118,18 @@
       f.globalAlpha = 1;
       f.restore();
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.front, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
-      var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(time * 2.4);
+      var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = 0.85;
       var ga = gCache.glowAt; f.globalAlpha = pulse; f.drawImage(gCache.glow, ga.x, ga.y, ga.w, ga.h); f.globalAlpha = 1;
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.plate, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
       var bz = R * 0.022, rx0 = px0 - bz, ry0 = py0 - bz, rw0 = pw + bz * 2, rh0 = ph + bz * 2, rad = R * 0.055;
-      if (!reduce) { var ph2 = (time * 0.7) % 1, grow = R * 0.06 * ph2;
-        f.strokeStyle = 'rgba(201,182,255,' + (0.7 * (1 - ph2)) + ')'; f.lineWidth = Math.max(1, R * 0.008); rr(f, rx0 - grow, ry0 - grow, rw0 + grow * 2, rh0 + grow * 2, rad + grow); f.stroke(); }
+      if (f.createConicGradient) {                                       // a light runs around the button's rim, like the one around the panel
+        var edge = (reduce ? 60 : time * 60) * Math.PI / 180, cg = f.createConicGradient(edge - Math.PI / 2, cx, ry0 + rh0 / 2);
+        [[0, 'rgba(156,125,255,0)'], [200, 'rgba(156,125,255,0)'], [240, 'rgba(156,125,255,.15)'], [300, '#9C7DFF'], [330, '#F6BEFF'], [338, '#FFFFFF'], [346, 'rgba(156,125,255,.6)'], [360, 'rgba(156,125,255,0)']]
+          .forEach(function (st) { cg.addColorStop(st[0] / 360, st[1]); });
+        f.strokeStyle = cg;
+        f.save(); f.globalAlpha = 0.45; f.lineWidth = Math.max(3, R * 0.03); rr(f, rx0, ry0, rw0, rh0, rad); f.stroke(); f.restore();   // its soft glow
+        f.lineWidth = Math.max(1.5, R * 0.012); rr(f, rx0, ry0, rw0, rh0, rad); f.stroke();
+      }
       var sc2 = dropB.s, rl = dropB.r.left, rt = dropB.r.top;
       var bk2 = [rl + px0 * sc2, rt + py0 * sc2, pw * sc2, ph * sc2].map(function (v) { return v.toFixed(1); }).join();
       if (bk2 !== gBtnKey) { gBtnKey = bk2;
