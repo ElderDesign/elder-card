@@ -73,7 +73,7 @@
     ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase(), color: ORN_COLORS[i] }; });
   });
   // ornament sizes: S / M / L (factor for the automatic ones, width as a share of the tree for placed ones)
-  var OSZ = { s: { factor: 0.65, w: 0.065 }, m: { factor: 1, w: 0.1 }, l: { factor: 1.4, w: 0.14 } };
+  var OSZ = { s: { factor: 0.65, w: 0.065 }, m: { factor: 0.86, w: 0.086 }, l: { factor: 1.4, w: 0.14 } };
   var LIGHT_COLORS = ['#E24A6A', '#FFB368', '#FFE885', '#9C7DFF', '#6196FF'];
   var DEFAULT_MSG = 'Happy New Year!';
 
@@ -588,7 +588,7 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
-      var P = isWild() ? 1.9 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
+      var P = isWild() ? 3.4 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
       var p = ((time - 2.5) % P + P) % P / P;
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
       return hopKeys((p - W0) / (1 - W0));
@@ -608,10 +608,11 @@
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.022 + i * 0.006)) * A;            // the others rock around their tips (the bottom one least)
-        if (wild && !reduce) rot += Math.sin(time * 17 + i * 2.1) * 0.028 + Math.sin(time * 9.3 + i) * 0.02;   // Popcorn shakes, all the time
+        var shk = wild && !reduce && hopNow(time).u !== undefined ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
+        if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.028 + Math.sin(time * 9.3 + i) * 0.02;
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A
-          + (wild && !reduce ? Math.sin(time * 21 + i * 1.7) * dw * 0.007 : 0);   // each tier slides left and right on its own
+          + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.007 : 0);   // each tier slides left and right on its own
         tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
         ctx.save();
         ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
@@ -800,7 +801,7 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (fullOn ? 0.085 * (isWild() ? 1.25 : 1) : PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         var wq = warp(px, py); px = wq.x; py = wq.y;
@@ -896,7 +897,7 @@
       ctx.globalAlpha = 1;
       }
     }
-    var PLACED_SIZE = 0.1, placedCache = {};
+    var PLACED_SIZE = 0.086, placedCache = {};
     function placedImg(k) {
       if (placedCache[k] !== undefined) return placedCache[k];
       placedCache[k] = null; crisp(ORNS[k].src, function (c) { placedCache[k] = c; });
