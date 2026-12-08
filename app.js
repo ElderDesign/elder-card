@@ -790,7 +790,7 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (o.s || PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;
+        var w = (fullOn ? 0.085 * (isWild() ? 1.25 : 1) : (o.s || PLACED_SIZE)) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         var wq = warp(px, py); px = wq.x; py = wq.y;
