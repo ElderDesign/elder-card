@@ -770,7 +770,7 @@
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
       lastHopU = hp.u === undefined ? -1 : hp.u;
       if (landed && front.length && !reduce) {
-        var nd = Math.random() < 0.35 ? 2 : 1;
+        var nd = Math.random() < 0.5 ? 2 : 3;                            // two or three shake loose each time
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
           var pool = upper.length ? upper : front, src = pool[(Math.random() * pool.length) | 0];
