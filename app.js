@@ -370,14 +370,15 @@
           orns.push({ a: a + Math.PI + 0.4, j: j, cx: cx, r: r * 1.03, size: sp[2], slot: i + 1, ph: i * 1.3 });
         });
         // lights: one garland spiralling down around the tree, following its outline
-        var wire = [], bulbs = [], TURNS = 3.3, N = 900, acc = 0, lastP = null, nb = 0;
+        var wire = [], bulbs = [], TURNS = 5, N = 1800, acc = 0, lastP = null, nb = 0;
         for (var w = 0; w <= N; w++) {
           var u = w / N, fy = 0.13 + 0.8 * u, jj = nearest(Math.round(fy * (rows - 1))); if (jj < 0) continue;
           var aw = u * TURNS * Math.PI * 2, g = ring[jj];
           var wp = { a: aw, j: fy * (rows - 1), cx: g[0], r: g[1] * 1.2 + cols * 0.025, jr: jj };   // a little away from the tree, so they show over full ornaments
           wire.push(wp);
           if (lastP) acc += Math.hypot(g[1] * Math.abs(aw - lastP.a), wp.j - lastP.j);
-          if (acc > 2.1) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: wp.r, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
+          if (acc > 1.15) { acc = 0; var hz = Math.abs(Math.sin(nb * 12.9898) * 43758.5453) % 1;   // each light its own size
+            bulbs.push({ a: aw, j: wp.j, cx: g[0], r: wp.r, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7, sz: 0.5 + hz * 0.8 }); nb++; }
           lastP = wp;
         }
         cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, full: full, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
@@ -634,13 +635,14 @@
         ctx.fillRect(q.x - ws / 2, q.y - ws / 2, ws, ws);
       }
       var pop = api.full && !back ? 1.35 : 1;                            // a touch stronger over a full tree, to show among the ornaments
-      var glowS = sprite('#FFE9B8'), core = Math.max(0.9, cell * (back ? 0.13 : 0.18) * pop);   // tiny points, a soft small glow
+      var glowS = sprite('#FFE9B8'), core0 = cell * (back ? 0.09 : 0.13) * pop;   // tiny points, a soft small glow
       for (i = 0; i < model.bulbs.length; i++) {
         p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang) * side; if (c < -0.05) continue;
         var on = reduce ? 1 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 3.1 + p.ph * 2.3));
         q = warp(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell, oy + (p.j + 0.5) * cell);
-        var fade = Math.min(1, (c + 0.05) * 4) * (back ? 0.45 : 1), gsz = cell * (back ? 0.9 + 0.5 * on : 1.2 + 0.7 * on) * pop;
-        ctx.globalAlpha = fade * on * 0.45 * pop;
+        var bs = p.sz || 1, core = Math.max(0.7, core0 * bs);
+        var fade = Math.min(1, (c + 0.05) * 4) * (back ? 0.45 : 1), gsz = cell * (back ? 0.7 + 0.4 * on : 1.3 + 0.8 * on) * pop * bs;
+        ctx.globalAlpha = Math.min(1, fade * on * (back ? 0.45 : 0.75) * pop);
         ctx.drawImage(glowS, q.x - gsz / 2, q.y - gsz / 2, gsz, gsz);
         ctx.globalAlpha = fade * (0.7 + 0.3 * on);
         ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(q.x, q.y, core, 0, Math.PI * 2); ctx.fill();
