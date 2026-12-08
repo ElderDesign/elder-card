@@ -562,7 +562,7 @@
       var lo = dropB.lo + w, hi = dropB.hi - w;
       if (Math.random() < 0.5) {
         var side = x0 < cx ? -1 : 1;
-        return Math.max(lo, Math.min(hi, cx + side * half * (0.5 + Math.random() * 0.6)));
+        return Math.max(lo, Math.min(hi, cx + side * half * (1.15 + Math.random() * 0.5)));
       }
       var best = null, bestD = -1;
       for (var k = 0; k < 16; k++) {
@@ -851,14 +851,14 @@
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
       lastHopU = hp.u === undefined ? -1 : hp.u;
       var nd = landed ? 1 : 0;                                          // one shakes loose each time
-      if (isWild()) { nd = 0; if (time - wildDropT > 2.4 + Math.random() * 1.5) { wildDropT = time; nd = 1; } }   // the popcorn tree throws one now and then, one at a time
+      if (nd || time - wildDropT > (isWild() ? 1.3 + Math.random() * 0.9 : 3 + Math.random() * 2)) { if (time - wildDropT > 0.8) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
           var pool = upper.length ? upper : front, src = pool[(Math.random() * pool.length) | 0];
           var side = src[1] < footX ? -1 : 1;                                // flung out to its own side
           // fling it sideways, but only as far as it can go and still land whole inside the tree's canvas
-          var vy0 = -treeW * (0.35 + Math.random() * 0.2), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
+          var vy0 = -treeW * (0.08 + Math.random() * 0.15), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
           var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - src[2]))) / gD;
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
