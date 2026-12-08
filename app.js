@@ -332,7 +332,18 @@
         function nearest(j) { for (var dj = 0; dj < 6; dj++) { if (ring[j + dj]) return j + dj; if (ring[j - dj]) return j - dj; } return -1; }
         // ornaments: the Figma spots on the front, and the same number on the back
         var orns = [];
-        t.spots.forEach(function (sp, i) {
+        if (key === 'L') {
+          // full of ornaments: rings of them from just under the tip to the bottom, spaced by the ring's width, staggered
+          var slot = 0, LV = [0.24, 0.33, 0.42, 0.51, 0.60, 0.69, 0.78, 0.87];
+          LV.forEach(function (fy, li) {
+            var j = nearest(Math.round(fy * rows)); if (j < 0) return;
+            var cx = ring[j][0], r = ring[j][1], n = Math.max(4, Math.round(r * 0.62));
+            for (var q = 0; q < n; q++) {
+              var a = (q + (li % 2) * 0.5) / n * Math.PI * 2;
+              orns.push({ a: a, j: j, cx: cx, r: r * 1.03, size: 0.058 + 0.014 * fy, slot: slot++, ph: slot * 0.77 });
+            }
+          });
+        } else t.spots.forEach(function (sp, i) {
           var j = nearest(Math.round(sp[1] * rows)); if (j < 0) return;
           var cx = ring[j][0], r = ring[j][1];
           var a = Math.asin(Math.max(-1, Math.min(1, (sp[0] * cols - cx) / r)));
@@ -982,6 +993,18 @@
     });
   }
   // one frame of the card; t = seconds since the start (moves the snow and the top e)
+  // the tree's hop in the video, the same shape as the CSS one on screen: two hops in the 6 s clip
+  function hopAt(t) {
+    var K = [[0, 0, 1, 1], [0.14, 0, 1.05, 0.93], [0.36, -0.05, 0.96, 1.05], [0.55, -0.06, 0.98, 1.02], [0.73, 0, 1.06, 0.92], [0.86, 0, 0.99, 1.02], [1, 0, 1, 1]];
+    var D = 1.2, starts = [1.2, 4.0], u = -1;
+    starts.forEach(function (s0) { if (t >= s0 && t < s0 + D) u = (t - s0) / D; });
+    if (u < 0 || reduce) return { y: 0, sx: 1, sy: 1 };
+    for (var i = 1; i < K.length; i++) if (u <= K[i][0]) {
+      var a = K[i - 1], b = K[i], f = (u - a[0]) / (b[0] - a[0]); f = f * f * (3 - 2 * f);
+      return { y: a[1] + (b[1] - a[1]) * f, sx: a[2] + (b[2] - a[2]) * f, sy: a[3] + (b[3] - a[3]) * f };
+    }
+    return { y: 0, sx: 1, sy: 1 };
+  }
   function drawCard(x, a, t) {
     var W = CARD_W, H = CARD_H, tr = TREES[state.tree], bg = BGS[state.bg], pat = PATTERNS[state.grid];
     var light = pat ? pat.light : isLight(bg), f = FONTS[state.font];
@@ -1003,12 +1026,15 @@
         x.fillRect(Math.round(xx / 3) * 3, Math.round(y / 3) * 3, fl.s, fl.s);
       });
     }
+    if (state.look === 'digital') tr = LAYERED;
     var th = 820, tw = th * tr.ar, tx = (W - tw) / 2, ty = 200;
     tree.drawNow();
-    var pc = tree.canvas, pd = tree.pad;
-    x.imageSmoothingEnabled = false; // keep the glyphs crisp
+    var pc = tree.canvas, pd = tree.pad, hp = hopAt(t);
+    x.save();
+    x.translate(tx + tw / 2, ty + th * 0.9 + hp.y * th); x.scale(hp.sx, hp.sy); x.translate(-(tx + tw / 2), -(ty + th * 0.9));
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
-    x.imageSmoothingEnabled = true;
+    x.restore();
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     // the title: one line if it fits, otherwise two balanced lines, shrunk until each fits
