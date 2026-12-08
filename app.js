@@ -352,7 +352,7 @@
             var fjj = Math.max(first + 0.5, Math.min(lastRow, fj + (rnd() - 0.5) * OS * 0.5)), jr2 = nearest(Math.round(fjj));
             if (jr2 < 0) jr2 = jr;
             full.push({ a: (fq + rnd() * 0.8) / fn * Math.PI * 2 + rnd() * 6.28, j: fjj, jr: jr2, cx: ring[jr2][0], r: ring[jr2][1] * 1.02,
-              slot: (rnd() * 3) | 0, ph: rnd() * 6.28, sz: 0.9 + rnd() * 0.4, rot: (rnd() - 0.5) * 0.9 });
+              slot: (rnd() * 3) | 0, ord: rnd(), ph: rnd() * 6.28, sz: 0.9 + rnd() * 0.4, rot: (rnd() - 0.5) * 0.9 });
             fslot++;
           }
         }
@@ -684,8 +684,8 @@
       var fct = api.sizeFactor;
       if (api.full && ornImg.length && model.full) {
         var vis = [];
-        // drawn back to front by real depth (radius x facing), so ornaments do not swap places as they pass the middle
-        for (i = 0; i < model.full.length; i++) { p = model.full[i]; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, p.r * c]); }
+        // side ones first, then the ones facing us in a fixed random order: nothing swaps places down the middle as the tree turns
+        for (i = 0; i < model.full.length; i++) { p = model.full[i]; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
         vis.sort(function (u, v) { return u[2] - v[2]; });
         var fw0 = 0.085 * treeW * fct;
         for (i = 0; i < vis.length; i++) {
