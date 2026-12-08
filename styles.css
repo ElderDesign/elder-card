@@ -324,23 +324,11 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
     rgba(156, 125, 255, 0.6) 346deg, transparent 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: edge-run 8s infinite; }
+  animation: edge-run 6s linear infinite; }
 .panel::before { inset: -1px; padding: 1.5px; }
-.panel::after { inset: -14px; padding: 14px; border-radius: 30px; filter: blur(9px); opacity: .75; }
-/* the light (its bright head sits 22deg behind --edge) speeds up into each corner and eases out after it:
-   ease-in from the middle of a side to the corner, ease-out from the corner to the next middle;
-   corners of the ~330 x 745 panel are at about 24, 156, 204 and 336deg, time is shared by side length */
-@keyframes edge-run {
-  0%    { --edge: 22deg;  animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
-  7.7%  { --edge: 46deg;  animation-timing-function: cubic-bezier(.1, .5, .45, 1); }
-  25%   { --edge: 112deg; animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
-  42.3% { --edge: 178deg; animation-timing-function: cubic-bezier(.1, .5, .45, 1); }
-  50%   { --edge: 202deg; animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
-  57.7% { --edge: 226deg; animation-timing-function: cubic-bezier(.1, .5, .45, 1); }
-  75%   { --edge: 292deg; animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
-  92.3% { --edge: 358deg; animation-timing-function: cubic-bezier(.1, .5, .45, 1); }
-  100%  { --edge: 382deg; }
-}
+.panel::after { inset: -5px; padding: 5px; border-radius: 21px; filter: blur(3px); opacity: .6; }
+/* the light runs around the panel at one steady pace, never stopping */
+@keyframes edge-run { from { --edge: 0deg; } to { --edge: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .panel::before, .panel::after { animation: none; --edge: 60deg; } }
 
 /* ornaments: Random and Remove all side by side */
