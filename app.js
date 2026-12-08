@@ -93,14 +93,14 @@
     fullOut: (params.get('fo') || '').split('.').filter(function (v) { return /^\d+$/.test(v); }).map(Number).slice(0, 600),   // fill ornaments thrown off
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
-    osz: 'm',                                        // one ornament size only
+    osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
     glass: false, // the glass look on the title is gone
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
     look: params.get('look') === 'layered' ? 'digital' : 'flat',   // first visit: the Classic flat tree
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
-    }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, 40),
+    }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, 100),
     view: params.get('s') === '1'
   };
 
@@ -199,11 +199,11 @@
   $('orn-random').addEventListener('click', function () {
     var themed = themeKeys(state.theme);
     var any = function (list) { return list[(Math.random() * list.length) | 0]; };
-    var n = 34 + ((Math.random() * 10) | 0), list = [], sizes = [OSZ.m.w];
+    var n = 70 + ((Math.random() * 16) | 0), list = [], sizes = [OSZ.s.w, OSZ.m.w, OSZ.m.w, OSZ.l.w];
     for (var j = 0; j < n; j++) {
       var key = any(themed);
       var fy = 0.16 + 0.76 * ((j + Math.random()) / n);              // even spread from top to bottom
-      list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: OSZ.m.w });
+      list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: sizes[(Math.random() * sizes.length) | 0] * (fy < 0.35 ? 0.8 : 1) });
     }
     set({ placed: list, baubles: false, full: false });
     showToast('New ornaments');
@@ -484,7 +484,7 @@
         ctx.restore(); return;
       }
       // snow: a soft mound behind the foot, and a front lip that the tree sinks into
-      var w = hw * 1.25, h = hw * 0.26;
+      var w = hw * 1.25, h = hw * (model && model.key === '3' ? 0.36 : 0.26);   // Wave: a higher drift, to fill the gap behind its foot
       if (cv === api.canvas) snowTop = { cx: cx, by: by, w: w, h: h };   // where loose ornaments come to rest
       var sg = ctx.createLinearGradient(0, by - h, 0, by + h);
       sg.addColorStop(0, '#FFFFFF'); sg.addColorStop(0.6, '#E6E8E0'); sg.addColorStop(1, '#BFC3D6');
@@ -801,7 +801,7 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : (o.s || PLACED_SIZE)) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         var wq = warp(px, py); px = wq.x; py = wq.y;
@@ -1091,6 +1091,7 @@
     tree.fullOut = {}; state.fullOut.forEach(function (i) { tree.fullOut[i] = 1; });
     tree.full = state.full; $('orn-full').setAttribute('aria-pressed', state.full ? 'true' : 'false');
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
+    $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
     if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
 
@@ -1620,7 +1621,7 @@
         blockClickUntil = Date.now() + 350;
         var spot = d.on && e.type === 'pointerup' ? tree.spotAt(e.clientX, e.clientY) : null;
         if (spot) {                                // moved to another spot on the tree
-          set({ fullOut: out, placed: state.placed.concat([{ k: d.key, fy: spot.fy, a: spot.a, s: OSZ[state.osz].w }]).slice(-40) });
+          set({ fullOut: out, placed: state.placed.concat([{ k: d.key, fy: spot.fy, a: spot.a, s: OSZ[state.osz].w }]).slice(-100) });
         } else {                                   // a click pops it off; a drag throws it the way it was going
           var sc = tree.canvas.width / tree.canvas.getBoundingClientRect().width, q = d.on ? tree.toCanvas(e.clientX, e.clientY) : { x: h0.x, y: h0.y };
           var side = d.on ? (d.vx || 0) : (Math.random() < 0.5 ? -1 : 1) * 300;
@@ -1643,7 +1644,7 @@
       var list = state.placed.slice();
       if (hit) list.push({ k: d.key, fy: hit.fy, a: hit.a, s: d.s || OSZ[state.osz].w });
       else if (d.from >= 0) showToast('Ornament removed');
-      set({ placed: list.slice(-40) });
+      set({ placed: list.slice(-100) });
     }
     function start(e, key, from) {
       if (e.button > 0 || (qr && qr.mode === 'qr')) return;
@@ -1712,7 +1713,7 @@
       if (h.auto !== undefined) {               // take over the automatic ornaments as individual ones
         var autos = tree.autoAsPlaced();
         i = h.auto;
-        set({ placed: autos.concat(state.placed).slice(0, 40), baubles: false });
+        set({ placed: autos.concat(state.placed).slice(0, 100), baubles: false });
       }
       start(e, state.placed[i].k, i);
     });

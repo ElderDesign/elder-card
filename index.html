@@ -112,6 +112,13 @@
     <div class="group">
       <div class="label-row">
         <div class="section-label" id="orn-label">Ornaments</div>
+        <label class="mini-select">Size
+          <select id="osz" aria-label="Ornament size">
+            <option value="s">Small</option>
+            <option value="m">Medium</option>
+            <option value="l">Large</option>
+          </select>
+        </label>
       </div>
       <button id="orn-btn" class="dropdown" type="button" aria-expanded="false" aria-controls="orn-pop" aria-labelledby="orn-label orn-summary">
         <span class="dd-thumbs" id="orn-thumbs" aria-hidden="true"></span>
@@ -162,12 +169,15 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="orn-menu" class="orn-menu" role="menu" aria-label="Ornament" hidden>
+    <button type="button" role="menuitem" data-size="s" aria-label="Small">S</button>
+    <button type="button" role="menuitem" data-size="m" aria-label="Medium">M</button>
+    <button type="button" role="menuitem" data-size="l" aria-label="Large">L</button>
     <button type="button" role="menuitem" data-size="x" class="orn-del">Remove</button>
   </div>
   <canvas id="trail" class="trail" aria-hidden="true"></canvas>
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=147"></script>
+<script src="app.js?v=148"></script>
 </body>
 </html>
