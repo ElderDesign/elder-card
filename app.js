@@ -452,7 +452,7 @@
       ctx.drawImage(d.out, ox, oy, dw, dh);
     }
     // ---- what the layered tree stands on: a snow drift (default) or an Elder block (?base=cube) ----
-    var grain = null;
+    var grain = null, snowTop = null;
     function grainPattern() {
       if (grain) return grain;
       var c = document.createElement('canvas'); c.width = c.height = 128;
@@ -485,20 +485,24 @@
       }
       // snow: a soft mound behind the foot, and a front lip that the tree sinks into
       var w = hw * 1.25, h = hw * 0.26;
+      if (cv === api.canvas) snowTop = { cx: cx, by: by, w: w, h: h };   // where loose ornaments come to rest
       var sg = ctx.createLinearGradient(0, by - h, 0, by + h);
       sg.addColorStop(0, '#FFFFFF'); sg.addColorStop(0.6, '#E6E8E0'); sg.addColorStop(1, '#BFC3D6');
       ctx.fillStyle = sg;
       ctx.beginPath();
       if (layer === 'back') {
-        ctx.moveTo(cx - w, by + h * 0.5);
-        ctx.bezierCurveTo(cx - w * 0.75, by - h * 0.9, cx - w * 0.2, by - h * 1.05, cx + w * 0.05, by - h * 0.7);
-        ctx.bezierCurveTo(cx + w * 0.35, by - h * 1.1, cx + w * 0.8, by - h * 0.7, cx + w, by + h * 0.5);
-        ctx.closePath();
+        // a soft mound, rounded at both ends (no points)
+        ctx.moveTo(cx - w * 0.9, by + h * 0.6);
+        ctx.bezierCurveTo(cx - w * 1.08, by + h * 0.55, cx - w * 1.0, by + h * 0.05, cx - w * 0.8, by - h * 0.35);
+        ctx.bezierCurveTo(cx - w * 0.5, by - h * 1.05, cx + w * 0.45, by - h * 1.0, cx + w * 0.8, by - h * 0.35);
+        ctx.bezierCurveTo(cx + w * 1.0, by + h * 0.05, cx + w * 1.08, by + h * 0.55, cx + w * 0.9, by + h * 0.6);
+        ctx.quadraticCurveTo(cx, by + h * 0.95, cx - w * 0.9, by + h * 0.6);
       } else {
-        ctx.moveTo(cx - w * 0.92, by + h * 0.55);
-        ctx.bezierCurveTo(cx - w * 0.6, by - h * 0.05, cx - w * 0.15, by + h * 0.1, cx + w * 0.1, by - h * 0.05);
-        ctx.bezierCurveTo(cx + w * 0.45, by - h * 0.15, cx + w * 0.75, by + h * 0.05, cx + w * 0.95, by + h * 0.55);
-        ctx.quadraticCurveTo(cx, by + h * 0.95, cx - w * 0.92, by + h * 0.55);
+        ctx.moveTo(cx - w * 0.86, by + h * 0.7);
+        ctx.bezierCurveTo(cx - w * 1.0, by + h * 0.62, cx - w * 0.92, by + h * 0.12, cx - w * 0.6, by + h * 0.02);
+        ctx.bezierCurveTo(cx - w * 0.25, by - h * 0.08, cx + w * 0.2, by + h * 0.06, cx + w * 0.6, by - h * 0.02);
+        ctx.bezierCurveTo(cx + w * 0.92, by + h * 0.1, cx + w * 1.0, by + h * 0.62, cx + w * 0.86, by + h * 0.7);
+        ctx.quadraticCurveTo(cx, by + h * 1.05, cx - w * 0.86, by + h * 0.7);
       }
       ctx.fill();
       ctx.fillStyle = grainPattern(); ctx.fill();
@@ -532,6 +536,13 @@
     }
     tierSpec('L');
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
+    // the height of the snow at x: on the drift's rounded top, or the ground beside it
+    function groundAt(x, fallback) {
+      var s0 = snowTop; if (!s0 || api.base === 'cube') return fallback;
+      var u = (x - s0.cx) / (s0.w * 0.85);
+      if (Math.abs(u) >= 1) return s0.by + s0.h * 0.55;
+      return s0.by + s0.h * 0.55 - s0.h * 1.25 * (1 - u * u);
+    }
     var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null, lastGround = null;
     api.fullOut = {};
     function warp(x, y) {
@@ -789,9 +800,9 @@
           }
         }
         ctx.scale(1 + flare * 0.7, 1 + flare * 0.7);                       // the star pops as it lights
-        if (starImg) {                                                     // the Figma star (zvezda.svg), a little dimmer until it is lit
-          var sw = R * 2.3;
-          ctx.globalAlpha = 0.55 + 0.45 * lit;
+        if (starImg) {                                                     // the Figma star (zvezda.svg)
+          var sw = R * 1.8;
+          ctx.globalAlpha = 1;                                           // always fully opaque
           ctx.drawImage(starImg, -sw / 2, -sw / 2, sw, sw);
         }
         ctx.restore(); ctx.globalAlpha = 1;
@@ -823,14 +834,22 @@
         if (!d.rest) {
           d.vy += treeW * 2.4 * dtD; d.x += d.vx * dtD; d.y += d.vy * dtD; d.rot += d.vr * dtD;
           d.x = Math.max(d.w * 0.75, Math.min(cv.width - d.w * 0.75, d.x));   // never past the canvas edge, so it is never cut
-          if (d.y + d.h * 0.3 >= d.ground) { d.y = d.ground - d.h * 0.3; if (d.vy > treeW * 0.3) { d.vy *= -0.3; d.vx *= 0.5; d.vr *= 0.5; } else d.rest = time; }
+          var gnd = groundAt(d.x, d.ground);
+          if (d.y + d.h * 0.3 >= gnd) {
+            d.y = gnd - d.h * 0.3;
+            if (Math.abs(d.vy) > treeW * 0.09) {                          // bounces, each time lower, tumbling a bit
+              d.vy *= -0.42; d.vx = d.vx * 0.7 + (Math.random() - 0.5) * treeW * 0.12; d.vr = d.vr * 0.6 + (Math.random() - 0.5) * 4;
+            } else {                                                       // then rolls to a stop and stays there
+              d.vy = 0; d.vx *= Math.pow(0.02, dtD); d.vr *= Math.pow(0.02, dtD);
+              if (Math.abs(d.vx) < treeW * 0.01) d.rest = time;
+            }
+          }
         }
-        var al = d.rest ? 1 - (time - d.rest) / 1.6 : 1;                  // settles, then sinks into the snow
-        if (al <= 0) return false;
-        ctx.save(); ctx.globalAlpha = al; ctx.translate(d.x, d.y + (d.rest ? (1 - al) * d.h * 0.4 : 0)); ctx.rotate(d.rot);
+        ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot);
         ctx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); ctx.restore();
         return true;
       });
+      if (drops.length > 80) drops.splice(0, drops.length - 80);         // the oldest ones go when the snow gets too crowded
       ctx.globalAlpha = 1;
       }
     }
@@ -882,7 +901,7 @@
       draw(t / 1000);
       requestAnimationFrame(frame);
     }
-    api.setTree = function (key, cb) { var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); } if (cb) cb(); }); };
+    api.setTree = function (key, cb) { drops = []; var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); } if (cb) cb(); }); };
     var ornToken = 0;
     api.setOrnaments = function (list) {
       var token = ++ornToken, imgs = [], left = list.length;
