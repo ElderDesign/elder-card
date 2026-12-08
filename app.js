@@ -1103,7 +1103,7 @@
       if (gShakeReq) {                                                  // shaken: the snow whirls up and the fallen ornaments jump
         gShakeReq = false;
         for (i = 0; i < 140; i++) { var a0 = Math.random() * Math.PI * 2, rr0 = Math.sqrt(Math.random()) * R * 0.85;
-          gSnow.push({ x: cx + Math.cos(a0) * rr0, y: G.F - Math.random() * R * 0.3, vx: (Math.random() - 0.5) * R * 2.2, vy: -R * (0.6 + Math.random() * 1.4), s: R * (0.008 + Math.random() * 0.012), t0: time, life: 4 + Math.random() * 3 }); }
+          gSnow.push({ x: cx + Math.cos(a0) * rr0, y: G.F - Math.random() * R * 0.3, vx: (Math.random() - 0.5) * R * 2.2, vy: -R * (0.6 + Math.random() * 1.4), s: [2, 2, 2, 3, 3, 4][(Math.random() * 6) | 0] / (dropB.s || 1), a: (0.35 + Math.random() * 0.65) * 0.5, px: 1, t0: time, life: 4 + Math.random() * 3 }); }   // the same fine, faint pixel snow as the background
         drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.4 + Math.random() * 0.5); d.vx = (Math.random() - 0.5) * treeWLast * 0.8; d.vr = (Math.random() - 0.5) * 12; } });
       }
       if (!reduce && gSnow.length < 26 && Math.random() < dt * 6) gSnow.push({ x: cx + (Math.random() * 2 - 1) * R * 0.8, y: cy - R * 0.85, vx: 0, vy: R * 0.06, s: R * (0.006 + Math.random() * 0.008), t0: time, life: 9, calm: 1 });
@@ -1116,7 +1116,8 @@
           if (q.calm) q.vy = Math.min(q.vy, R * 0.09);
           q.x += (q.vx + Math.sin(time * 1.3 + q.t0 * 7) * R * 0.04) * dt; q.y += q.vy * dt;
         }
-        f.globalAlpha = Math.min(1, (q.life - age) / 1.2) * 0.85;
+        f.globalAlpha = Math.min(1, (q.life - age) / 1.2) * (q.a || 0.85);
+        f.fillStyle = q.px ? '#E6E8E0' : '#F0F0E8';
         f.fillRect(q.x, q.y, q.s, q.s);
         return true;
       });
