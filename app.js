@@ -471,7 +471,7 @@
       ctx.save();
       if (api.base === 'cube') {
         if (layer !== 'back') { ctx.restore(); return; }
-        var bh = hw * 0.5, bw = bh / 2, d = bw * 0.5, top = by - hw * 0.13 + d * 0.9;   // raised: the tree's foot sits on the cube's top   // a cube: square front, its top face just under the tree's foot
+        var bh = hw * 0.5, bw = bh / 2, d = bw * 0.5, top = by - hw * 0.36 + d * 0.9;   // pushed up into the tree: about half the cube hides behind it   // a cube: square front, its top face just under the tree's foot
         // top face (lighter), front face (lilac), a thin bone edge, the e. on the front
         ctx.fillStyle = '#CDBEFF';
         ctx.beginPath(); ctx.moveTo(cx - bw, top); ctx.lineTo(cx + bw, top); ctx.lineTo(cx + bw - d, top - d * 0.9); ctx.lineTo(cx - bw + d, top - d * 0.9); ctx.closePath(); ctx.fill();
@@ -479,7 +479,7 @@
         ctx.fillStyle = fg; ctx.fillRect(cx - bw, top, bw * 2, bh);
         ctx.fillStyle = grainPattern(); ctx.fillRect(cx - bw, top - d, bw * 2, bh + d);
         ctx.strokeStyle = 'rgba(230,232,224,.7)'; ctx.lineWidth = Math.max(1, cell * 0.12); ctx.strokeRect(cx - bw, top, bw * 2, bh);
-        if (logoImg) { var lw = bh * 0.6, lh = lw * logoImg.height / logoImg.width; ctx.drawImage(logoImg, cx - lw / 2, top + bh / 2 - lh / 2 + bh * 0.04, lw, lh); }
+        if (logoImg) { var lw = bh * 0.6, lh = lw * logoImg.height / logoImg.width; ctx.drawImage(logoImg, cx - lw / 2, top + bh * 0.72 - lh / 2, lw, lh); }   // the logo sits on the cube's visible lower half
         ctx.restore(); return;
       }
       // snow: a soft mound behind the foot, and a front lip that the tree sinks into

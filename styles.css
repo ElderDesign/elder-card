@@ -58,7 +58,7 @@ body.ready .stage { transition: background-color .4s; }
   font-family: var(--title-font); font-weight: var(--title-weight); font-size: clamp(36px, 4.8vw, 72px); line-height: 1.1;
   color: var(--ink); white-space: nowrap; text-align: center; max-width: calc(100% - 800px); min-width: 0; }
 body.base-cube .tree-wrap { top: 42%; height: min(64vh, 640px); }   /* the Elder cube needs room under the tree */
-body.base-cube .greeting { top: calc(42% + min(32vh, 320px) + min(12vh, 110px)); }   /* below the Elder cube */
+body.base-cube .greeting { top: calc(42% + min(32vh, 320px) + min(8vh, 72px)); }   /* below the Elder cube */
 @media (max-width: 1180px) { .greeting { max-width: calc(100% - 440px); } }
 body.view .greeting { max-width: calc(100% - 48px); }
 body.ready .greeting { transition: color .4s; }
