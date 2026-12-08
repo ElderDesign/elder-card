@@ -524,7 +524,7 @@
       L: { w: 770, tiers: LAYERED.tiers, bottoms: LAYERED.bottoms, file: function (i) { return 'assets/trees/layer' + (i + 1) + '.svg'; } },
       '1': { w: 663, tiers: [[331.3, 248.1], [331.3, 164.5], [331.3, 79.1], [331.3, 0]], bottoms: [854, 689, 485, 281] },
       '2': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },           // pointy tier corners: sway less so they never peek out
-      '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [889, 763, 621, 541, 414, 300] },
+      '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [822, 763, 615, 541, 414, 300] },
       '4': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },
       '5': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 }
     };
@@ -566,7 +566,7 @@
     // in the free spot farthest from the ones already lying there, so they do not land on each other
     function pickLanding(x0, w) {
       if (isGlobe() && globeG) {                                       // in the globe: scattered at random over the snow floor, in front and further back
-        var gb = 0, gd = -1, span = globeG.R * 0.7 - w / 2, depth = globeG.R * 0.2;
+        var gb = 0, gd = -1, span = globeG.R * 0.7 - w / 2, depth = globeG.R * 0.09;
         for (var gk = 0; gk < 5; gk++) {
           var gx = globeG.cx + (Math.random() * 2 - 1) * span, go = Math.random() * depth, gm = 1e9;
           drops.forEach(function (d) { if (!d.gone) { var dx = (d.tx !== undefined ? d.tx : d.x) - gx, dy = ((d.off || 0) - go) * 2; gm = Math.min(gm, dx * dx + dy * dy); } });
@@ -1006,8 +1006,9 @@
     function globeGeo() {
       var s0 = snowTop; if (!s0) return null;
       var F = s0.by + s0.h * 0.55, R = Math.max(s0.w * 1.08, (F - gTop) / 1.58);
-      return { cx: s0.cx, cy: F - 0.6 * R, R: R, F: F };
+      return { cx: s0.cx, cy: F - 0.6 * R, R: R, F: F, bt: F + R * 0.12 };   // bt: top of the base, which hides the bottom of the glass
     }
+    function glassClip(c, G, r) { c.beginPath(); c.arc(G.cx, G.cy, r, 0, Math.PI * 2); c.clip(); c.beginPath(); c.rect(G.cx - G.R * 2, G.cy - G.R * 2, G.R * 4, G.bt - (G.cy - G.R * 2)); c.clip(); }
     function rr(c, x0, y0, w0, h0, r0) { c.beginPath(); if (c.roundRect) c.roundRect(x0, y0, w0, h0, r0); else c.rect(x0, y0, w0, h0); }
     // the parts of the globe that do not move are drawn once into these and only copied each frame
     var gCache = { key: '', back: document.createElement('canvas'), front: document.createElement('canvas'), plate: document.createElement('canvas'), glow: null }, gBtnKey = '', gWasOn = true;
@@ -1015,31 +1016,27 @@
       var cx = G.cx, cy = G.cy, R = G.R, g, i;
       [gCache.back, gCache.front, gCache.plate].forEach(function (c) { c.width = W2; c.height = H2; c.getContext('2d').setTransform(dk, 0, 0, dk, ox0, oy0); });
       var b = gCache.back.getContext('2d'), f = gCache.front.getContext('2d');
-      b.save(); b.beginPath(); b.arc(cx, cy, R, 0, Math.PI * 2); b.clip();
-      g = b.createRadialGradient(cx, cy - R * 0.1, R * 0.05, cx, cy, R); g.addColorStop(0, 'rgba(36,20,63,.96)'); g.addColorStop(0.6, 'rgba(18,10,34,.95)'); g.addColorStop(1, 'rgba(7,4,13,.96)');
+      b.save(); glassClip(b, G, R);
+      g = b.createRadialGradient(cx, cy - R * 0.1, R * 0.05, cx, cy, R); g.addColorStop(0, 'rgba(22,38,78,.96)'); g.addColorStop(0.6, 'rgba(11,21,46,.95)'); g.addColorStop(1, 'rgba(4,9,22,.96)');   // bluish glass
       b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
-      g = b.createRadialGradient(cx, cy - R * 0.15, 0, cx, cy - R * 0.15, R * 0.8); g.addColorStop(0, 'rgba(201,182,255,.32)'); g.addColorStop(1, 'rgba(201,182,255,0)');
+      g = b.createRadialGradient(cx, cy - R * 0.15, 0, cx, cy - R * 0.15, R * 0.8); g.addColorStop(0, 'rgba(170,205,255,.28)'); g.addColorStop(1, 'rgba(170,205,255,0)');
       b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
       g = b.createLinearGradient(0, G.F - R * 0.12, 0, cy + R); g.addColorStop(0, '#F4F5EF'); g.addColorStop(1, '#B9BCCB');   // the snow floor
       b.fillStyle = g; b.beginPath(); b.moveTo(cx - R, G.F + R * 0.02);
       b.bezierCurveTo(cx - R * 0.55, G.F - R * 0.1, cx + R * 0.55, G.F - R * 0.1, cx + R, G.F + R * 0.02); b.lineTo(cx + R, cy + R); b.lineTo(cx - R, cy + R); b.fill();
       b.restore();
-      f.save(); f.beginPath(); f.arc(cx, cy, R - 1, 0, Math.PI * 2); f.clip();
-      g = f.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,20,.4)');
+      f.save(); glassClip(f, G, R - 1);                                 // the glass: a faint blue tint, darker at the edge, no glare
+      f.fillStyle = 'rgba(120,170,255,.05)'; f.fillRect(cx - R, cy - R, R * 2, R * 2);
+      g = f.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(6,14,32,.4)');
       f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
-      g = f.createRadialGradient(cx - R * 0.4, cy - R * 0.5, 0, cx - R * 0.4, cy - R * 0.5, R * 0.7); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
-      f.lineCap = 'round';
-      f.strokeStyle = 'rgba(255,255,255,.45)'; f.lineWidth = R * 0.026; f.beginPath(); f.arc(cx, cy, R * 0.925, Math.PI * 1.08, Math.PI * 1.42); f.stroke();
-      f.lineWidth = R * 0.013; f.beginPath(); f.arc(cx, cy, R * 0.93, Math.PI * 1.47, Math.PI * 1.53); f.stroke();
-      f.strokeStyle = 'rgba(201,182,255,.3)'; f.lineWidth = R * 0.02; f.beginPath(); f.arc(cx, cy, R * 0.935, Math.PI * 0.12, Math.PI * 0.4); f.stroke();
-      for (i = 0; i < 40; i++) { var aa = Math.PI * (0.02 + i * 0.011); f.strokeStyle = 'hsla(' + (i * 9) + ',100%,70%,.16)'; f.lineWidth = R * 0.008; f.beginPath(); f.arc(cx, cy, R * 0.96, aa, aa + 0.012); f.stroke(); }
       f.restore();
-      ['rgba(255,80,200,.5)', 'rgba(80,255,220,.45)', 'rgba(140,120,255,.6)'].forEach(function (c, k) {   // the glass rim, a little prismatic
+      f.save(); f.beginPath(); f.rect(cx - R * 2, cy - R * 2, R * 4, G.bt - (cy - R * 2)); f.clip();
+      ['rgba(140,190,255,.55)', 'rgba(120,220,255,.4)', 'rgba(150,170,255,.55)'].forEach(function (c, k) {   // the glass rim, cool blue
         f.strokeStyle = c; f.lineWidth = Math.max(1, R * 0.006); f.beginPath(); f.arc(cx + (k - 1) * R * 0.004, cy + (k - 1) * R * 0.002, R - 1, 0, Math.PI * 2); f.stroke(); });
-      f.strokeStyle = 'rgba(255,255,255,.5)'; f.lineWidth = Math.max(1, R * 0.004); f.beginPath(); f.arc(cx, cy, R * 0.985, 0, Math.PI * 2); f.stroke();
+      f.strokeStyle = 'rgba(220,235,255,.45)'; f.lineWidth = Math.max(1, R * 0.004); f.beginPath(); f.arc(cx, cy, R * 0.985, 0, Math.PI * 2); f.stroke();
+      f.restore();
       // the base: a ribbed lilac metal ring
-      var bt = cy + R * 0.84, bw = R * 0.7, bh = R * 0.3;
+      var bt = G.bt, bw = Math.sqrt(Math.max(0, R * R - (bt - cy) * (bt - cy))) / 0.93 + R * 0.02, bh = R * 0.3;
       g = f.createLinearGradient(cx - bw, 0, cx + bw, 0);
       ['#5a4a8a', '#c9b6ff', '#f4f0ff', '#9C7DFF', '#3c2f66', '#7F5FE6', '#d8ccff', '#5a4a8a'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
       f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI * 2); f.fill();
@@ -1056,7 +1053,7 @@
       f.fillStyle = '#120b20'; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.005, bw * 1.005, R * 0.08, 0, 0, Math.PI * 2); f.fill();
       f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh - R * 0.005, bw, R * 0.08, 0, Math.PI * 0.02, Math.PI * 0.98); f.lineTo(cx - bw, bt + bh - R * 0.005); f.fill();
       f = gCache.plate.getContext('2d');
-      var bt = cy + R * 0.84, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07;
+      var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07;
       g = f.createLinearGradient(0, py0, 0, py0 + ph); g.addColorStop(0, '#B59EFF'); g.addColorStop(1, '#7F5FE6'); f.fillStyle = g;
       f.beginPath(); if (f.roundRect) f.roundRect(px0, py0, pw, ph, R * 0.04); else f.rect(px0, py0, pw, ph); f.fill();
       if (logoImg) { var lw2 = pw * 0.62, lh2 = lw2 * logoImg.height / logoImg.width; f.drawImage(logoImg, cx - lw2 / 2, py0 + ph / 2 - lh2 / 2, lw2, lh2); }
@@ -1090,7 +1087,7 @@
       gbx.drawImage(gCache.back, 0, 0);
       [gbx, gfx].forEach(function (c) { c.setTransform(dk, 0, 0, dk, ox0, oy0); });
       var b = gbx;
-      b.save(); b.beginPath(); b.arc(cx, cy, R, 0, Math.PI * 2); b.clip();
+      b.save(); glassClip(b, G, R);
       if (ornImg.length) gStreaks.forEach(function (st, k) {             // tiny ornaments of the theme floating in the glass
         var im = ornImg[k % ornImg.length], fl = reduce ? 0 : Math.sin(time * 0.8 + k) * R * 0.015;
         var px = cx + Math.cos(st.a) * st.d * R * 0.95, py = cy + Math.sin(st.a) * st.d * R * 0.95 + fl;   // all over the glass, the lower half too
@@ -1109,7 +1106,7 @@
         drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.4 + Math.random() * 0.5); d.vx = (Math.random() - 0.5) * treeWLast * 0.8; d.vr = (Math.random() - 0.5) * 12; } });
       }
       if (!reduce && gSnow.length < 26 && Math.random() < dt * 6) gSnow.push({ x: cx + (Math.random() * 2 - 1) * R * 0.8, y: cy - R * 0.85, vx: 0, vy: R * 0.06, s: R * (0.006 + Math.random() * 0.008), t0: time, life: 9, calm: 1 });
-      f.save(); f.beginPath(); f.arc(cx, cy, R - 1, 0, Math.PI * 2); f.clip();
+      f.save(); glassClip(f, G, R - 1);
       f.fillStyle = '#F0F0E8';
       gSnow = gSnow.filter(function (q) {
         var age = time - q.t0; if (age > q.life || q.y > G.F + R * 0.05) return false;
@@ -1126,7 +1123,7 @@
       f.globalAlpha = 1;
       f.restore();
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.front, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
-      var bt = cy + R * 0.84, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(time * 2.4);
+      var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(time * 2.4);
       var ga = gCache.glowAt; f.globalAlpha = pulse; f.drawImage(gCache.glow, ga.x, ga.y, ga.w, ga.h); f.globalAlpha = 1;
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.plate, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
       var bz = R * 0.022, rx0 = px0 - bz, ry0 = py0 - bz, rw0 = pw + bz * 2, rh0 = ph + bz * 2, rad = R * 0.055;
