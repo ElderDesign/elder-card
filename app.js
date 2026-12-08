@@ -786,7 +786,7 @@
       var lay = model.key === 'L', flat = lay || (api.look === 'flat' && model.flatImg);
       // the hop: the tree crouches, jumps and lands; the snow (or block) under it stays where it is
       if (buildReq) { buildReq = false; buildT0 = time; }
-      buildNow = buildT0 >= 0 ? time - buildT0 : 99;
+      buildNow = buildT0 >= 0 && cv === api.canvas ? time - buildT0 : 99;   // the little previews are always the finished tree
       if (hopReq) { hopReq = false; if (!(hopNow(time).u !== undefined)) forceHopT = time; }
       var hp = api.hopOverride || hopNow(time), footX = ox + model.ring[model.first][0] * cell + (flat ? dxAt(model.first) * cell : 0), footY = oy + (model.last + 1) * cell;
       function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
@@ -1229,13 +1229,13 @@
         var c = document.createElement('canvas');
         c.width = Math.round(w * (1 + PADX * 2)); c.height = Math.round(h * (1 + PADT + PADB));
         if (!m) return;
-        var keep = { cv: cv, ctx: ctx, model: model, phi: phi, b: api.baubles, l: api.lights, placed: state.placed };
-        cv = c; ctx = c.getContext('2d'); model = m; phi = 0.35; api.lights = false; state.placed = [];
+        var keep = { cv: cv, ctx: ctx, model: model, phi: phi, b: api.baubles, l: api.lights, f: api.full, placed: state.placed };
+        cv = c; ctx = c.getContext('2d'); model = m; phi = 0.35; api.lights = false; api.full = false; api.baubles = false; state.placed = [];
         draw(0, true);
         var px = c.getContext('2d');                       // a little pixel snow in the preview
         px.fillStyle = 'rgba(230,232,224,.75)';
         for (var f = 0; f < 34; f++) { var q = 2 + (f % 3); px.fillRect(Math.round(Math.random() * c.width), Math.round(Math.random() * c.height), q, q); }
-        cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; state.placed = keep.placed;
+        cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; api.full = keep.f; api.baubles = keep.b; state.placed = keep.placed;
         cb(c.toDataURL('image/png'));
       });
     };
