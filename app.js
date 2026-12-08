@@ -998,18 +998,17 @@
       b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
       g = b.createRadialGradient(cx, cy - R * 0.15, 0, cx, cy - R * 0.15, R * 0.8); g.addColorStop(0, 'rgba(201,182,255,.32)'); g.addColorStop(1, 'rgba(201,182,255,0)');
       b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
+      g = b.createLinearGradient(0, G.F - R * 0.12, 0, cy + R); g.addColorStop(0, '#F4F5EF'); g.addColorStop(1, '#B9BCCB');   // the snow floor
+      b.fillStyle = g; b.beginPath(); b.moveTo(cx - R, G.F + R * 0.02);
+      b.bezierCurveTo(cx - R * 0.55, G.F - R * 0.1, cx + R * 0.55, G.F - R * 0.1, cx + R, G.F + R * 0.02); b.lineTo(cx + R, cy + R); b.lineTo(cx - R, cy + R); b.fill();
       if (ornImg.length) gStreaks.forEach(function (st, k) {             // tiny ornaments of the theme floating in the glass
-        if (k % 2) return;
         var im = ornImg[k % ornImg.length], fl = reduce ? 0 : Math.sin(time * 0.8 + k) * R * 0.015;
-        var px = cx + Math.cos(st.a) * st.d * R, py = cy - R * 0.1 + Math.sin(st.a) * st.d * R + fl;
+        var px = cx + Math.cos(st.a) * st.d * R * 0.95, py = cy + Math.sin(st.a) * st.d * R * 0.95 + fl;   // all over the glass, the lower half too
         var sz = R * (0.022 + st.l * 0.35), hh = sz * im.height / im.width;
         b.globalAlpha = 0.35 + 0.35 * (reduce ? 1 : 0.5 + 0.5 * Math.sin(time * 1.5 + k * 1.7));
         b.save(); b.translate(px, py); b.rotate(st.a + (reduce ? 0 : time * 0.2 * (k % 3 - 1))); b.drawImage(im, -sz / 2, -hh / 2, sz, hh); b.restore();
       });
       b.globalAlpha = 1;
-      g = b.createLinearGradient(0, G.F - R * 0.12, 0, cy + R); g.addColorStop(0, '#F4F5EF'); g.addColorStop(1, '#B9BCCB');   // the snow floor
-      b.fillStyle = g; b.beginPath(); b.moveTo(cx - R, G.F + R * 0.02);
-      b.bezierCurveTo(cx - R * 0.55, G.F - R * 0.1, cx + R * 0.55, G.F - R * 0.1, cx + R, G.F + R * 0.02); b.lineTo(cx + R, cy + R); b.lineTo(cx - R, cy + R); b.fill();
       b.restore();
       // ---- in front: snow inside, the glass, the base
       var f = gfx;
