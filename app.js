@@ -973,6 +973,7 @@
     var gSnow = [], gShakeReq = false, gStreaks = [], gTop = 0, treeWLast = 1;
     (function () { var sd = 5; function r() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
       for (var i = 0; i < 160; i++) { var a = r() * Math.PI * 2; gStreaks.push({ a: a, d: 0.3 + r() * 0.62, l: 0.015 + r() * 0.06, hue: (a * 360 / Math.PI + r() * 60) % 360, al: 0.2 + r() * 0.45, w: 0.6 + r() }); } })();
+    api.globeInfo = function () { return { G: globeG, back: gBack, front: gFront, drops: dropCv, B: dropB }; };
     function globeGeo() {
       var s0 = snowTop; if (!s0) return null;
       var F = s0.by + s0.h * 0.55, R = Math.max(s0.w * 1.08, (F - gTop) / 1.58);
@@ -1524,10 +1525,14 @@
     if (state.look === 'digital') tr = LAYERED;
     var th = 820, tw = th * tr.ar, tx = (W - tw) / 2, ty = 200;
     tree.hopOverride = hopAt(t); tree.drawNow(); tree.hopOverride = null;   // the tree hops inside its canvas; the base stays
-    var pc = tree.canvas, pd = tree.pad;
+    var pc = tree.canvas, pd = tree.pad, gi = tree.isGlobe() && tree.globeInfo();
     x.save();
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
+    if (gi && gi.G && gi.B.r) {                        // the globe: glass, tree, fallen ornaments and base, scaled to fit the card
+      var G = gi.G, K = 860 / (2.3 * G.R), dX = W / 2 - G.cx * K, dY = 150 - (G.cy - G.R) * K, B = gi.B;
+      var lay = function (c) { x.drawImage(c, 0, 0, c.width, c.height, dX - B.r.left / B.s * K, dY - B.r.top / B.s * K, c.width / B.dpr / B.s * K, c.height / B.dpr / B.s * K); };
+      lay(gi.back); x.drawImage(pc, dX, dY, pc.width * K, pc.height * K); lay(gi.drops); lay(gi.front);
+    } else x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
     x.restore();
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
