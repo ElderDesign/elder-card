@@ -1031,27 +1031,19 @@
       f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
       f.restore();
       f.save(); f.beginPath(); f.rect(cx - R * 2, cy - R * 2, R * 4, G.bt - (cy - R * 2)); f.clip();
-      ['rgba(140,190,255,.55)', 'rgba(120,220,255,.4)', 'rgba(150,170,255,.55)'].forEach(function (c, k) {   // the glass rim, cool blue
-        f.strokeStyle = c; f.lineWidth = Math.max(1, R * 0.006); f.beginPath(); f.arc(cx + (k - 1) * R * 0.004, cy + (k - 1) * R * 0.002, R - 1, 0, Math.PI * 2); f.stroke(); });
-      f.strokeStyle = 'rgba(220,235,255,.45)'; f.lineWidth = Math.max(1, R * 0.004); f.beginPath(); f.arc(cx, cy, R * 0.985, 0, Math.PI * 2); f.stroke();
+      f.strokeStyle = 'rgba(150,190,255,.6)'; f.lineWidth = Math.max(1, R * 0.0035);   // a thin cool rim
+      f.beginPath(); f.arc(cx, cy, R - 1, 0, Math.PI * 2); f.stroke();
       f.restore();
-      // the base: a ribbed lilac metal ring
-      var bt = G.bt, bw = Math.sqrt(Math.max(0, R * R - (bt - cy) * (bt - cy))) / 0.93 + R * 0.02, bh = R * 0.3;
-      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0);
-      ['#5a4a8a', '#c9b6ff', '#f4f0ff', '#9C7DFF', '#3c2f66', '#7F5FE6', '#d8ccff', '#5a4a8a'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
-      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI * 2); f.fill();
-      f.save(); f.beginPath(); f.moveTo(cx - bw * 0.93, bt); f.lineTo(cx - bw, bt + bh); f.ellipse(cx, bt + bh, bw, R * 0.09, 0, Math.PI, 0, true); f.lineTo(cx + bw * 0.93, bt);
-      f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI, false); f.closePath(); f.clip();
-      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
-      for (i = -30; i <= 30; i++) { var u = i / 30, px = cx + Math.sin(u * 1.35) * bw * 0.98;
-        f.fillStyle = 'rgba(20,10,40,' + (0.35 * (1 - Math.abs(u) * 0.4)) + ')'; f.fillRect(px - R * 0.005, bt + R * 0.04, R * 0.012 * (1 - Math.abs(u) * 0.7), bh - R * 0.03); }
-      g = f.createLinearGradient(0, bt, 0, bt + bh + R * 0.08); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
-      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
-      f.restore();
-      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0); ['#2a2145', '#9C7DFF', '#E6DBFF', '#5a4a8a', '#2a2145'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
-      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.015, bw * 1.04, R * 0.095, 0, 0, Math.PI * 2); f.fill();
-      f.fillStyle = '#120b20'; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.005, bw * 1.005, R * 0.08, 0, 0, Math.PI * 2); f.fill();
-      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh - R * 0.005, bw, R * 0.08, 0, Math.PI * 0.02, Math.PI * 0.98); f.lineTo(cx - bw, bt + bh - R * 0.005); f.fill();
+      // the base, seen straight from the front: Elder blue, a soft radial light in the middle (Figma: white to #6196FF), no ribs
+      var bt = G.bt, tw = Math.sqrt(Math.max(0, R * R - (bt - cy) * (bt - cy))) + R * 0.03, bh = R * 0.28, bw = tw * 1.07, cr = R * 0.035;
+      f.beginPath(); f.moveTo(cx - tw, bt); f.lineTo(cx + tw, bt);
+      f.lineTo(cx + bw - cr * 0.3, bt + bh - cr); f.quadraticCurveTo(cx + bw, bt + bh, cx + bw - cr, bt + bh);
+      f.lineTo(cx - bw + cr, bt + bh); f.quadraticCurveTo(cx - bw, bt + bh, cx - bw + cr * 0.3, bt + bh - cr); f.closePath();
+      f.save(); f.translate(cx, bt + bh / 2); f.scale(bw, bh / 2);
+      g = f.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#6196FF');
+      f.fillStyle = g; f.fill(); f.restore();
+      f.strokeStyle = 'rgba(255,255,255,.55)'; f.lineWidth = Math.max(1, R * 0.006);   // a thin light edge along the top
+      f.beginPath(); f.moveTo(cx - tw, bt); f.lineTo(cx + tw, bt); f.stroke();
       f = gCache.plate.getContext('2d');
       var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07;
       g = f.createLinearGradient(0, py0, 0, py0 + ph); g.addColorStop(0, '#B59EFF'); g.addColorStop(1, '#7F5FE6'); f.fillStyle = g;
