@@ -524,7 +524,7 @@
       L: { w: 770, tiers: LAYERED.tiers, bottoms: LAYERED.bottoms, file: function (i) { return 'assets/trees/layer' + (i + 1) + '.svg'; } },
       '1': { w: 663, tiers: [[331.3, 248.1], [331.3, 164.5], [331.3, 79.1], [331.3, 0]], bottoms: [854, 689, 485, 281] },
       '2': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },           // pointy tier corners: sway less so they never peek out
-      '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [822, 763, 615, 541, 414, 300] },
+      '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [805, 779, 629, 541, 423, 308] },
       '4': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },
       '5': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 }
     };
