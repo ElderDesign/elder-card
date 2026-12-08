@@ -393,3 +393,9 @@ body.look-layered #trees { display: none; }
   97% { transform: translateY(0) scale(.99, 1.02); }
 }
 @media (prefers-reduced-motion: reduce) { .tree-cv { animation: none; } }
+
+/* "Fill the whole tree" */
+.orn-full { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 42px; border-radius: 999px; cursor: pointer;
+  font: 600 13px var(--sans); color: #262224; border: 0; background: linear-gradient(90deg, #CDBEFF, #F6BEFF); transition: filter .15s, box-shadow .2s; }
+.orn-full:hover { filter: brightness(1.06); box-shadow: 0 0 18px rgba(156, 125, 255, .45); }
+.orn-full[aria-pressed="true"] { background: #9C7DFF; color: #E6E8E0; box-shadow: 0 0 18px rgba(156, 125, 255, .55); }

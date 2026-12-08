@@ -83,6 +83,7 @@
     font: pick('font', FONTS, 'poppins'),
     snow: params.get('snow') !== '0',
     baubles: params.get('baubles') !== '0',
+    full: params.get('full') === '1',
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
@@ -200,7 +201,13 @@
     set({ placed: list, baubles: false });
     showToast('New ornaments');
   });
-  $('orn-none').addEventListener('click', function () { set({ placed: [], baubles: false }); showToast('All ornaments removed'); });
+  $('orn-none').addEventListener('click', function () { set({ placed: [], baubles: false, full: false }); showToast('All ornaments removed'); });
+  // cover the whole tree with the theme's ornaments (click again to go back)
+  $('orn-full').addEventListener('click', function () {
+    var on = !state.full;
+    set(on ? { full: true, orn: [], baubles: true } : { full: false });
+    showToast(on ? 'The tree is full!' : 'Back to a few ornaments');
+  });
 
   // ---- the tree: the Figma tree re-drawn as ASCII on a slowly turning cone --
   // Each row of the drawing becomes a ring of glyphs; turning the rings gives the 3D spin.
@@ -332,18 +339,14 @@
         function nearest(j) { for (var dj = 0; dj < 6; dj++) { if (ring[j + dj]) return j + dj; if (ring[j - dj]) return j - dj; } return -1; }
         // ornaments: the Figma spots on the front, and the same number on the back
         var orns = [];
-        if (key === 'L') {
-          // full of ornaments: rings of them from just under the tip to the bottom, spaced by the ring's width, staggered
-          var slot = 0, LV = [0.24, 0.33, 0.42, 0.51, 0.60, 0.69, 0.78, 0.87];
-          LV.forEach(function (fy, li) {
-            var j = nearest(Math.round(fy * rows)); if (j < 0) return;
-            var cx = ring[j][0], r = ring[j][1], n = Math.max(4, Math.round(r * 0.62));
-            for (var q = 0; q < n; q++) {
-              var a = (q + (li % 2) * 0.5) / n * Math.PI * 2;
-              orns.push({ a: a, j: j, cx: cx, r: r * 1.03, size: 0.058 + 0.014 * fy, slot: slot++, ph: slot * 0.77 });
-            }
-          });
-        } else t.spots.forEach(function (sp, i) {
+        // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
+        var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
+        for (var fj = first + 1, li2 = 0; fj <= lastRow; fj += OS * 0.42, li2++) {
+          var jr = nearest(Math.round(fj)); if (jr < 0) continue;
+          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.5)));
+          for (var fq = 0; fq < fn; fq++) full.push({ a: (fq + (li2 % 2) * 0.5) / fn * Math.PI * 2 + li2 * 0.37, j: fj, jr: jr, cx: fcx, r: fr * 1.02, slot: fslot++, ph: fslot * 0.61 });
+        }
+        t.spots.forEach(function (sp, i) {
           var j = nearest(Math.round(sp[1] * rows)); if (j < 0) return;
           var cx = ring[j][0], r = ring[j][1];
           var a = Math.asin(Math.max(-1, Math.min(1, (sp[0] * cols - cx) / r)));
@@ -361,7 +364,7 @@
           if (acc > 2.1) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: g[1] * 1.04, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
           lastP = wp;
         }
-        cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
+        cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, full: full, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
           dx: dx, flatImg: null, key: key };
         finish(cache[key]);
         if (api.look === 'flat') loadFlat(key);
@@ -657,7 +660,22 @@
       }
       api.hits = [];
       var fct = api.sizeFactor;
-      if (api.baubles && ornImg.length) {
+      if (api.full && ornImg.length && model.full) {
+        var vis = [];
+        for (i = 0; i < model.full.length; i++) { p = model.full[i]; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p]); }
+        vis.sort(function (u, v) { return u[0] - v[0] || u[1].j - v[1].j; });
+        var fw0 = 0.085 * treeW * fct;
+        for (i = 0; i < vis.length; i++) {
+          c = vis[i][0]; p = vis[i][1];
+          var fim = ornImg[p.slot % ornImg.length], fw = fw0 * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
+          x = ox + surfX(p.cx, p.r, p.a, p.a + phi, p.jr) * cell;
+          y = oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.6 + p.ph) * cell * 0.25);
+          ctx.globalAlpha = Math.min(1, (c + 0.2) * 2.5);
+          ctx.drawImage(fim, x - fw / 2, y - fh / 2, fw, fh);
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (api.baubles && !api.full && ornImg.length) {
         for (i = 0; i < model.orns.length; i++) {
           p = model.orns[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.08) continue;
           var im = ornImg[p.slot % ornImg.length], w = p.size * fct * treeW * (0.82 + 0.18 * c), h = w * im.height / im.width;
@@ -863,6 +881,7 @@
     var AUTO_PAL = { brown: 'green', black: 'green' };
     var pal = state.tcol === 'green' ? 'green' : state.grid === 'gradient' ? 'brown' : state.grid === 'pleats' ? 'mint' : AUTO_PAL[state.bg] || 'green';
     if (tree.palette !== pal) { tree.palette = pal; if (typeof refreshPreviews === 'function') refreshPreviews(); }
+    tree.full = state.full; $('orn-full').setAttribute('aria-pressed', state.full ? 'true' : 'false');
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
@@ -878,7 +897,7 @@
     var thumbs = ornList().slice(0, 4);
     $('orn-thumbs').innerHTML = thumbs.map(function (src) { return '<img src="' + src + '" alt="">'; }).join('');
     $('orn-summary').textContent = state.orn.length ? state.orn.length + ' selected' : 'Theme ornaments';
-    $('orn-none').hidden = !(state.baubles || state.placed.length);
+    $('orn-none').hidden = !(state.baubles || state.full || state.placed.length);
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
   }
 
@@ -926,6 +945,7 @@
     if (state.font !== 'poppins') p.set('font', state.font);
     if (!state.snow) p.set('snow', '0');
     if (!state.baubles) p.set('baubles', '0');
+    if (state.full) p.set('full', '1');
     if (!state.lights) p.set('lights', '0');
     if (state.orn.length) p.set('orn', state.orn.join('-'));
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
