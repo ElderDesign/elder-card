@@ -225,7 +225,7 @@
   // The top "e" is drawn at the tip of the top ring, so it stays exactly on top while the tree turns.
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
-    var COLS = 46, PADX = 0.17, PADT = 0.08, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
+    var COLS = 46, PADX = 0.17, PADT = 0.08, PADT_MAIN = 0.3, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
     var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', '4': 'swirl', '5': 'swirl', L: 'classic' };
     // glyphs from sparse to dense; each tree has its own set (all mixed with the letters of e-l-d-e-r)
     var GLYPH_SETS = {
@@ -765,11 +765,11 @@
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       var w = wrap.clientWidth, h = wrap.clientHeight;
-      cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADT + PADB) * dpr);
+      cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADT_MAIN + PADB) * dpr);   // room above the tip, so a hop is never cut off
     }
     function metrics() {
-      var treeW = cv.width / (1 + PADX * 2), treeH = cv.height / (1 + PADT + PADB);
-      return { treeW: treeW, cell: treeW / model.cols, ox: treeW * PADX, oy: treeH * PADT };
+      var pt = cv === api.canvas ? PADT_MAIN : PADT, treeW = cv.width / (1 + PADX * 2), treeH = cv.height / (1 + pt + PADB);
+      return { treeW: treeW, cell: treeW / model.cols, ox: treeW * PADX, oy: treeH * pt };
     }
     function bulbPath(x, y, s, side) {
       // the Figma bulb: an egg on a short dark cap, pointing away from the wire
@@ -1242,7 +1242,7 @@
     };
     api.resize = size;
     api.canvas = cv;
-    api.pad = { x: PADX, t: PADT, b: PADB };
+    api.pad = { x: PADX, t: PADT_MAIN, b: PADB };
     api.drawNow = function () { draw(performance.now() / 1000, true); };
     window.addEventListener('resize', size);
     requestAnimationFrame(frame);

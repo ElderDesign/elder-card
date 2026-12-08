@@ -48,7 +48,7 @@ body.ready .stage { transition: background-color .4s; }
 .tree-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 12px; }
 /* the tree is drawn as pixels on a canvas; it overhangs the box a little so edge ornaments are not cut */
 .tree-src { display: none; }
-.tree-cv { position: absolute; left: -17%; top: -8%; width: 134%; height: 128%; display: block; }
+.tree-cv { position: absolute; left: -17%; top: -30%; width: 134%; height: 150%; display: block; }
 .tree-wrap.grow .tree-cv { animation: grow .7s cubic-bezier(.2, .9, .25, 1.1) both; }
 @keyframes grow { from { transform: scale(.82) translateY(4%); opacity: 0; } to { transform: none; opacity: 1; } }
 
