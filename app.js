@@ -11,6 +11,11 @@
 
   // ---- options (Figma: Holiday Campaign / elementi_dark, e.colors.) ----
   // Bauble spots are fractions of the tree box: x, y, size (of tree width).
+  // the main tree (Figma "Jelka 2"): five tiers drawn separately so each can sway; apex of each tier in SVG units (770 x 926)
+  var LAYERED = { name: 'Tree', src: 'assets/trees/layered.svg', ar: 770 / 926,
+    tiers: [[424, 256], [325, 231], [437, 150], [386, 96], [437, 25]],
+    spots: [[0.50, 0.30, 0.09], [0.62, 0.42, 0.10], [0.38, 0.50, 0.11], [0.70, 0.62, 0.10],
+      [0.48, 0.66, 0.11], [0.26, 0.80, 0.10], [0.60, 0.84, 0.12], [0.84, 0.86, 0.09]] };
   var TREES = {
     '1': { name: 'Classic', src: 'assets/trees/tree1.svg', ar: 662.595 / 853.193, spots: [
       [0.40, 0.31, 0.10], [0.56, 0.43, 0.12], [0.33, 0.52, 0.12], [0.72, 0.60, 0.10],
@@ -204,7 +209,7 @@
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
     var COLS = 46, PADX = 0.17, PADT = 0.08, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
-    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave' };
+    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', L: 'classic' };
     // glyphs from sparse to dense; each tree has its own set (all mixed with the letters of e-l-d-e-r)
     var GLYPH_SETS = {
       classic: [['.', ':', '.'], [':', '-', '·'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']],
@@ -285,7 +290,7 @@
       if (building[key]) { building[key].push(done); return; }
       building[key] = [done];
       var finish = function (m) { var l = building[key] || []; delete building[key]; l.forEach(function (f) { f(m); }); };
-      var t = TREES[key], style = STYLE[key], im = new Image();
+      var t = key === 'L' ? LAYERED : TREES[key], style = STYLE[key], im = new Image();
       im.onerror = function () { finish(null); };
       im.onload = function () {
         var cols = COLS, rows = Math.round(cols / t.ar);
@@ -410,6 +415,25 @@
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(d.out, ox, oy, dw, dh);
     }
+    // ---- the layered tree: each tier sways gently around its own tip, out of step with the others ----
+    var layerImgs = [];
+    LAYERED.tiers.forEach(function (t, i) { hiRes('assets/trees/layer' + (i + 1) + '.svg', 1400, function (c) { layerImgs[i] = c; }); });
+    function drawLayers(ox, oy, dw, dh, time) {
+      var k = dw / 770;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      for (var i = 0; i < LAYERED.tiers.length; i++) {
+        var im = layerImgs[i]; if (!im) continue;
+        var px = ox + LAYERED.tiers[i][0] * k, py = oy + LAYERED.tiers[i][1] * k;
+        var t = reduce ? 0 : time, w = i * 1.13;
+        var rot = Math.sin(t * 0.9 + w) * 0.02;                           // a slow rock around the tier's tip
+        var sx = 1 + Math.sin(t * 1.1 + w + phi * 2) * 0.022;              // breathes in and out, as if it turned
+        var sway = Math.sin(t * 0.7 + w * 1.4) * dw * 0.006 * (1 + i * 0.15);
+        ctx.save();
+        ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
+        ctx.drawImage(im, -px + ox, -py + oy, dw, dh);
+        ctx.restore();
+      }
+    }
     var flatLoading = {};
     function loadFlat(key, cb) {
       var m = cache[key];
@@ -426,7 +450,7 @@
     function dxAt(j) { return model.dx[Math.max(0, Math.min(model.rows - 1, Math.round(j)))] || 0; }
     // x (in cells) of a point on the tree's surface, for the current look
     function surfX(cx, r, a0, ang, j) {
-      if (api.look === 'flat' && model.flatImg) return cx + dxAt(j) + r / ff(j) * Math.sin(ang);
+      if (model.key === 'L' || (api.look === 'flat' && model.flatImg)) return cx + dxAt(j) + r / ff(j) * Math.sin(ang);
       return cx + rad(model.style, r, a0, j) * Math.sin(ang);
     }
 
@@ -510,8 +534,8 @@
       var i, p, ang, c, x, y, rr;
       var at = atlasFor(style, cell), S = at[0][0].width, top = at.length - 1;
 
-      if (api.look === 'flat' && !model.flatImg) loadFlat(model.key);
-      var flat = api.look === 'flat' && model.flatImg;
+      if (api.look === 'flat' && model.key !== 'L' && !model.flatImg) loadFlat(model.key);
+      var lay = model.key === 'L', flat = lay || (api.look === 'flat' && model.flatImg);
       // under the tree: ASCII branches (digital) or a soft shadow (flat)
       var base = model.ring[model.last];
       if (base && flat) {
@@ -527,7 +551,8 @@
         ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
-      if (flat) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell);
+      if (lay) drawLayers(ox, oy, treeW, model.rows * cell, time);
+      else if (flat) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell);
       else for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
           p = model.pts[i]; ang = p.a + phi; c = Math.cos(ang);
@@ -623,7 +648,7 @@
       var q = toCanvas(clientX, clientY), m = metrics();
       var j = Math.round((q.y - m.oy) / m.cell - 0.5);
       if (j < 0 || j >= model.rows || !model.ring[j]) return null;
-      var fl = api.look === 'flat' && model.flatImg;
+      var fl = model.key === 'L' || (api.look === 'flat' && model.flatImg);
       var cx = model.ring[j][0] + (fl ? dxAt(j) : 0), r = model.ring[j][1] * 1.03 / (fl ? ff(j) : 1), u = ((q.x - m.ox) / m.cell - cx) / r;
       if (Math.abs(u) > 1) return null;
       return { fy: j / (model.rows - 1), a: Math.asin(u) - phi };
@@ -646,7 +671,7 @@
       draw(t / 1000);
       requestAnimationFrame(frame);
     }
-    api.setTree = function (key, cb) { build(key, function (m) { if (m && key === state.tree) { model = m; size(); } if (cb) cb(); }); };
+    api.setTree = function (key, cb) { var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); } if (cb) cb(); }); };
     var ornToken = 0;
     api.setOrnaments = function (list) {
       var token = ++ornToken, imgs = [], left = list.length;
@@ -765,7 +790,8 @@
     titleLines(state.msg || DEFAULT_MSG).forEach(function (l, i) { if (i) greeting.appendChild(document.createElement('br')); greeting.appendChild(document.createTextNode(l)); });
     fitTitle();
     greeting.classList.toggle('glass', state.glass);
-    if (tree.look !== state.look) { tree.look = state.look; refreshPreviews(); }
+    if (tree.look !== state.look) { tree.look = state.look; tree.setTree(state.tree); refreshPreviews(); }
+    document.body.classList.toggle('look-layered', state.look === 'digital');
     document.querySelectorAll('[data-tcol]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tcol === state.tcol ? 'true' : 'false'); });
     document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.look === state.look ? 'true' : 'false'); });
     var AUTO_PAL = { brown: 'green', black: 'green' };
@@ -1402,7 +1428,8 @@
   function introDone() { introBusy = false; if (previewQueued) { previewQueued = false; refreshPreviews(); } }
   document.querySelectorAll('[data-tcol]').forEach(function (b) { b.addEventListener('click', function () { set({ tcol: b.dataset.tcol }); }); });
   document.querySelectorAll('[data-look]').forEach(function (b) { b.addEventListener('click', function () { set({ look: b.dataset.look }); }); });
-  tree.look = state.look; refreshPreviews();
+  tree.look = state.look; tree.setTree(state.tree); refreshPreviews();
+  document.body.classList.toggle('look-layered', state.look === 'digital');
   renderTree(false);
   orbitTree(900);
   apply();

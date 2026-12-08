@@ -1,0 +1,27 @@
+<svg width="770" height="926" viewBox="0 0 770 926" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter3_n_18553_2)">
+<path d="M386.024 95.9267L503.549 260.683L618.483 426.89C618.483 426.89 593.79 490.013 400.62 497.042C207.45 504.071 178.234 442.911 178.234 442.911L280.784 268.789L386.024 95.9267Z" fill="url(#paint3_radial_18553_2)"/>
+</g>
+<defs>
+<filter id="filter3_n_18553_2" x="178.234" y="95.9268" width="440.249" height="401.678" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feTurbulence type="fractalNoise" baseFrequency="2 2" stitchTiles="stitch" numOctaves="3" result="noise" seed="6660" />
+<feColorMatrix in="noise" type="luminanceToAlpha" result="alphaNoise" />
+<feComponentTransfer in="alphaNoise" result="coloredNoise1">
+<feFuncA type="discrete" tableValues="1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 "/>
+</feComponentTransfer>
+<feComposite operator="in" in2="shape" in="coloredNoise1" result="noise1Clipped" />
+<feFlood flood-color="rgba(0, 0, 0, 0.25)" result="color1Flood" />
+<feComposite operator="in" in2="noise1Clipped" in="color1Flood" result="color1" />
+<feMerge result="effect1_noise_18553_2">
+<feMergeNode in="shape" />
+<feMergeNode in="color1" />
+</feMerge>
+</filter>
+<radialGradient id="paint3_radial_18553_2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(490.816 156.802) rotate(86.6856) scale(261.52 273.82)">
+<stop offset="0.0961538" stop-color="#424F2F"/>
+<stop offset="1" stop-color="#D7F4AE"/>
+</radialGradient>
+</defs>
+</svg>
