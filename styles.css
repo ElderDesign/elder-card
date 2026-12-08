@@ -124,17 +124,10 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .url-row .msg-field input:focus { outline: none; }
 .msg-count { flex: 0 0 auto; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; }
 .msg-field:hover .msg-count, .msg-field:focus-within .msg-count { opacity: 1; }
-.share-btn { position: relative; flex: 0 0 54px; align-self: stretch; padding: 0; border: 0; background: none; cursor: pointer; color: #fff; }
-/* Elder e.graphics style: a gradient share shape peeking out from behind a frosted glass tile */
-.share-btn { height: 54px; align-self: center; }
-.sb-art { position: absolute; left: -8px; top: -8px; width: calc(100% + 16px); height: calc(100% + 16px); overflow: visible; }
-.sb-tile { fill: rgba(38, 34, 36, 0.55); }
-.sb-rim { fill: none; stroke: rgba(255, 255, 255, 0.24); stroke-width: 1; transition: stroke .2s; }
-.sb-art .sbs { transition: transform .3s ease; transform-origin: 27px 27px; }
-.share-btn:hover .sbs, .share-btn[aria-expanded="true"] .sbs { transform: rotate(-8deg) scale(1.06); }
-.share-btn:hover .sb-rim, .share-btn[aria-expanded="true"] .sb-rim { stroke: rgba(156, 125, 255, 0.75); }
-.share-btn:focus-visible { outline: none; }
-.share-btn:focus-visible .sb-rim { stroke: #9C7DFF; stroke-width: 2; }
+.share-btn { position: relative; flex: 0 0 54px; height: 54px; align-self: center; display: flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); cursor: pointer; transition: filter .15s; }
+.share-btn:hover { filter: brightness(1.08); }
+.share-btn:focus-visible { outline: 2px solid #9C7DFF; outline-offset: 2px; }
 
 .menu { position: absolute; top: 62px; right: 0; width: 248px; z-index: 5; padding: 6px; display: flex; flex-direction: column;
   background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
@@ -375,8 +368,6 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .letter-spark { position: fixed; z-index: 49; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; pointer-events: none;
   box-shadow: 0 0 8px currentColor; animation: spark 1.1s ease-out forwards; }
 @keyframes spark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
-.share-btn.landed .sb-rim { animation: landed .8s ease-out; }
-@keyframes landed { 0% { stroke: #fff; stroke-width: 3; } 100% { stroke: rgba(255,255,255,.24); stroke-width: 1; } }
 .share-btn.landed { animation: landed-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes landed-pop { 0% { transform: scale(.85); } 100% { transform: scale(1); } }
 
