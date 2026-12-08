@@ -537,17 +537,48 @@
     tierSpec('L');
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
     // the height of the snow at x: on the drift's rounded top, or the ground beside it
-    function groundAt(x, fallback) {
+    function groundAt(x, fallback, off) {
       var s0 = snowTop; if (!s0 || api.base === 'cube') return fallback;
       var u = (x - s0.cx) / (s0.w * 0.85);
-      if (Math.abs(u) >= 1) return s0.by + s0.h * 0.55;
+      if (Math.abs(u) >= 1) return s0.by + s0.h * 0.55 + (off || 0);    // beside the drift: each at its own depth
       return s0.by + s0.h * 0.55 - s0.h * 1.25 * (1 - u * u);
+    }
+    // fallen ornaments are drawn on their own layer over the whole stage, so they can land anywhere, not only near the tree
+    var dropCv = document.createElement('canvas'), dropCtx = dropCv.getContext('2d'), dropB = { lo: 0, hi: 1, s: 1 };
+    dropCv.className = 'drops'; dropCv.setAttribute('aria-hidden', 'true');
+    wrap.parentNode.insertBefore(dropCv, wrap.nextSibling);
+    function dropFrame() {                                              // size the layer and work out the free floor, in tree-canvas units
+      var dpr2 = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight;
+      if (dropCv.width !== Math.round(W * dpr2) || dropCv.height !== Math.round(H * dpr2)) { dropCv.width = Math.round(W * dpr2); dropCv.height = Math.round(H * dpr2); }
+      var r = cv.getBoundingClientRect(), sc = r.width / cv.width;
+      var pn = document.querySelector('.panel'), pr = pn && !document.body.classList.contains('view') ? pn.getBoundingClientRect() : null;
+      var right = pr && pr.width && pr.left > r.right - 10 ? pr.left - 12 : W;   // not under the panel
+      dropB = { lo: -r.left / sc, hi: (right - r.left) / sc, s: sc, r: r, dpr: dpr2 };
+    }
+    // where a falling ornament should land: anywhere on the ground or the drift, beside the tree, as far as possible from the others
+    function pickLanding(x0, w) {
+      var s0 = snowTop, cx = s0 ? s0.cx : cv.width / 2, half = s0 ? s0.w / 1.25 * 0.85 : cv.width * 0.2;
+      var lo = dropB.lo + w, hi = dropB.hi - w, best = null, bestD = -1;
+      for (var k = 0; k < 16; k++) {
+        var side = k % 2 ? 1 : -1, x = side < 0 ? lo + Math.random() * (cx - half - lo) : cx + half + Math.random() * (hi - cx - half);
+        var dmin = 1e9;
+        drops.forEach(function (d) { var dx = Math.abs((d.tx !== undefined ? d.tx : d.x) - x); if (dx < dmin) dmin = dx; });
+        dmin += Math.random() * w * 0.3;                                     // a little chance, so it is not a neat row
+        if (dmin > bestD) { bestD = dmin; best = x; }
+      }
+      return best;
+    }
+    // velocity that carries an ornament from (x0, y0) to land at tx
+    function aimAt(x0, y0, tx, vy0, hh, fallback) {
+      var gD = lastGround ? lastGround.treeW * 2.4 : 1000, gy = groundAt(tx, fallback) - hh * 0.3;
+      var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - y0))) / gD;
+      return (tx - x0) / Math.max(0.2, tl);
     }
     var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null, lastGround = null;
     api.fullOut = {};
     function warp(x, y) {
       if (!model || !curSpec || !tierT.length) return { x: x, y: y, rot: 0 };
-      var ys = (y - tierOy) / tierK, ti = 0;
+      var ys = (y - tierOy) / tierK, ti = ys < curSpec.tiers[curSpec.tiers.length - 1][1] ? curSpec.tiers.length - 1 : 0;   // above the tip: the top tier
       for (var i = curSpec.tiers.length - 1; i >= 0; i--) if (ys >= curSpec.tiers[i][1] && ys <= curSpec.bottoms[i]) { ti = i; break; }
       var T = tierT[ti]; if (!T) return { x: x, y: y, rot: 0 };
       var dx = (x - T.px) * T.sx, dy = y - T.py;
@@ -786,7 +817,7 @@
         var flare = (!reduce && on2) ? Math.max(0, 1 - (now - api.starLit) / 1600) : 0;
         flare = flare * flare;
         var tw2 = reduce ? 1 : 0.85 + 0.15 * Math.sin(time * 2.4);
-        ctx.save(); ctx.translate(tq.x, tq.y - R * 0.75); ctx.rotate(tq.rot);
+        ctx.save(); ctx.translate(tq.x, tq.y - R * 0.35); ctx.rotate(tq.rot);   // sits on the tip and moves with it
         if (lit > 0) {
           var gs = R * (3.2 + flare * 14) * tw2;
           ctx.globalAlpha = lit * (0.55 + flare * 0.45);
@@ -824,29 +855,35 @@
           var vy0 = -treeW * (0.35 + Math.random() * 0.2), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
           var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - src[2]))) / gD;
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
-          var vxD = side * Math.min(treeW * (0.35 + Math.random() * 0.3), Math.max(0, room) / Math.max(0.2, tl));
-          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0,
+          var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
+          var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell);
+          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0,
             rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
         }
       }
       var dtD = Math.min(0.05, Math.max(0, time - (lastDropT || time))); lastDropT = time;
+      dropFrame();
+      dropCtx.setTransform(1, 0, 0, 1, 0, 0); dropCtx.clearRect(0, 0, dropCv.width, dropCv.height);
+      var dk = dropB.dpr * dropB.s;
+      dropCtx.setTransform(dk, 0, 0, dk, dropB.dpr * dropB.r.left, dropB.dpr * dropB.r.top);
+      dropCtx.imageSmoothingEnabled = true;
       drops = drops.filter(function (d) {
         if (!d.rest) {
           d.vy += treeW * 2.4 * dtD; d.x += d.vx * dtD; d.y += d.vy * dtD; d.rot += d.vr * dtD;
-          d.x = Math.max(d.w * 0.75, Math.min(cv.width - d.w * 0.75, d.x));   // never past the canvas edge, so it is never cut
-          var gnd = groundAt(d.x, d.ground);
+          d.x = Math.max(dropB.lo + d.w * 0.75, Math.min(dropB.hi - d.w * 0.75, d.x));   // stays on screen, never under the panel
+          var gnd = groundAt(d.x, d.ground, d.off);
           if (d.y + d.h * 0.3 >= gnd) {
             d.y = gnd - d.h * 0.3;
             if (Math.abs(d.vy) > treeW * 0.09) {                          // bounces, each time lower, tumbling a bit
-              d.vy *= -0.42; d.vx = d.vx * 0.7 + (Math.random() - 0.5) * treeW * 0.12; d.vr = d.vr * 0.6 + (Math.random() - 0.5) * 4;
+              d.vy *= -0.42; d.vx = d.vx * 0.35 + (Math.random() - 0.5) * treeW * 0.04; d.vr = d.vr * 0.6 + (Math.random() - 0.5) * 4;
             } else {                                                       // then rolls to a stop and stays there
               d.vy = 0; d.vx *= Math.pow(0.02, dtD); d.vr *= Math.pow(0.02, dtD);
               if (Math.abs(d.vx) < treeW * 0.01) d.rest = time;
             }
           }
         }
-        ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot);
-        ctx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); ctx.restore();
+        dropCtx.save(); dropCtx.translate(d.x, d.y); dropCtx.rotate(d.rot);
+        dropCtx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); dropCtx.restore();
         return true;
       });
       if (drops.length > 80) drops.splice(0, drops.length - 80);         // the oldest ones go when the snow gets too crowded
@@ -913,10 +950,12 @@
     api.setTopper = function (src) { crisp(src, function (c) { if (c) topImg = c; }); };
     // a still picture of a tree exactly as it is drawn here, for the tree chips in the panel
     // throw an ornament off the tree: from where it hung (a click) or from where it was let go (a drag), at that speed
-    api.fling = function (im, x, y, w, h, vx, vy) {
+    api.fling = function (im, x, y, w, h, vx, vy, aim) {
       if (!lastGround || !im) return;
-      var g = lastGround, side = vx < 0 ? -1 : 1;
-      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, rot: 0, vr: side * (5 + Math.random() * 5),
+      var g = lastGround, tx;
+      if (aim) { tx = pickLanding(x, w); vx = aimAt(x, y, tx, vy, h, g.footY - g.cell); }   // a click: it lands somewhere free
+      var side = vx < 0 ? -1 : 1;
+      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0, rot: 0, vr: side * (5 + Math.random() * 5),
         ground: g.footY - g.cell * (0.5 + Math.random() * 1.5), t: 0, rest: 0 });
     };
     api.toCanvas = function (cx, cy) { return toCanvas(cx, cy); };
@@ -1578,7 +1617,7 @@
         } else {                                   // a click pops it off; a drag throws it the way it was going
           var sc = tree.canvas.width / tree.canvas.getBoundingClientRect().width, q = d.on ? tree.toCanvas(e.clientX, e.clientY) : { x: h0.x, y: h0.y };
           var side = d.on ? (d.vx || 0) : (Math.random() < 0.5 ? -1 : 1) * 300;
-          tree.fling(h0.im, q.x, q.y, h0.w, h0.h, side * sc * (d.on ? 1 : 1), (d.on ? Math.min(0, d.vy || 0) : -420) * sc);
+          tree.fling(h0.im, q.x, q.y, h0.w, h0.h, side * sc, (d.on ? Math.min(0, d.vy || 0) : -420) * sc, !d.on);
           set({ fullOut: out });
           showToast('Ornament thrown out');
         }
