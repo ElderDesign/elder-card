@@ -678,8 +678,9 @@
       var fct = api.sizeFactor;
       if (api.full && ornImg.length && model.full) {
         var vis = [];
-        for (i = 0; i < model.full.length; i++) { p = model.full[i]; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p]); }
-        vis.sort(function (u, v) { return u[0] - v[0] || u[1].j - v[1].j; });
+        // drawn back to front by real depth (radius x facing), so ornaments do not swap places as they pass the middle
+        for (i = 0; i < model.full.length; i++) { p = model.full[i]; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, p.r * c]); }
+        vis.sort(function (u, v) { return u[2] - v[2]; });
         var fw0 = 0.085 * treeW * fct;
         for (i = 0; i < vis.length; i++) {
           c = vis[i][0]; p = vis[i][1];
