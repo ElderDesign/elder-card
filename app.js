@@ -555,11 +555,24 @@
       var right = pr && pr.width && pr.left > r.right - 10 ? pr.left - 12 : W;   // not under the panel
       dropB = { lo: -r.left / sc, hi: (right - r.left) / sc, s: sc, r: r, dpr: dpr2 };
     }
-    // where a falling ornament should land: close to the tree, on its own side, on the drift or just past it (they may pile up)
+    // where a falling ornament should land: half of them close to the tree on its own side (they may pile up),
+    // the rest flung anywhere across the ground, as far as possible from the others
     function pickLanding(x0, w) {
       var s0 = snowTop, cx = s0 ? s0.cx : cv.width / 2, half = s0 ? s0.w / 1.25 * 0.85 : cv.width * 0.2;
-      var side = x0 < cx ? -1 : 1, x = cx + side * half * (0.5 + Math.random() * 0.6);
-      return Math.max(dropB.lo + w, Math.min(dropB.hi - w, x));
+      var lo = dropB.lo + w, hi = dropB.hi - w;
+      if (Math.random() < 0.5) {
+        var side = x0 < cx ? -1 : 1;
+        return Math.max(lo, Math.min(hi, cx + side * half * (0.5 + Math.random() * 0.6)));
+      }
+      var best = null, bestD = -1;
+      for (var k = 0; k < 16; k++) {
+        var sd = k % 2 ? 1 : -1, x = sd < 0 ? lo + Math.random() * (cx - half - lo) : cx + half + Math.random() * (hi - cx - half);
+        var dmin = 1e9;
+        drops.forEach(function (d) { var dx = Math.abs((d.tx !== undefined ? d.tx : d.x) - x); if (dx < dmin) dmin = dx; });
+        dmin += Math.random() * w * 0.3;
+        if (dmin > bestD) { bestD = dmin; best = x; }
+      }
+      return best;
     }
     // velocity that carries an ornament from (x0, y0) to land at tx
     function aimAt(x0, y0, tx, vy0, hh, fallback) {
@@ -850,7 +863,7 @@
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
           var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell);
-          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 0.4 : 0,
+          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0,
             rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
         }
       }
@@ -952,7 +965,7 @@
       var g = lastGround, tx;
       if (aim) { tx = pickLanding(x, w); vx = aimAt(x, y, tx, vy, h, g.footY - g.cell); }   // a click: it lands somewhere free
       var side = vx < 0 ? -1 : 1;
-      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 0.4 : 0, rot: 0, vr: side * (5 + Math.random() * 5),
+      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0, rot: 0, vr: side * (5 + Math.random() * 5),
         ground: g.footY - g.cell * (0.5 + Math.random() * 1.5), t: 0, rest: 0 });
     };
     api.toCanvas = function (cx, cy) { return toCanvas(cx, cy); };
