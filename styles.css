@@ -54,10 +54,10 @@ body.ready .stage { transition: background-color .4s; }
 @keyframes float { from { translate: 0 -5px; rotate: -4deg; } to { translate: 0 5px; rotate: 4deg; } }
 
 /* right under the tree's foot (the tree box ends at 46% + half its height); short titles are big */
-.greeting { position: absolute; left: 50%; top: calc(46% + min(35.5vh, 355px) + 10px); transform: translateX(-50%); margin: 0;
-  font-family: var(--title-font); font-weight: var(--title-weight); font-size: clamp(44px, 6.2vw, 96px); line-height: 1.1;
+.greeting { position: absolute; left: 50%; top: calc(46% + min(35.5vh, 355px) + min(4.5vh, 40px)); transform: translateX(-50%); margin: 0;
+  font-family: var(--title-font); font-weight: var(--title-weight); font-size: clamp(36px, 4.8vw, 72px); line-height: 1.1;
   color: var(--ink); white-space: nowrap; text-align: center; max-width: calc(100% - 800px); min-width: 0; }
-body.base-cube .greeting { top: calc(46% + min(35.5vh, 355px) + min(7vh, 70px)); }   /* below the Elder block */
+body.base-cube .greeting { top: calc(46% + min(35.5vh, 355px) + min(9vh, 86px)); }   /* below the Elder block */
 @media (max-width: 1180px) { .greeting { max-width: calc(100% - 440px); } }
 body.view .greeting { max-width: calc(100% - 48px); }
 body.ready .greeting { transition: color .4s; }

@@ -1173,7 +1173,7 @@
     var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
     var lines = titleLines(state.msg || DEFAULT_MSG, x.measureText(state.msg || DEFAULT_MSG).width > W - 120);
     if (lines.length > 1) { size = 58; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-    else { size = 128; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    else { size = 104; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     function widest() { return Math.max.apply(null, lines.map(function (l) { return x.measureText(l).width; })); }
     while (widest() > W - 120 && size > 36) { size -= 2; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 80 - (lines.length - 1 - li) * size * 1.12); });
