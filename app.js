@@ -541,7 +541,9 @@
     tierSpec('L');
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
     // the height of the snow at x: on the drift's rounded top, or the ground beside it
+    var globeOff = 0;
     function groundAt(x, fallback, off) {
+      if (isGlobe() && globeG) return globeG.F - globeG.R * 0.02 + (off || 0);   // the globe's flat snow floor
       var s0 = snowTop; if (!s0 || api.base === 'cube') return fallback;
       var u = (x - s0.cx) / (s0.w * 0.85);
       if (Math.abs(u) >= 1) return s0.by + s0.h * 0.55 + (off || 0);    // beside the drift: each at its own depth
@@ -562,12 +564,12 @@
     // where a falling ornament should land: near the tree, at the end of the drift or just past it, on either side,
     // in the free spot farthest from the ones already lying there, so they do not land on each other
     function pickLanding(x0, w) {
-      if (isGlobe() && globeG) {                                       // in the globe: side by side along the floor, in the freest spot
-        var gb = null, gd = -1, span = globeG.R * 0.74 - w / 2;
-        for (var gk = 0; gk < 24; gk++) {
-          var gx = globeG.cx + (Math.random() * 2 - 1) * span, gm = 1e9;
-          drops.forEach(function (d) { if (!d.gone) { var dx = Math.abs((d.tx !== undefined ? d.tx : d.x) - gx); if (dx < gm) gm = dx; } });
-          if (gm > gd) { gd = gm; gb = gx; }
+      if (isGlobe() && globeG) {                                       // in the globe: scattered at random over the snow floor, in front and further back
+        var gb = 0, gd = -1, span = globeG.R * 0.7 - w / 2, depth = globeG.R * 0.2;
+        for (var gk = 0; gk < 5; gk++) {
+          var gx = globeG.cx + (Math.random() * 2 - 1) * span, go = Math.random() * depth, gm = 1e9;
+          drops.forEach(function (d) { if (!d.gone) { var dx = (d.tx !== undefined ? d.tx : d.x) - gx, dy = ((d.off || 0) - go) * 2; gm = Math.min(gm, dx * dx + dy * dy); } });
+          if (gm > gd) { gd = gm; gb = gx; globeOff = go; }
         }
         return gb;
       }
@@ -906,7 +908,7 @@
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
           var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell);
-          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: snowTop ? (Math.random() - 0.5) * snowTop.h * (isGlobe() ? 0.3 : 1.1) : 0,
+          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: isGlobe() ? globeOff : snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0,
             rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
         }
       }
@@ -918,6 +920,7 @@
       dropCtx.imageSmoothingEnabled = true;
       treeWLast = treeW; gTop = oy - treeW * 0.22;
       var gOn = isGlobe(); drawGlobe(time, dtD, gOn); gOn = gOn && globeG;
+      if (gOn) drops.sort(function (a, b) { return a.y - b.y; });      // the ones further back are drawn first
       if (gOn) { dropCtx.save(); dropCtx.beginPath(); dropCtx.arc(globeG.cx, globeG.cy, globeG.R - 2, 0, Math.PI * 2); dropCtx.clip(); }
       drops = drops.filter(function (d) {
         if (!d.rest) {
@@ -953,7 +956,7 @@
         return true;
       });
       dropCtx.globalAlpha = 1;
-      var live = drops.filter(function (d) { return !d.gone; });           // only a few lie by the tree: the oldest melt away
+      var live = drops.filter(function (d) { return !d.gone; }).sort(function (a, b) { return a.t - b.t; });           // only a few lie by the tree: the oldest melt away
       for (var dg = 0; dg < live.length - (isGlobe() ? 40 : 14); dg++) live[dg].gone = time;
       ctx.globalAlpha = 1;
       }
@@ -1165,7 +1168,7 @@
       var g = lastGround, tx;
       if (aim) { tx = pickLanding(x, w); vx = aimAt(x, y, tx, vy, h, g.footY - g.cell); }   // a click: it lands somewhere free
       var side = vx < 0 ? -1 : 1;
-      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: snowTop ? (Math.random() - 0.5) * snowTop.h * (isGlobe() ? 0.3 : 1.1) : 0, rot: 0, vr: side * (5 + Math.random() * 5),
+      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: isGlobe() ? globeOff : snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0, rot: 0, vr: side * (5 + Math.random() * 5),
         ground: g.footY - g.cell * (0.5 + Math.random() * 1.5), t: 0, rest: 0 });
     };
     api.toCanvas = function (cx, cy) { return toCanvas(cx, cy); };
