@@ -553,11 +553,12 @@
     var dropCv = document.createElement('canvas'), dropCtx = dropCv.getContext('2d'), dropB = { lo: 0, hi: 1, s: 1 };
     dropCv.className = 'drops'; dropCv.setAttribute('aria-hidden', 'true');
     wrap.parentNode.insertBefore(dropCv, wrap.nextSibling);
+    var panelEl = null, dropDirty = true;
     function dropFrame() {                                              // size the layer and work out the free floor, in tree-canvas units
-      var dpr2 = Math.min(window.devicePixelRatio || 1, 2), W = window.innerWidth, H = window.innerHeight;
+      var dpr2 = Math.min(window.devicePixelRatio || 1, 1.5), W = window.innerWidth, H = window.innerHeight;
       if (dropCv.width !== Math.round(W * dpr2) || dropCv.height !== Math.round(H * dpr2)) { dropCv.width = Math.round(W * dpr2); dropCv.height = Math.round(H * dpr2); }
       var r = cv.getBoundingClientRect(), sc = r.width / cv.width;
-      var pn = document.querySelector('.panel'), pr = pn && !document.body.classList.contains('view') ? pn.getBoundingClientRect() : null;
+      var pn = panelEl || (panelEl = document.querySelector('.panel')), pr = pn && !document.body.classList.contains('view') ? pn.getBoundingClientRect() : null;
       var right = pr && pr.width && pr.left > r.right - 10 ? pr.left - 12 : W;   // not under the panel
       dropB = { lo: -r.left / sc, hi: (right - r.left) / sc, s: sc, r: r, dpr: dpr2 };
     }
@@ -914,12 +915,14 @@
       }
       var dtD = Math.min(0.05, Math.max(0, time - (lastDropT || time))); lastDropT = time;
       dropFrame();
-      dropCtx.setTransform(1, 0, 0, 1, 0, 0); dropCtx.clearRect(0, 0, dropCv.width, dropCv.height);
+      var gOn0 = isGlobe(), busy = drops.length || parts.length;
+      if (busy || dropDirty) { dropCtx.setTransform(1, 0, 0, 1, 0, 0); dropCtx.clearRect(0, 0, dropCv.width, dropCv.height); }
+      dropDirty = !!busy;
       var dk = dropB.dpr * dropB.s;
       dropCtx.setTransform(dk, 0, 0, dk, dropB.dpr * dropB.r.left, dropB.dpr * dropB.r.top);
       dropCtx.imageSmoothingEnabled = true;
       treeWLast = treeW; gTop = oy - treeW * 0.22;
-      var gOn = isGlobe(); drawGlobe(time, dtD, gOn); gOn = gOn && globeG;
+      var gOn = gOn0; drawGlobe(time, dtD, gOn); gOn = gOn && globeG;
       if (gOn) drops.sort(function (a, b) { return a.y - b.y; });      // the ones further back are drawn first
       if (gOn) { dropCtx.save(); dropCtx.beginPath(); dropCtx.arc(globeG.cx, globeG.cy, globeG.R - 2, 0, Math.PI * 2); dropCtx.clip(); }
       drops = drops.filter(function (d) {
@@ -982,17 +985,13 @@
       var F = s0.by + s0.h * 0.55, R = Math.max(s0.w * 1.08, (F - gTop) / 1.58);
       return { cx: s0.cx, cy: F - 0.6 * R, R: R, F: F };
     }
-    function drawGlobe(time, dt, on) {
-      var dpr2 = dropB.dpr, W2 = dropCv.width, H2 = dropCv.height;
-      [gBack, gFront].forEach(function (c) { if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; } });
-      gbx.setTransform(1, 0, 0, 1, 0, 0); gbx.clearRect(0, 0, W2, H2); gfx.setTransform(1, 0, 0, 1, 0, 0); gfx.clearRect(0, 0, W2, H2);
-      gBtn.hidden = !on;
-      var G = globeG = globeGeo();
-      if (!on || !G) return;
-      var dk = dpr2 * dropB.s, cx = G.cx, cy = G.cy, R = G.R, g, i;
-      [gbx, gfx].forEach(function (c) { c.setTransform(dk, 0, 0, dk, dpr2 * dropB.r.left, dpr2 * dropB.r.top); });
-      // ---- behind the tree: the inside of the globe
-      var b = gbx;
+    function rr(c, x0, y0, w0, h0, r0) { c.beginPath(); if (c.roundRect) c.roundRect(x0, y0, w0, h0, r0); else c.rect(x0, y0, w0, h0); }
+    // the parts of the globe that do not move are drawn once into these and only copied each frame
+    var gCache = { key: '', back: document.createElement('canvas'), front: document.createElement('canvas'), plate: document.createElement('canvas'), glow: null }, gBtnKey = '', gWasOn = true;
+    function globeStatic(G, dk, ox0, oy0, W2, H2) {
+      var cx = G.cx, cy = G.cy, R = G.R, g, i;
+      [gCache.back, gCache.front, gCache.plate].forEach(function (c) { c.width = W2; c.height = H2; c.getContext('2d').setTransform(dk, 0, 0, dk, ox0, oy0); });
+      var b = gCache.back.getContext('2d'), f = gCache.front.getContext('2d');
       b.save(); b.beginPath(); b.arc(cx, cy, R, 0, Math.PI * 2); b.clip();
       g = b.createRadialGradient(cx, cy - R * 0.1, R * 0.05, cx, cy, R); g.addColorStop(0, 'rgba(36,20,63,.96)'); g.addColorStop(0.6, 'rgba(18,10,34,.95)'); g.addColorStop(1, 'rgba(7,4,13,.96)');
       b.fillStyle = g; b.fillRect(cx - R, cy - R, R * 2, R * 2);
@@ -1001,6 +1000,74 @@
       g = b.createLinearGradient(0, G.F - R * 0.12, 0, cy + R); g.addColorStop(0, '#F4F5EF'); g.addColorStop(1, '#B9BCCB');   // the snow floor
       b.fillStyle = g; b.beginPath(); b.moveTo(cx - R, G.F + R * 0.02);
       b.bezierCurveTo(cx - R * 0.55, G.F - R * 0.1, cx + R * 0.55, G.F - R * 0.1, cx + R, G.F + R * 0.02); b.lineTo(cx + R, cy + R); b.lineTo(cx - R, cy + R); b.fill();
+      b.restore();
+      f.save(); f.beginPath(); f.arc(cx, cy, R - 1, 0, Math.PI * 2); f.clip();
+      g = f.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,20,.4)');
+      f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
+      g = f.createRadialGradient(cx - R * 0.4, cy - R * 0.5, 0, cx - R * 0.4, cy - R * 0.5, R * 0.7); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
+      f.lineCap = 'round';
+      f.strokeStyle = 'rgba(255,255,255,.45)'; f.lineWidth = R * 0.026; f.beginPath(); f.arc(cx, cy, R * 0.925, Math.PI * 1.08, Math.PI * 1.42); f.stroke();
+      f.lineWidth = R * 0.013; f.beginPath(); f.arc(cx, cy, R * 0.93, Math.PI * 1.47, Math.PI * 1.53); f.stroke();
+      f.strokeStyle = 'rgba(201,182,255,.3)'; f.lineWidth = R * 0.02; f.beginPath(); f.arc(cx, cy, R * 0.935, Math.PI * 0.12, Math.PI * 0.4); f.stroke();
+      for (i = 0; i < 40; i++) { var aa = Math.PI * (0.02 + i * 0.011); f.strokeStyle = 'hsla(' + (i * 9) + ',100%,70%,.16)'; f.lineWidth = R * 0.008; f.beginPath(); f.arc(cx, cy, R * 0.96, aa, aa + 0.012); f.stroke(); }
+      f.restore();
+      ['rgba(255,80,200,.5)', 'rgba(80,255,220,.45)', 'rgba(140,120,255,.6)'].forEach(function (c, k) {   // the glass rim, a little prismatic
+        f.strokeStyle = c; f.lineWidth = Math.max(1, R * 0.006); f.beginPath(); f.arc(cx + (k - 1) * R * 0.004, cy + (k - 1) * R * 0.002, R - 1, 0, Math.PI * 2); f.stroke(); });
+      f.strokeStyle = 'rgba(255,255,255,.5)'; f.lineWidth = Math.max(1, R * 0.004); f.beginPath(); f.arc(cx, cy, R * 0.985, 0, Math.PI * 2); f.stroke();
+      // the base: a ribbed lilac metal ring
+      var bt = cy + R * 0.84, bw = R * 0.7, bh = R * 0.3;
+      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0);
+      ['#5a4a8a', '#c9b6ff', '#f4f0ff', '#9C7DFF', '#3c2f66', '#7F5FE6', '#d8ccff', '#5a4a8a'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI * 2); f.fill();
+      f.save(); f.beginPath(); f.moveTo(cx - bw * 0.93, bt); f.lineTo(cx - bw, bt + bh); f.ellipse(cx, bt + bh, bw, R * 0.09, 0, Math.PI, 0, true); f.lineTo(cx + bw * 0.93, bt);
+      f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI, false); f.closePath(); f.clip();
+      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
+      for (i = -30; i <= 30; i++) { var u = i / 30, px = cx + Math.sin(u * 1.35) * bw * 0.98;
+        f.fillStyle = 'rgba(20,10,40,' + (0.35 * (1 - Math.abs(u) * 0.4)) + ')'; f.fillRect(px - R * 0.005, bt + R * 0.04, R * 0.012 * (1 - Math.abs(u) * 0.7), bh - R * 0.03); }
+      g = f.createLinearGradient(0, bt, 0, bt + bh + R * 0.08); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
+      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
+      f.restore();
+      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0); ['#2a2145', '#9C7DFF', '#E6DBFF', '#5a4a8a', '#2a2145'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.015, bw * 1.04, R * 0.095, 0, 0, Math.PI * 2); f.fill();
+      f.fillStyle = '#120b20'; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.005, bw * 1.005, R * 0.08, 0, 0, Math.PI * 2); f.fill();
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh - R * 0.005, bw, R * 0.08, 0, Math.PI * 0.02, Math.PI * 0.98); f.lineTo(cx - bw, bt + bh - R * 0.005); f.fill();
+      f = gCache.plate.getContext('2d');
+      var bt = cy + R * 0.84, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07;
+      g = f.createLinearGradient(0, py0, 0, py0 + ph); g.addColorStop(0, '#B59EFF'); g.addColorStop(1, '#7F5FE6'); f.fillStyle = g;
+      f.beginPath(); if (f.roundRect) f.roundRect(px0, py0, pw, ph, R * 0.04); else f.rect(px0, py0, pw, ph); f.fill();
+      if (logoImg) { var lw2 = pw * 0.62, lh2 = lw2 * logoImg.height / logoImg.width; f.drawImage(logoImg, cx - lw2 / 2, py0 + ph / 2 - lh2 / 2, lw2, lh2); }
+      // a glass bezel and a soft ring that breathes out, so it reads as a button
+      var bz = R * 0.022, rx0 = px0 - bz, ry0 = py0 - bz, rw0 = pw + bz * 2, rh0 = ph + bz * 2, rad = R * 0.055;
+      g = f.createLinearGradient(0, ry0, 0, ry0 + rh0); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.45, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(201,182,255,.55)');
+      f.strokeStyle = g; f.lineWidth = Math.max(1.2, R * 0.012); rr(f, rx0, ry0, rw0, rh0, rad); f.stroke();
+      f.save(); rr(f, px0, py0, pw, ph, R * 0.04); f.clip();
+      g = f.createLinearGradient(0, py0, 0, py0 + ph * 0.55); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      f.fillStyle = g; f.beginPath(); f.ellipse(cx, py0, pw * 0.62, ph * 0.5, 0, 0, Math.PI * 2); f.fill(); f.restore();
+      // the soft lilac glow under the plate, as a sprite: faded in and out instead of a live shadow blur
+      var gw = Math.ceil(pw * dk + R * 0.6 * dk), gh = Math.ceil(ph * dk + R * 0.6 * dk), gc = gCache.glow = document.createElement('canvas');
+      gc.width = Math.max(1, gw); gc.height = Math.max(1, gh);
+      var gx = gc.getContext('2d'); gx.shadowColor = 'rgba(156,125,255,.9)'; gx.shadowBlur = R * 0.12 * dk; gx.shadowOffsetX = gw * 2;
+      gx.fillStyle = '#000'; rr(gx, (gw - pw * dk) / 2 - gw * 2, (gh - ph * dk) / 2, pw * dk, ph * dk, R * 0.04 * dk); gx.fill();
+      gCache.glowAt = { x: px0 - (gw / dk - pw) / 2, y: py0 - (gh / dk - ph) / 2, w: gw / dk, h: gh / dk };
+    }
+    function drawGlobe(time, dt, on) {
+      var dpr2 = dropB.dpr, W2 = dropCv.width, H2 = dropCv.height;
+      var G = globeG = on ? globeGeo() : null;
+      if (!on || !G) {                                                  // off: clear once, then leave the layers alone
+        if (gWasOn) { gWasOn = false; gBtn.hidden = true; gBack.width = gBack.height = gFront.width = gFront.height = 1; gCache.key = ''; }
+        return;
+      }
+      gWasOn = true; gBtn.hidden = false;
+      [gBack, gFront].forEach(function (c) { if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; } });
+      gbx.setTransform(1, 0, 0, 1, 0, 0); gbx.clearRect(0, 0, W2, H2); gfx.setTransform(1, 0, 0, 1, 0, 0); gfx.clearRect(0, 0, W2, H2);
+      var dk = dpr2 * dropB.s, cx = G.cx, cy = G.cy, R = G.R, g, i, ox0 = dpr2 * dropB.r.left, oy0 = dpr2 * dropB.r.top;
+      var key = [W2, H2, dk.toFixed(4), ox0.toFixed(1), oy0.toFixed(1), cx.toFixed(1), cy.toFixed(1), R.toFixed(1)].join('|');
+      if (gCache.key !== key) { gCache.key = key; globeStatic(G, dk, ox0, oy0, W2, H2); }
+      gbx.drawImage(gCache.back, 0, 0);
+      [gbx, gfx].forEach(function (c) { c.setTransform(dk, 0, 0, dk, ox0, oy0); });
+      var b = gbx;
+      b.save(); b.beginPath(); b.arc(cx, cy, R, 0, Math.PI * 2); b.clip();
       if (ornImg.length) gStreaks.forEach(function (st, k) {             // tiny ornaments of the theme floating in the glass
         var im = ornImg[k % ornImg.length], fl = reduce ? 0 : Math.sin(time * 0.8 + k) * R * 0.015;
         var px = cx + Math.cos(st.a) * st.d * R * 0.95, py = cy + Math.sin(st.a) * st.d * R * 0.95 + fl;   // all over the glass, the lower half too
@@ -1033,54 +1100,18 @@
         return true;
       });
       f.globalAlpha = 1;
-      g = f.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,20,.4)');
-      f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
-      g = f.createRadialGradient(cx - R * 0.4, cy - R * 0.5, 0, cx - R * 0.4, cy - R * 0.5, R * 0.7); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      f.fillStyle = g; f.fillRect(cx - R, cy - R, R * 2, R * 2);
-      f.lineCap = 'round';
-      f.strokeStyle = 'rgba(255,255,255,.45)'; f.lineWidth = R * 0.026; f.beginPath(); f.arc(cx, cy, R * 0.925, Math.PI * 1.08, Math.PI * 1.42); f.stroke();
-      f.lineWidth = R * 0.013; f.beginPath(); f.arc(cx, cy, R * 0.93, Math.PI * 1.47, Math.PI * 1.53); f.stroke();
-      f.strokeStyle = 'rgba(201,182,255,.3)'; f.lineWidth = R * 0.02; f.beginPath(); f.arc(cx, cy, R * 0.935, Math.PI * 0.12, Math.PI * 0.4); f.stroke();
-      for (i = 0; i < 40; i++) { var aa = Math.PI * (0.02 + i * 0.011); f.strokeStyle = 'hsla(' + (i * 9) + ',100%,70%,.16)'; f.lineWidth = R * 0.008; f.beginPath(); f.arc(cx, cy, R * 0.96, aa, aa + 0.012); f.stroke(); }
       f.restore();
-      ['rgba(255,80,200,.5)', 'rgba(80,255,220,.45)', 'rgba(140,120,255,.6)'].forEach(function (c, k) {   // the glass rim, a little prismatic
-        f.strokeStyle = c; f.lineWidth = Math.max(1, R * 0.006); f.beginPath(); f.arc(cx + (k - 1) * R * 0.004, cy + (k - 1) * R * 0.002, R - 1, 0, Math.PI * 2); f.stroke(); });
-      f.strokeStyle = 'rgba(255,255,255,.5)'; f.lineWidth = Math.max(1, R * 0.004); f.beginPath(); f.arc(cx, cy, R * 0.985, 0, Math.PI * 2); f.stroke();
-      // the base: a ribbed lilac metal ring
-      var bt = cy + R * 0.84, bw = R * 0.7, bh = R * 0.3;
-      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0);
-      ['#5a4a8a', '#c9b6ff', '#f4f0ff', '#9C7DFF', '#3c2f66', '#7F5FE6', '#d8ccff', '#5a4a8a'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
-      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI * 2); f.fill();
-      f.save(); f.beginPath(); f.moveTo(cx - bw * 0.93, bt); f.lineTo(cx - bw, bt + bh); f.ellipse(cx, bt + bh, bw, R * 0.09, 0, Math.PI, 0, true); f.lineTo(cx + bw * 0.93, bt);
-      f.ellipse(cx, bt, bw * 0.93, R * 0.07, 0, 0, Math.PI, false); f.closePath(); f.clip();
-      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
-      for (i = -30; i <= 30; i++) { var u = i / 30, px = cx + Math.sin(u * 1.35) * bw * 0.98;
-        f.fillStyle = 'rgba(20,10,40,' + (0.35 * (1 - Math.abs(u) * 0.4)) + ')'; f.fillRect(px - R * 0.005, bt + R * 0.04, R * 0.012 * (1 - Math.abs(u) * 0.7), bh - R * 0.03); }
-      g = f.createLinearGradient(0, bt, 0, bt + bh + R * 0.08); g.addColorStop(0, 'rgba(255,255,255,.25)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
-      f.fillStyle = g; f.fillRect(cx - bw, bt - R * 0.1, bw * 2, bh + R * 0.25);
-      f.restore();
-      g = f.createLinearGradient(cx - bw, 0, cx + bw, 0); ['#2a2145', '#9C7DFF', '#E6DBFF', '#5a4a8a', '#2a2145'].forEach(function (c, k, arr) { g.addColorStop(k / (arr.length - 1), c); });
-      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.015, bw * 1.04, R * 0.095, 0, 0, Math.PI * 2); f.fill();
-      f.fillStyle = '#120b20'; f.beginPath(); f.ellipse(cx, bt + bh + R * 0.005, bw * 1.005, R * 0.08, 0, 0, Math.PI * 2); f.fill();
-      f.fillStyle = g; f.beginPath(); f.ellipse(cx, bt + bh - R * 0.005, bw, R * 0.08, 0, Math.PI * 0.02, Math.PI * 0.98); f.lineTo(cx - bw, bt + bh - R * 0.005); f.fill();
-      // the button in the middle: a glowing lilac plate with the e.
-      var pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(time * 2.4);
-      f.save(); f.shadowColor = 'rgba(156,125,255,' + (0.9 * pulse) + ')'; f.shadowBlur = R * 0.12 * dk;
-      g = f.createLinearGradient(0, py0, 0, py0 + ph); g.addColorStop(0, '#B59EFF'); g.addColorStop(1, '#7F5FE6'); f.fillStyle = g;
-      f.beginPath(); if (f.roundRect) f.roundRect(px0, py0, pw, ph, R * 0.04); else f.rect(px0, py0, pw, ph); f.fill(); f.restore();
-      if (logoImg) { var lw2 = pw * 0.62, lh2 = lw2 * logoImg.height / logoImg.width; f.drawImage(logoImg, cx - lw2 / 2, py0 + ph / 2 - lh2 / 2, lw2, lh2); }
-      // a glass bezel and a soft ring that breathes out, so it reads as a button
+      f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.front, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
+      var bt = cy + R * 0.84, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = reduce ? 1 : 0.75 + 0.25 * Math.sin(time * 2.4);
+      var ga = gCache.glowAt; f.globalAlpha = pulse; f.drawImage(gCache.glow, ga.x, ga.y, ga.w, ga.h); f.globalAlpha = 1;
+      f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.plate, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
       var bz = R * 0.022, rx0 = px0 - bz, ry0 = py0 - bz, rw0 = pw + bz * 2, rh0 = ph + bz * 2, rad = R * 0.055;
-      function rr(c, x0, y0, w0, h0, r0) { c.beginPath(); if (c.roundRect) c.roundRect(x0, y0, w0, h0, r0); else c.rect(x0, y0, w0, h0); }
-      g = f.createLinearGradient(0, ry0, 0, ry0 + rh0); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.45, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(201,182,255,.55)');
-      f.strokeStyle = g; f.lineWidth = Math.max(1.2, R * 0.012); rr(f, rx0, ry0, rw0, rh0, rad); f.stroke();
-      f.save(); rr(f, px0, py0, pw, ph, R * 0.04); f.clip();
-      g = f.createLinearGradient(0, py0, 0, py0 + ph * 0.55); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      f.fillStyle = g; f.beginPath(); f.ellipse(cx, py0, pw * 0.62, ph * 0.5, 0, 0, Math.PI * 2); f.fill(); f.restore();
       if (!reduce) { var ph2 = (time * 0.7) % 1, grow = R * 0.06 * ph2;
         f.strokeStyle = 'rgba(201,182,255,' + (0.7 * (1 - ph2)) + ')'; f.lineWidth = Math.max(1, R * 0.008); rr(f, rx0 - grow, ry0 - grow, rw0 + grow * 2, rh0 + grow * 2, rad + grow); f.stroke(); }
       var sc2 = dropB.s, rl = dropB.r.left, rt = dropB.r.top;
-      gBtn.style.left = (rl + px0 * sc2) + 'px'; gBtn.style.top = (rt + py0 * sc2) + 'px'; gBtn.style.width = (pw * sc2) + 'px'; gBtn.style.height = (ph * sc2) + 'px';
+      var bk2 = [rl + px0 * sc2, rt + py0 * sc2, pw * sc2, ph * sc2].map(function (v) { return v.toFixed(1); }).join();
+      if (bk2 !== gBtnKey) { gBtnKey = bk2;
+      gBtn.style.left = (rl + px0 * sc2) + 'px'; gBtn.style.top = (rt + py0 * sc2) + 'px'; gBtn.style.width = (pw * sc2) + 'px'; gBtn.style.height = (ph * sc2) + 'px'; }
     }
     // a popping kernel: swells, bursts, then grows back
     function popScale(u) {
@@ -1604,7 +1635,7 @@
     var W = 0, H = 0, dpr = 1, flakes = [], dots = [];
     var api = { snow: true, light: false, grid: '#6196FF' };
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = 1;                                   // whole-pixel squares: drawn at 1x, scaled up crisp (image-rendering)
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       flakes = []; dots = [];
@@ -1935,7 +1966,7 @@
     var cv = $('trail'), ctx = cv.getContext('2d'), dpr = 1, W = 0, H = 0;
     var pts = [], mouse = null, overUI = false, LIFE = 0.55; // seconds a piece of line stays
     function size() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = window.innerWidth; H = window.innerHeight; drawnKey = "";
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     }
     window.addEventListener('resize', size); size();
@@ -1947,9 +1978,13 @@
     });
     document.addEventListener('pointerleave', function () { mouse = null; });
     document.documentElement.addEventListener('mouseleave', function () { mouse = null; });
+    var drawnKey = '';
     function frame() {
       var now = performance.now() / 1000;
       while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      var k0 = pts.length ? 'x' + now : (mouse && !overUI ? Math.round(mouse.x) + ',' + Math.round(mouse.y) : '');
+      if (k0 === drawnKey) { requestAnimationFrame(frame); return; }   // nothing changed: leave it
+      drawnKey = k0;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
