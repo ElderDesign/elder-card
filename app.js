@@ -501,7 +501,7 @@
     var layerImgs = [];
     LAYERED.tiers.forEach(function (t, i) { hiRes('assets/trees/layer' + (i + 1) + '.svg', 1400, function (c) { layerImgs[i] = c; }); });
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
-    var tierT = [], tierK = 1, tierOy = 0;
+    var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0;
     function warp(x, y) {
       if (!model || model.key !== 'L' || !tierT.length) return { x: x, y: y, rot: 0 };
       var ys = (y - tierOy) / tierK, ti = 0;
@@ -674,7 +674,7 @@
       ctx.restore();
       if (flat) drawBase('front', ox, oy, cell);
       hopOn();
-      api.hits = [];
+      api.hits = []; var front = [];                                   // front: ornaments facing us, any of which may fall off on a landing
       var fct = api.sizeFactor;
       if (api.full && ornImg.length && model.full) {
         var vis = [];
@@ -689,6 +689,7 @@
           ctx.globalAlpha = Math.min(1, (c + 0.2) * 2.5);
           ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot + p.rot + (reduce ? 0 : Math.sin(time * 1.2 + p.ph) * 0.08));
           ctx.drawImage(fim, -fw / 2, -fh / 2, fw, fh); ctx.restore();
+          if (c > 0.6) front.push([fim, x, y, fw, fh]);
         }
         ctx.globalAlpha = 1;
       }
@@ -700,7 +701,7 @@
           x = q.x; y = q.y;
           ctx.globalAlpha = Math.min(1, (c - 0.08) * 5);
           ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
-          if (c > 0.3) api.hits.push({ auto: i, x: x, y: y, r: Math.max(w * 0.55, cell * 1.5) });
+          if (c > 0.3) { api.hits.push({ auto: i, x: x, y: y, r: Math.max(w * 0.55, cell * 1.5) }); front.push([im, x, y, w, h]); }
         }
         ctx.globalAlpha = 1;
       }
@@ -714,7 +715,7 @@
         var wq = warp(px, py); px = wq.x; py = wq.y;
         ctx.globalAlpha = Math.min(1, (cc - 0.08) * 5);
         ctx.drawImage(im, px - w / 2, py - h / 2, w, h);
-        if (cc > 0.3) api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5) });
+        if (cc > 0.3) { api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5) }); front.push([im, px, py, w, h]); }
       });
       ctx.globalAlpha = 1;
       if (api.lights) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
@@ -722,7 +723,7 @@
       var tip = model.ring[model.first];
       if (tip) {
         var tx = ox + (tip[0] + (flat ? dxAt(model.first) : 0)) * cell, ty = oy + (model.first + 1.2) * cell;
-        var tq = warp(tx, ty), R = treeW * 0.045;
+        var tq = warp(tx, ty), R = treeW * 0.068;
         var now = performance.now(), on2 = api.starLit && api.starLit > (api.starOff || 0);
         var lit = reduce ? 1 : on2 ? Math.min(1, (now - api.starLit) / 200) : api.starOff ? Math.max(0, 1 - (now - api.starOff) / 700) : 0;   // fades out as the comet sets off, back on when it arrives
         var flare = (!reduce && on2) ? Math.max(0, 1 - (now - api.starLit) / 1600) : 0;
@@ -755,6 +756,32 @@
         ctx.restore(); ctx.globalAlpha = 1;
       }
       ctx.restore();                                                    // end of the hop
+      if (cv === api.canvas) {                                          // not in the little previews
+      // on landing, now and then an ornament shakes loose, drops into the snow and melts away
+      var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
+      lastHopU = hp.u === undefined ? -1 : hp.u;
+      if (landed && front.length && !reduce) {
+        var nd = Math.random() < 0.35 ? 2 : 1;
+        for (var di = 0; di < nd; di++) {
+          var src = front[(Math.random() * front.length) | 0];
+          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: (Math.random() - 0.5) * treeW * 0.25, vy: -treeW * 0.12,
+            rot: 0, vr: (Math.random() - 0.5) * 6, ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
+        }
+      }
+      var dtD = Math.min(0.05, Math.max(0, time - (lastDropT || time))); lastDropT = time;
+      drops = drops.filter(function (d) {
+        if (!d.rest) {
+          d.vy += treeW * 2.4 * dtD; d.x += d.vx * dtD; d.y += d.vy * dtD; d.rot += d.vr * dtD;
+          if (d.y + d.h * 0.3 >= d.ground) { d.y = d.ground - d.h * 0.3; if (d.vy > treeW * 0.3) { d.vy *= -0.3; d.vx *= 0.5; d.vr *= 0.5; } else d.rest = time; }
+        }
+        var al = d.rest ? 1 - (time - d.rest) / 1.6 : 1;                  // settles, then sinks into the snow
+        if (al <= 0) return false;
+        ctx.save(); ctx.globalAlpha = al; ctx.translate(d.x, d.y + (d.rest ? (1 - al) * d.h * 0.4 : 0)); ctx.rotate(d.rot);
+        ctx.drawImage(d.im, -d.w / 2, -d.h / 2, d.w, d.h); ctx.restore();
+        return true;
+      });
+      ctx.globalAlpha = 1;
+      }
     }
     var PLACED_SIZE = 0.1, placedCache = {};
     function placedImg(k) {
@@ -1116,10 +1143,10 @@
   }
   // crouch, spring up stretched, land squashed, settle (u: 0..1 through one hop; y is a share of the tree's height)
   function hopKeys(u) {
-    var K = [[0, 0, 1, 1], [0.143, 0, 1.1, 0.84], [0.214, 0, 1.12, 0.82], [0.393, -0.08, 0.93, 1.1], [0.536, -0.09, 0.97, 1.03], [0.679, 0, 1.14, 0.8], [0.786, 0, 0.96, 1.05], [0.893, 0, 1.02, 0.98], [1, 0, 1, 1]];
+    var K = [[0, 0, 1, 1], [0.143, 0, 1.1, 0.84], [0.214, 0, 1.12, 0.82], [0.393, -0.022, 0.93, 1.1], [0.536, -0.026, 0.97, 1.03], [0.679, 0, 1.14, 0.8], [0.786, 0, 0.96, 1.05], [0.893, 0, 1.02, 0.98], [1, 0, 1, 1]];
     for (var i = 1; i < K.length; i++) if (u <= K[i][0]) {
       var a = K[i - 1], b = K[i], f = (u - a[0]) / (b[0] - a[0]); f = f * f * (3 - 2 * f);
-      return { y: a[1] + (b[1] - a[1]) * f, sx: a[2] + (b[2] - a[2]) * f, sy: a[3] + (b[3] - a[3]) * f };
+      return { u: u, y: a[1] + (b[1] - a[1]) * f, sx: a[2] + (b[2] - a[2]) * f, sy: a[3] + (b[3] - a[3]) * f };
     }
     return { y: 0, sx: 1, sy: 1 };
   }
