@@ -593,7 +593,7 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
-      var P = isWild() ? 2.2 : 5.5, W0 = isWild() ? 0.3 : 0.72;      // the wild tree hops all the time
+      var P = isWild() ? 4 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
       var p = ((time - 2.5) % P + P) % P / P;
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
       return hopKeys((p - W0) / (1 - W0));
