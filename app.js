@@ -420,6 +420,12 @@
       return (spinCache[id] = d);
     }
     function drawFlatSpin(key, ox, oy, dw, dh) {
+      // the Figma tree is drawn whole and unbroken (turning its texture row by row tore it into strips);
+      // the ornaments and lights still turn around it
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(model.flatImg, ox, oy, dw, dh);
+    }
+    function drawFlatSpinOld(key, ox, oy, dw, dh) {
       var w = Math.max(8, Math.round(Math.min(dw, 2400 * model.flatImg.width / model.flatImg.height))), h = Math.round(w * dh / dw);
       var d = spinData(key, model.flatImg, w, h); if (!d) return;
       var cp = Math.cos(phi - 0.35), sp = Math.sin(phi - 0.35), px = d.px, o32 = d.o32;
