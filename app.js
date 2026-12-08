@@ -96,7 +96,7 @@
     fullOut: (params.get('fo') || '').split('.').filter(function (v) { return /^\d+$/.test(v); }).map(Number).slice(0, 600),   // fill ornaments thrown off
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
-    osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
+    osz: pick('osz', { s: 1, m: 1 }, 'm'),
     glass: false, // the glass look on the title is gone
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
     look: params.get('look') === 'layered' ? 'digital' : 'flat',   // first visit: the Classic flat tree
@@ -202,7 +202,7 @@
   $('orn-random').addEventListener('click', function () {
     var themed = themeKeys(state.theme);
     var any = function (list) { return list[(Math.random() * list.length) | 0]; };
-    var n = 70 + ((Math.random() * 16) | 0), list = [], sizes = [OSZ.s.w, OSZ.m.w, OSZ.m.w, OSZ.l.w];
+    var n = 70 + ((Math.random() * 16) | 0), list = [], sizes = [OSZ.s.w, OSZ.m.w, OSZ.m.w];
     for (var j = 0; j < n; j++) {
       var key = any(themed);
       var fy = 0.16 + 0.76 * ((j + Math.random()) / n);              // even spread from top to bottom
@@ -824,7 +824,7 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : (o.s || PLACED_SIZE)) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : Math.min(o.s || PLACED_SIZE, OSZ.m.w)) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         var wq = warp(px, py); px = wq.x; py = wq.y;
@@ -1850,7 +1850,7 @@
     function openOrnMenu(i, x, y) {
       menuIdx = i;
       var cur = state.placed[i] && state.placed[i].s, near = 'm';
-      ['s', 'm', 'l'].forEach(function (k) { if (cur && Math.abs(OSZ[k].w - cur) < Math.abs(OSZ[near].w - cur)) near = k; });
+      ['s', 'm'].forEach(function (k) { if (cur && Math.abs(OSZ[k].w - cur) < Math.abs(OSZ[near].w - cur)) near = k; });
       menuEl.querySelectorAll('[data-size]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.size === near ? 'true' : 'false'); });
       menuEl.hidden = false;
       var r = menuEl.getBoundingClientRect();
