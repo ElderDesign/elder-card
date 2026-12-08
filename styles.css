@@ -387,12 +387,14 @@ body.look-layered #trees { display: none; }
 /* a happy little hop every few seconds (squash, jump, land) */
 .tree-cv { transform-origin: 50% 90%; animation: hop 5.5s cubic-bezier(.3, 0, .3, 1) 2.5s infinite; }
 @keyframes hop {
-  0%, 78%, 100% { transform: translateY(0) scale(1, 1); }
-  81% { transform: translateY(0) scale(1.05, .93); }
-  86% { transform: translateY(-5%) scale(.96, 1.05); }
-  90% { transform: translateY(-6%) scale(.98, 1.02); }
-  94% { transform: translateY(0) scale(1.06, .92); }
-  97% { transform: translateY(0) scale(.99, 1.02); }
+  0%, 72%, 100% { transform: translateY(0) scale(1, 1); }
+  76% { transform: translateY(0) scale(1.1, .84); }       /* crouches down... */
+  78% { transform: translateY(0) scale(1.12, .82); }
+  83% { transform: translateY(-8%) scale(.93, 1.1); }     /* ...springs up, stretched */
+  87% { transform: translateY(-9%) scale(.97, 1.03); }
+  91% { transform: translateY(0) scale(1.14, .8); }       /* lands and squashes */
+  94% { transform: translateY(0) scale(.96, 1.05); }
+  97% { transform: translateY(0) scale(1.02, .98); }
 }
 @media (prefers-reduced-motion: reduce) { .tree-cv { animation: none; } }
 

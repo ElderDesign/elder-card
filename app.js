@@ -1137,8 +1137,8 @@
   // one frame of the card; t = seconds since the start (moves the snow and the top e)
   // the tree's hop in the video, the same shape as the CSS one on screen: two hops in the 6 s clip
   function hopAt(t) {
-    var K = [[0, 0, 1, 1], [0.14, 0, 1.05, 0.93], [0.36, -0.05, 0.96, 1.05], [0.55, -0.06, 0.98, 1.02], [0.73, 0, 1.06, 0.92], [0.86, 0, 0.99, 1.02], [1, 0, 1, 1]];
-    var D = 1.2, starts = [1.2, 4.0], u = -1;
+    var K = [[0, 0, 1, 1], [0.143, 0, 1.1, 0.84], [0.214, 0, 1.12, 0.82], [0.393, -0.08, 0.93, 1.1], [0.536, -0.09, 0.97, 1.03], [0.679, 0, 1.14, 0.8], [0.786, 0, 0.96, 1.05], [0.893, 0, 1.02, 0.98], [1, 0, 1, 1]];
+    var D = 1.54, starts = [1.2, 4.0], u = -1;
     starts.forEach(function (s0) { if (t >= s0 && t < s0 + D) u = (t - s0) / D; });
     if (u < 0 || reduce) return { y: 0, sx: 1, sy: 1 };
     for (var i = 1; i < K.length; i++) if (u <= K[i][0]) {
