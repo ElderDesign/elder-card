@@ -733,15 +733,25 @@
       if (tip) {
         var tx = ox + (tip[0] + (flat ? dxAt(model.first) : 0)) * cell, ty = oy + (model.first + 1.2) * cell;
         var tq = warp(tx, ty), R = treeW * 0.045;
-        var lit = reduce ? 1 : (api.starLit ? Math.min(1, (performance.now() - api.starLit) / 350) : 0);
-        var flare = (!reduce && api.starLit) ? Math.max(0, 1 - (performance.now() - api.starLit) / 1400) : 0;
+        var now = performance.now(), on2 = api.starLit && api.starLit > (api.starOff || 0);
+        var lit = reduce ? 1 : on2 ? Math.min(1, (now - api.starLit) / 200) : api.starOff ? Math.max(0, 1 - (now - api.starOff) / 700) : 0;   // fades out as the comet sets off, back on when it arrives
+        var flare = (!reduce && on2) ? Math.max(0, 1 - (now - api.starLit) / 1600) : 0;
+        flare = flare * flare;
         var tw2 = reduce ? 1 : 0.85 + 0.15 * Math.sin(time * 2.4);
         ctx.save(); ctx.translate(tq.x, tq.y - R * 0.75); ctx.rotate(tq.rot);
         if (lit > 0) {
-          var gs = R * (3.2 + flare * 5) * tw2;
+          var gs = R * (3.2 + flare * 14) * tw2;
           ctx.globalAlpha = lit * (0.55 + flare * 0.45);
           ctx.drawImage(sprite('#FFE9B8'), -gs / 2, -gs / 2, gs, gs);
+          if (flare > 0) {                                                 // the moment it lights: a burst of thin rays
+            ctx.strokeStyle = 'rgba(255,246,226,' + flare + ')'; ctx.lineWidth = Math.max(1, R * 0.06);
+            for (var ri = 0; ri < 12; ri++) {
+              var ra = ri * Math.PI / 6 + 0.26, rl = R * (1.4 + (1 - flare) * 7) * (ri % 2 ? 0.6 : 1);
+              ctx.beginPath(); ctx.moveTo(Math.cos(ra) * R * 1.1, Math.sin(ra) * R * 1.1); ctx.lineTo(Math.cos(ra) * rl, Math.sin(ra) * rl); ctx.stroke();
+            }
+          }
         }
+        ctx.scale(1 + flare * 0.7, 1 + flare * 0.7);                       // the star pops as it lights
         ctx.beginPath();
         for (var si = 0; si < 10; si++) {
           var sr = si % 2 ? R * 0.45 : R, sa = -Math.PI / 2 + si * Math.PI / 5;
@@ -848,13 +858,13 @@
     if (reduce || !orbitBack || orbiting) return;                     // one comet at a time
     orbiting = true;
     var head = document.createElement('span'); head.className = 'orbit-head';
-    if (!keepStar) tree.starLit = 0;                                   // a new tree: the star goes dark until the comet gets there
+    tree.starOff = performance.now() + (delay || 0);                   // the star goes dark until the comet gets there
     var T = 4300, t0 = performance.now() + (delay || 0), last = 0, TURNS = 2;
     function step(now) {
       var k = (now - t0) / T;
       if (k < 0) { orbitRaf = requestAnimationFrame(step); return; }
       if (k >= 1) { head.remove(); orbiting = false; return; }
-      if (k >= 0.8 && !tree.starLit) tree.starLit = performance.now();   // the comet reaches the tip: the star lights up
+      if (k >= 0.8 && !(tree.starLit > tree.starOff)) tree.starLit = performance.now();   // the comet reaches the tip: the star lights up
       var r = wrap.getBoundingClientRect();
       // 0-0.8: two turns spiralling up the tree, closing in on the tip at the end; then it carries on straight up and off the screen
       var SP = 0.8, kk = Math.min(1, k / SP);
@@ -1592,6 +1602,7 @@
   document.body.classList.toggle('look-layered', state.look === 'digital');
   renderTree(false);
   orbitTree(900);
+  setInterval(function () { if (!document.hidden) orbitTree(0); }, 8000);   // the comet keeps coming round every few seconds
   apply();
   // colour transitions only after the first paint, so a card opens in its own colours
   requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('ready'); }); });
