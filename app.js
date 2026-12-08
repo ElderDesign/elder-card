@@ -344,15 +344,15 @@
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
         var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        for (var fj = first + 1, li2 = 0; fj <= lastRow; fj += OS * 0.42, li2++) {
+        for (var fj = first + 1, li2 = 0; fj <= lastRow; fj += OS * 0.3, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
-          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.5)));
+          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(4, Math.round(Math.PI * 2 * fr / (OS * 0.36)));
           for (var fq = 0; fq < fn; fq++) {
             // scattered, not in rows: random element, nudged around, its own size and tilt (seeded, so every visit looks the same)
             var fjj = Math.max(first + 0.5, Math.min(lastRow, fj + (rnd() - 0.5) * OS * 0.5)), jr2 = nearest(Math.round(fjj));
             if (jr2 < 0) jr2 = jr;
             full.push({ a: (fq + rnd() * 0.8) / fn * Math.PI * 2 + rnd() * 6.28, j: fjj, jr: jr2, cx: ring[jr2][0], r: ring[jr2][1] * 1.02,
-              slot: (rnd() * 3) | 0, ph: rnd() * 6.28, sz: 0.8 + rnd() * 0.45, rot: (rnd() - 0.5) * 0.9 });
+              slot: (rnd() * 3) | 0, ph: rnd() * 6.28, sz: 0.9 + rnd() * 0.4, rot: (rnd() - 0.5) * 0.9 });
             fslot++;
           }
         }
@@ -763,9 +763,11 @@
       if (landed && front.length && !reduce) {
         var nd = Math.random() < 0.35 ? 2 : 1;
         for (var di = 0; di < nd; di++) {
-          var src = front[(Math.random() * front.length) | 0];
-          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: (Math.random() - 0.5) * treeW * 0.25, vy: -treeW * 0.12,
-            rot: 0, vr: (Math.random() - 0.5) * 6, ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
+          var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
+          var pool = upper.length ? upper : front, src = pool[(Math.random() * pool.length) | 0];
+          var side = src[1] < footX ? -1 : 1;                                // flung out to its own side
+          drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: side * treeW * (0.35 + Math.random() * 0.3), vy: -treeW * (0.35 + Math.random() * 0.2),
+            rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
         }
       }
       var dtD = Math.min(0.05, Math.max(0, time - (lastDropT || time))); lastDropT = time;
