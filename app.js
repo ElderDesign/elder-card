@@ -349,7 +349,7 @@
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
         var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        for (var fj = first + (lastRow - first) * 0.09, li2 = 0; fj <= lastRow; fj += OS * 0.34, li2++) {
+        for (var fj = first + (lastRow - first) * 0.035, li2 = 0; fj <= lastRow; fj += OS * 0.34, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
           var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.42)));
           for (var fq = 0; fq < fn; fq++) {
@@ -471,7 +471,7 @@
       ctx.save();
       if (api.base === 'cube') {
         if (layer !== 'back') { ctx.restore(); return; }
-        var bh = hw * 0.5, bw = bh / 2, d = bw * 0.5, top = by - hw * 0.04 + d * 0.9;   // a cube: square front, its top face just under the tree's foot
+        var bh = hw * 0.5, bw = bh / 2, d = bw * 0.5, top = by - hw * 0.13 + d * 0.9;   // raised: the tree's foot sits on the cube's top   // a cube: square front, its top face just under the tree's foot
         // top face (lighter), front face (lilac), a thin bone edge, the e. on the front
         ctx.fillStyle = '#CDBEFF';
         ctx.beginPath(); ctx.moveTo(cx - bw, top); ctx.lineTo(cx + bw, top); ctx.lineTo(cx + bw - d, top - d * 0.9); ctx.lineTo(cx - bw + d, top - d * 0.9); ctx.closePath(); ctx.fill();
@@ -479,7 +479,7 @@
         ctx.fillStyle = fg; ctx.fillRect(cx - bw, top, bw * 2, bh);
         ctx.fillStyle = grainPattern(); ctx.fillRect(cx - bw, top - d, bw * 2, bh + d);
         ctx.strokeStyle = 'rgba(230,232,224,.7)'; ctx.lineWidth = Math.max(1, cell * 0.12); ctx.strokeRect(cx - bw, top, bw * 2, bh);
-        if (logoImg) { var lw = bh * 0.9, lh = lw * logoImg.height / logoImg.width; ctx.drawImage(logoImg, cx - lw / 2, top + bh / 2 - lh / 2 + bh * 0.04, lw, lh); }
+        if (logoImg) { var lw = bh * 0.6, lh = lw * logoImg.height / logoImg.width; ctx.drawImage(logoImg, cx - lw / 2, top + bh / 2 - lh / 2 + bh * 0.04, lw, lh); }
         ctx.restore(); return;
       }
       // snow: a soft mound behind the foot, and a front lip that the tree sinks into
@@ -586,7 +586,7 @@
         ctx.globalAlpha = Math.min(1, (c + 0.05) * 4) * (back ? 0.15 : 0.35);
         ctx.fillRect(q.x - ws / 2, q.y - ws / 2, ws, ws);
       }
-      var pop = (api.full || isWild()) && !back ? 1.35 : 1;                            // a touch stronger over a full tree, to show among the ornaments
+      var pop = api.full && !back ? 1.35 : 1;                            // a touch stronger over a full tree, to show among the ornaments
       var glowS = sprite('#FFE9B8'), core = Math.max(0.9, cell * (back ? 0.13 : 0.18) * pop);   // tiny points, a soft small glow
       for (i = 0; i < model.bulbs.length; i++) {
         p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang) * side; if (c < -0.05) continue;
@@ -717,7 +717,7 @@
       hopOn();
       api.hits = []; var front = [];                                   // front: ornaments facing us, any of which may fall off on a landing
       var fct = api.sizeFactor;
-      var fullOn = api.full || isWild();                                // the wild tree is always full
+      var fullOn = api.full;                                            // (the wild tree starts full, but Remove all still works)
       if (fullOn && ornImg.length && model.full) {
         var vis = [];
         // side ones first, then the ones facing us in a fixed random order: nothing swaps places down the middle as the tree turns
@@ -1074,6 +1074,7 @@
     var themeChanged = changes.theme && changes.theme !== state.theme;
     if (themeChanged && !changes.orn) changes.orn = [];               // a theme brings its own ornaments
     var ornChanged = !!changes.orn;
+    if (changes.tree && TREES[changes.tree] && TREES[changes.tree].wild && changes.tree !== state.tree) { changes.full = true; changes.baubles = true; }   // the wild tree comes full
     if ((changes.tree && changes.tree !== state.tree) || (changes.full === true && !state.full)) changes.fullOut = [];   // a new tree or a fresh fill is complete again
     for (var k in changes) state[k] = changes[k];
     if (treeChanged) {
