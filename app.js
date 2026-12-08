@@ -90,6 +90,7 @@
     baubles: params.get('baubles') !== '0',
     full: params.get('full') !== '0',                  // first visit: the whole tree filled
     base: params.get('base') === 'cube' ? 'cube' : 'snow',
+    fullOut: (params.get('fo') || '').split('.').filter(function (v) { return /^\d+$/.test(v); }).map(Number).slice(0, 600),   // fill ornaments thrown off
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
     osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
@@ -348,14 +349,14 @@
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
         var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        for (var fj = first + 1, li2 = 0; fj <= lastRow; fj += OS * 0.3, li2++) {
+        for (var fj = first + (lastRow - first) * 0.09, li2 = 0; fj <= lastRow; fj += OS * 0.34, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
-          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(4, Math.round(Math.PI * 2 * fr / (OS * 0.36)));
+          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.42)));
           for (var fq = 0; fq < fn; fq++) {
             // scattered, not in rows: random element, nudged around, its own size and tilt (seeded, so every visit looks the same)
             var fjj = Math.max(first + 0.5, Math.min(lastRow, fj + (rnd() - 0.5) * OS * 0.5)), jr2 = nearest(Math.round(fjj));
             if (jr2 < 0) jr2 = jr;
-            full.push({ a: (fq + rnd() * 0.8) / fn * Math.PI * 2 + rnd() * 6.28, j: fjj, jr: jr2, cx: ring[jr2][0], r: ring[jr2][1] * 1.02,
+            full.push({ idx: full.length, a: (fq + rnd() * 0.8) / fn * Math.PI * 2 + rnd() * 6.28, j: fjj, jr: jr2, cx: ring[jr2][0], r: ring[jr2][1] * 1.02,
               slot: (rnd() * 3) | 0, ord: rnd(), ph: rnd() * 6.28, sz: 0.9 + rnd() * 0.4, rot: (rnd() - 0.5) * 0.9 });
             fslot++;
           }
@@ -530,7 +531,8 @@
     }
     tierSpec('L');
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
-    var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null;
+    var tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null, lastGround = null;
+    api.fullOut = {};
     function warp(x, y) {
       if (!model || !curSpec || !tierT.length) return { x: x, y: y, rot: 0 };
       var ys = (y - tierOy) / tierK, ti = 0;
@@ -720,7 +722,7 @@
         var vis = [];
         // side ones first, then the ones facing us in a fixed random order: nothing swaps places down the middle as the tree turns
         var wildT = isWild();                                            // the wild tree: a little sparser and smaller, so its purple shows
-        for (i = 0; i < model.full.length; i++) { p = model.full[i]; if (wildT && p.ord > 0.68) continue; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
+        for (i = 0; i < model.full.length; i++) { p = model.full[i]; if ((wildT && p.ord > 0.68) || api.fullOut[p.idx]) continue; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
         vis.sort(function (u, v) { return u[2] - v[2]; });
         var fw0 = 0.085 * treeW * fct * (wildT ? 0.85 : 1);
         for (i = 0; i < vis.length; i++) {
@@ -732,6 +734,7 @@
           ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot + p.rot + (reduce ? 0 : Math.sin(time * 1.2 + p.ph) * 0.08));
           ctx.drawImage(fim, -fw / 2, -fh / 2, fw, fh); ctx.restore();
           if (c > 0.6) front.push([fim, x, y, fw, fh]);
+          if (c > 0.3) api.hits.push({ full: p.idx, slot: p.slot, im: fim, x: x, y: y, w: fw, h: fh, r: fw * 0.45 });   // can be clicked off the tree
         }
         ctx.globalAlpha = 1;
       }
@@ -792,12 +795,13 @@
         }
         ctx.closePath();
         ctx.globalAlpha = 1;
-        ctx.fillStyle = lit > 0 ? 'rgba(255,246,226,' + (0.25 + 0.75 * lit) + ')' : 'rgba(205,190,255,.25)';
+        ctx.fillStyle = 'rgba(255,246,226,' + (0.45 + 0.55 * lit) + ')';
         ctx.fill();
-        ctx.lineWidth = Math.max(1, R * 0.08); ctx.strokeStyle = lit > 0 ? 'rgba(255,233,184,.9)' : 'rgba(205,190,255,.55)'; ctx.stroke();
+        ctx.lineWidth = Math.max(1, R * 0.08); ctx.strokeStyle = 'rgba(255,233,184,' + (0.6 + 0.3 * lit) + ')'; ctx.stroke();
         ctx.restore(); ctx.globalAlpha = 1;
       }
       ctx.restore();                                                    // end of the hop
+      if (cv === api.canvas) { lastGround = { footY: footY, cell: cell, treeW: treeW }; }
       if (cv === api.canvas) {                                          // not in the little previews
       // on landing, now and then an ornament shakes loose, drops into the snow and melts away
       var landed = hp.u !== undefined && hp.u >= 0.68 && !(lastHopU >= 0.68 && lastHopU < 1);
@@ -893,6 +897,14 @@
     api.nudge = function (d) { phi += d; };
     api.setTopper = function (src) { crisp(src, function (c) { if (c) topImg = c; }); };
     // a still picture of a tree exactly as it is drawn here, for the tree chips in the panel
+    // throw an ornament off the tree: from where it hung (a click) or from where it was let go (a drag), at that speed
+    api.fling = function (im, x, y, w, h, vx, vy) {
+      if (!lastGround || !im) return;
+      var g = lastGround, side = vx < 0 ? -1 : 1;
+      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, rot: 0, vr: side * (5 + Math.random() * 5),
+        ground: g.footY - g.cell * (0.5 + Math.random() * 1.5), t: 0, rest: 0 });
+    };
+    api.toCanvas = function (cx, cy) { return toCanvas(cx, cy); };
     api.preview = function (key, hpx, cb) {
       build(key, function (m) {
         var t = TREES[key], h = hpx, w = h * t.ar;
@@ -1014,6 +1026,7 @@
     var AUTO_PAL = { brown: 'green', black: 'green' };
     var pal = state.tcol === 'green' ? 'green' : state.grid === 'gradient' ? 'brown' : state.grid === 'pleats' ? 'mint' : AUTO_PAL[state.bg] || 'green';
     if (tree.palette !== pal) { tree.palette = pal; if (typeof refreshPreviews === 'function') refreshPreviews(); }
+    tree.fullOut = {}; state.fullOut.forEach(function (i) { tree.fullOut[i] = 1; });
     tree.full = state.full; $('orn-full').setAttribute('aria-pressed', state.full ? 'true' : 'false');
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     $('osz').value = state.osz;
@@ -1061,6 +1074,7 @@
     var themeChanged = changes.theme && changes.theme !== state.theme;
     if (themeChanged && !changes.orn) changes.orn = [];               // a theme brings its own ornaments
     var ornChanged = !!changes.orn;
+    if ((changes.tree && changes.tree !== state.tree) || (changes.full === true && !state.full)) changes.fullOut = [];   // a new tree or a fresh fill is complete again
     for (var k in changes) state[k] = changes[k];
     if (treeChanged) {
       if (qr && qr.mode === 'qr') { renderTree(false); qr.toTree(); } else renderTree(true);
@@ -1081,6 +1095,7 @@
     if (!state.snow) p.set('snow', '0');
     if (!state.baubles) p.set('baubles', '0');
     if (!state.full) p.set('full', '0');
+    if (state.fullOut.length) p.set('fo', state.fullOut.join('.'));
     if (state.base === 'cube') p.set('base', 'cube');
     if (!state.lights) p.set('lights', '0');
     if (state.orn.length) p.set('orn', state.orn.join('-'));
@@ -1519,12 +1534,16 @@
       if (!drag.on && Math.hypot(dx, dy) > 6) {
         drag.on = true;
         drag.ghost = ghostFor(drag.key);
+        if (drag.full) { tree.fullOut[drag.full.full] = 1; }               // it leaves the tree as soon as it is picked up
         if (drag.from >= 0) { var list = state.placed.slice(); list.splice(drag.from, 1); state.placed = list; }
         document.body.classList.add('dragging');
       }
       if (drag.on) {
         e.preventDefault();
         drag.ghost.style.transform = 'translate(' + (e.clientX - 24) + 'px,' + (e.clientY - 24) + 'px)';
+        var nowT = performance.now(), dtM = Math.max(8, nowT - (drag.lt || nowT - 16));   // how fast it is moving, to throw it
+        drag.vx = (e.clientX - (drag.lx || e.clientX)) / dtM * 1000; drag.vy = (e.clientY - (drag.ly || e.clientY)) / dtM * 1000;
+        drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = nowT;
       }
     }
     function end(e) {
@@ -1533,6 +1552,22 @@
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', end);
       document.removeEventListener('pointercancel', end);
+      if (d.full) {                               // an ornament of the full tree
+        var h0 = d.full, out = state.fullOut.concat([h0.full]);
+        if (d.ghost) { d.ghost.remove(); document.body.classList.remove('dragging'); }
+        blockClickUntil = Date.now() + 350;
+        var spot = d.on && e.type === 'pointerup' ? tree.spotAt(e.clientX, e.clientY) : null;
+        if (spot) {                                // moved to another spot on the tree
+          set({ fullOut: out, placed: state.placed.concat([{ k: d.key, fy: spot.fy, a: spot.a, s: OSZ[state.osz].w }]).slice(-40) });
+        } else {                                   // a click pops it off; a drag throws it the way it was going
+          var sc = tree.canvas.width / tree.canvas.getBoundingClientRect().width, q = d.on ? tree.toCanvas(e.clientX, e.clientY) : { x: h0.x, y: h0.y };
+          var side = d.on ? (d.vx || 0) : (Math.random() < 0.5 ? -1 : 1) * 300;
+          tree.fling(h0.im, q.x, q.y, h0.w, h0.h, side * sc * (d.on ? 1 : 1), (d.on ? Math.min(0, d.vy || 0) : -420) * sc);
+          set({ fullOut: out });
+          showToast('Ornament thrown out');
+        }
+        return;
+      }
       if (!d.on) {
         if (d.from >= 0) {                       // a plain click on an ornament on the tree: size or remove
           blockClickUntil = Date.now() + 350;
@@ -1601,6 +1636,16 @@
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
       if (!h) { spinStart(e); return; }
+      if (h.full !== undefined) {               // an ornament of the full tree: click to pop it off, drag to move or throw it
+        if (e.button > 0) return;
+        closeOrnMenu();
+        var keys = ornKeys();
+        drag = { key: keys[h.slot % keys.length], from: -1, full: h, x0: e.clientX, y0: e.clientY, on: false };
+        document.addEventListener('pointermove', move, { passive: false });
+        document.addEventListener('pointerup', end);
+        document.addEventListener('pointercancel', end);
+        return;
+      }
       var i = h.idx;
       if (h.auto !== undefined) {               // take over the automatic ornaments as individual ones
         var autos = tree.autoAsPlaced();
