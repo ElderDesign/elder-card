@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500;600&family=Fraunces:opsz,wght@9..144,300&family=DM+Serif+Display&family=Syne:wght@500&family=Bebas+Neue&display=swap">
-<link rel="stylesheet" href="styles.css?v=85">
+<link rel="stylesheet" href="styles.css?v=86">
 </head>
 <body>
 <main class="app">
@@ -99,13 +99,6 @@
         </div>
       </div>
       <div class="chips trees" id="trees" role="group" aria-labelledby="trees-label"></div>
-      <div class="label-row">
-        <div class="section-label">Base</div>
-        <div class="seg" role="group" aria-label="What the tree stands on">
-          <button type="button" data-base="snow" aria-pressed="true">Snow drift</button>
-          <button type="button" data-base="cube" aria-pressed="false">Elder block</button>
-        </div>
-      </div>
     </div>
 
     <div class="group">
@@ -119,13 +112,6 @@
     <div class="group">
       <div class="label-row">
         <div class="section-label" id="orn-label">Ornaments</div>
-        <label class="mini-select">Size
-          <select id="osz" aria-label="Ornament size">
-            <option value="s">Small</option>
-            <option value="m">Medium</option>
-            <option value="l">Large</option>
-          </select>
-        </label>
       </div>
       <button id="orn-btn" class="dropdown" type="button" aria-expanded="false" aria-controls="orn-pop" aria-labelledby="orn-label orn-summary">
         <span class="dd-thumbs" id="orn-thumbs" aria-hidden="true"></span>
@@ -176,15 +162,12 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <div id="orn-menu" class="orn-menu" role="menu" aria-label="Ornament" hidden>
-    <button type="button" role="menuitem" data-size="s" aria-label="Small">S</button>
-    <button type="button" role="menuitem" data-size="m" aria-label="Medium">M</button>
-    <button type="button" role="menuitem" data-size="l" aria-label="Large">L</button>
     <button type="button" role="menuitem" data-size="x" class="orn-del">Remove</button>
   </div>
   <canvas id="trail" class="trail" aria-hidden="true"></canvas>
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=139"></script>
+<script src="app.js?v=140"></script>
 </body>
 </html>

@@ -89,11 +89,11 @@
     snow: params.get('snow') !== '0',
     baubles: params.get('baubles') !== '0',
     full: params.get('full') !== '0',                  // first visit: the whole tree filled
-    base: params.get('base') === 'cube' ? 'cube' : 'snow',
+    base: 'snow',                                    // always the snow drift
     fullOut: (params.get('fo') || '').split('.').filter(function (v) { return /^\d+$/.test(v); }).map(Number).slice(0, 600),   // fill ornaments thrown off
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
-    osz: pick('osz', { s: 1, m: 1, l: 1 }, 'm'),
+    osz: 'm',                                        // one ornament size only
     glass: false, // the glass look on the title is gone
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
     look: params.get('look') === 'layered' ? 'digital' : 'flat',   // first visit: the Classic flat tree
@@ -119,7 +119,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.dataset[kind] = key;
     b.setAttribute('aria-label', label);
-    b.innerHTML = inner + '<span>' + label + '</span>';
+    b.innerHTML = inner + '<span>' + label + '</span>' + (kind === 'tree' && TREES[key].wild ? '<i class="fave" aria-hidden="true">★ Fave</i><i class="sparks" aria-hidden="true"></i>' : '');
     b.addEventListener('click', function () { onPick(key); });
     parent.appendChild(b);
   }
@@ -191,7 +191,7 @@
     var pop = $('orn-pop'), open = pop.hidden;
     pop.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
-  $('osz').addEventListener('change', function (e) {
+  if ($('osz')) $('osz').addEventListener('change', function (e) {
     var k = e.target.value;
     set({ osz: k, placed: state.placed.map(function (o) { return Object.assign({}, o, { s: OSZ[k].w }); }) });
   });
@@ -199,11 +199,11 @@
   $('orn-random').addEventListener('click', function () {
     var themed = themeKeys(state.theme);
     var any = function (list) { return list[(Math.random() * list.length) | 0]; };
-    var n = 34 + ((Math.random() * 10) | 0), list = [], sizes = [OSZ.s.w, OSZ.m.w, OSZ.m.w, OSZ.l.w];
+    var n = 34 + ((Math.random() * 10) | 0), list = [], sizes = [OSZ.m.w];
     for (var j = 0; j < n; j++) {
       var key = any(themed);
       var fy = 0.16 + 0.76 * ((j + Math.random()) / n);              // even spread from top to bottom
-      list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: sizes[(Math.random() * sizes.length) | 0] * (fy < 0.35 ? 0.8 : 1) });
+      list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: OSZ.m.w });
     }
     set({ placed: list, baubles: false, full: false });
     showToast('New ornaments');
@@ -588,7 +588,7 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
-      var P = isWild() ? 2.6 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
+      var P = isWild() ? 1.9 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
       var p = ((time - 2.5) % P + P) % P / P;
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
       return hopKeys((p - W0) / (1 - W0));
@@ -608,8 +608,10 @@
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.022 + i * 0.006)) * A;            // the others rock around their tips (the bottom one least)
+        if (wild && !reduce) rot += Math.sin(time * 17 + i * 2.1) * 0.028 + Math.sin(time * 9.3 + i) * 0.02;   // Popcorn shakes, all the time
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
-        var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A;   // each tier slides left and right on its own
+        var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A
+          + (wild && !reduce ? Math.sin(time * 21 + i * 1.7) * dw * 0.007 : 0);   // each tier slides left and right on its own
         tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
         ctx.save();
         ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
@@ -798,7 +800,7 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (fullOn ? 0.085 * (isWild() ? 1.25 : 1) : (o.s || PLACED_SIZE)) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        var w = (fullOn ? 0.085 * (isWild() ? 1.25 : 1) : PLACED_SIZE) * treeW * (0.82 + 0.18 * cc), h = w * im.height / im.width;   // on a full tree: the same size as the rest
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
         var wq = warp(px, py); px = wq.x; py = wq.y;
@@ -1088,7 +1090,6 @@
     tree.fullOut = {}; state.fullOut.forEach(function (i) { tree.fullOut[i] = 1; });
     tree.full = state.full; $('orn-full').setAttribute('aria-pressed', state.full ? 'true' : 'false');
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
-    $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
     if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
 
