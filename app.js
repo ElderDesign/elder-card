@@ -370,11 +370,11 @@
           orns.push({ a: a + Math.PI + 0.4, j: j, cx: cx, r: r * 1.03, size: sp[2], slot: i + 1, ph: i * 1.3 });
         });
         // lights: one garland spiralling down around the tree, following its outline
-        var wire = [], bulbs = [], TURNS = 3.3, N = 900, acc = 0, lastP = null, nb = 0;
+        var wire = [], bulbs = [], TURNS = 3.6, N = 1000, acc = 2, lastP = null, nb = 0;
         for (var w = 0; w <= N; w++) {
-          var u = w / N, fy = 0.13 + 0.8 * u, jj = nearest(Math.round(fy * (rows - 1))); if (jj < 0) continue;
+          var u = w / N, fy = 0.06 + 0.87 * u, jj = nearest(Math.round(fy * (rows - 1))); if (jj < 0) continue;
           var aw = u * TURNS * Math.PI * 2, g = ring[jj];
-          var wp = { a: aw, j: fy * (rows - 1), cx: g[0], r: g[1] * 1.2 + cols * 0.025, jr: jj };   // a little away from the tree, so they show over full ornaments
+          var wp = { a: aw, j: fy * (rows - 1), cx: g[0], r: g[1] * 1.2 + cols * (0.025 + 0.06 * (1 - u)), jr: jj };   // further out near the top, where the ornaments stick out most   // a little away from the tree, so they show over full ornaments
           wire.push(wp);
           if (lastP) acc += Math.hypot(g[1] * Math.abs(aw - lastP.a), wp.j - lastP.j);
           if (acc > 2.1) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: wp.r, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
