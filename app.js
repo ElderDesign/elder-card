@@ -358,7 +358,7 @@
           var wp = { a: aw, j: fy * (rows - 1), cx: g[0], r: g[1] * 1.04, jr: jj };
           wire.push(wp);
           if (lastP) acc += Math.hypot(g[1] * Math.abs(aw - lastP.a), wp.j - lastP.j);
-          if (acc > 4.2) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: g[1] * 1.04, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
+          if (acc > 2.1) { acc = 0; bulbs.push({ a: aw, j: wp.j, cx: g[0], r: g[1] * 1.04, jr: jj, side: nb % 2 ? -1 : 1, col: BULBS[nb % BULBS.length], ph: nb * 1.7 }); nb++; }
           lastP = wp;
         }
         cache[key] = { cols: cols, rows: rows, pts: pts, orns: orns, bulbs: bulbs, wire: wire, ring: ring, first: first, last: lastRow, style: style,
@@ -426,6 +426,64 @@
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(d.out, ox, oy, dw, dh);
     }
+    // ---- what the layered tree stands on: a snow drift (default) or an Elder block (?base=cube) ----
+    var grain = null;
+    function grainPattern() {
+      if (grain) return grain;
+      var c = document.createElement('canvas'); c.width = c.height = 128;
+      var g = c.getContext('2d'), id = g.createImageData(128, 128);
+      for (var i = 0; i < id.data.length; i += 4) { var v = Math.random() < 0.5 ? 0 : 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = Math.random() * 40; }
+      g.putImageData(id, 0, 0);
+      return (grain = ctx.createPattern(c, 'repeat'));
+    }
+    api.base = (params.get('base') === 'cube') ? 'cube' : 'snow';
+    function drawBase(layer, ox, oy, cell) {
+      // the widest ring near the bottom is the tree's foot
+      var j = model.last, best = -1, hwC = 0;
+      for (var jj = model.last; jj > model.last - model.rows * 0.25 && jj >= 0; jj--) { var gg = model.ring[jj]; if (gg && gg[1] / ff(jj) > hwC) { hwC = gg[1] / ff(jj); best = jj; } }
+      if (best < 0) return;
+      var g = model.ring[best];
+      var cx = ox + (g[0] + dxAt(best)) * cell, by = oy + (j + 1) * cell, hw = hwC * cell;
+      ctx.save();
+      if (api.base === 'cube') {
+        if (layer !== 'back') { ctx.restore(); return; }
+        var bw = hw * 0.62, bh = hw * 0.36, top = by - hw * 0.08, d = bw * 0.16;
+        // top face (lighter), front face (lilac), a thin bone edge, the e. on the front
+        ctx.fillStyle = '#CDBEFF';
+        ctx.beginPath(); ctx.moveTo(cx - bw, top); ctx.lineTo(cx + bw, top); ctx.lineTo(cx + bw - d, top - d * 0.9); ctx.lineTo(cx - bw + d, top - d * 0.9); ctx.closePath(); ctx.fill();
+        var fg = ctx.createLinearGradient(cx - bw, top, cx + bw, top + bh); fg.addColorStop(0, '#B59EFF'); fg.addColorStop(1, '#7F5FE6');
+        ctx.fillStyle = fg; ctx.fillRect(cx - bw, top, bw * 2, bh);
+        ctx.fillStyle = grainPattern(); ctx.fillRect(cx - bw, top - d, bw * 2, bh + d);
+        ctx.strokeStyle = 'rgba(230,232,224,.7)'; ctx.lineWidth = Math.max(1, cell * 0.12); ctx.strokeRect(cx - bw, top, bw * 2, bh);
+        if (logoImg) { var lw = bh * 0.9, lh = lw * logoImg.height / logoImg.width; ctx.drawImage(logoImg, cx - lw / 2, top + bh / 2 - lh / 2 + bh * 0.04, lw, lh); }
+        ctx.restore(); return;
+      }
+      // snow: a soft mound behind the foot, and a front lip that the tree sinks into
+      var w = hw * 1.25, h = hw * 0.26;
+      var sg = ctx.createLinearGradient(0, by - h, 0, by + h);
+      sg.addColorStop(0, '#FFFFFF'); sg.addColorStop(0.6, '#E6E8E0'); sg.addColorStop(1, '#BFC3D6');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      if (layer === 'back') {
+        ctx.moveTo(cx - w, by + h * 0.5);
+        ctx.bezierCurveTo(cx - w * 0.75, by - h * 0.9, cx - w * 0.2, by - h * 1.05, cx + w * 0.05, by - h * 0.7);
+        ctx.bezierCurveTo(cx + w * 0.35, by - h * 1.1, cx + w * 0.8, by - h * 0.7, cx + w, by + h * 0.5);
+        ctx.closePath();
+      } else {
+        ctx.moveTo(cx - w * 0.92, by + h * 0.55);
+        ctx.bezierCurveTo(cx - w * 0.6, by - h * 0.05, cx - w * 0.15, by + h * 0.1, cx + w * 0.1, by - h * 0.05);
+        ctx.bezierCurveTo(cx + w * 0.45, by - h * 0.15, cx + w * 0.75, by + h * 0.05, cx + w * 0.95, by + h * 0.55);
+        ctx.quadraticCurveTo(cx, by + h * 0.95, cx - w * 0.92, by + h * 0.55);
+      }
+      ctx.fill();
+      ctx.fillStyle = grainPattern(); ctx.fill();
+      ctx.restore();
+    }
+    var logoImg = null; crisp('assets/logo-e.svg', function (c) {
+      // the logo, recoloured dark for the block's front
+      var k = document.createElement('canvas'); k.width = c.width; k.height = c.height; var kg = k.getContext('2d');
+      kg.drawImage(c, 0, 0); kg.globalCompositeOperation = 'source-in'; kg.fillStyle = '#262224'; kg.fillRect(0, 0, k.width, k.height); logoImg = k;
+    });
     // ---- the layered tree: each tier sways gently around its own tip, out of step with the others ----
     var layerImgs = [];
     LAYERED.tiers.forEach(function (t, i) { hiRes('assets/trees/layer' + (i + 1) + '.svg', 1400, function (c) { layerImgs[i] = c; }); });
@@ -549,20 +607,20 @@
       var lay = model.key === 'L', flat = lay || (api.look === 'flat' && model.flatImg);
       // under the tree: ASCII branches (digital) or a soft shadow (flat)
       var base = model.ring[model.last];
-      if (base && flat) {
+      if (base && flat && !lay) {
         var mr = 0; model.ring.forEach(function (g) { if (g && g[1] > mr) mr = g[1]; });
         var sx0 = ox + (model.ring[model.last][0] + dxAt(model.last)) * cell, sy0 = oy + (model.last + 0.6) * cell;
         ctx.save(); ctx.translate(sx0, sy0); ctx.scale(1, 0.16);
         var sh = ctx.createRadialGradient(0, 0, 0, 0, 0, mr * cell * 1.1);
         sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, mr * cell * 1.1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      } else if (base) {
+      } else if (base && !lay) {
         var maxR = 0; model.ring.forEach(function (g) { if (g && g[1] > maxR) maxR = g[1]; });
         var br = branches(style, cell, Math.min(maxR * 2 * cell * 0.62, cv.width * 0.96));
         ctx.drawImage(br, Math.round(ox + model.ring[model.first][0] * cell - br.width / 2), Math.round(oy + (model.last + 0.2) * cell));
       }
       // tree glyphs: sides first, front last; brightness = texture x how much the spot faces us
-      if (lay) drawLayers(ox, oy, treeW, model.rows * cell, time);
+      if (lay) { drawBase('back', ox, oy, cell); drawLayers(ox, oy, treeW, model.rows * cell, time); drawBase('front', ox, oy, cell); }
       else if (flat) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell);
       else for (var pass = 0; pass < 2; pass++) {
         for (i = 0; i < model.pts.length; i++) {
@@ -576,27 +634,24 @@
         }
       }
       if (api.lights) {
-        ctx.fillStyle = '#424F2F';
-        var ws = Math.max(1, cell * 0.3);
+        // tiny cream fairy lights on a barely-there wire, each twinkling on its own
+        ctx.fillStyle = 'rgba(66,79,47,.35)';
+        var ws = Math.max(1, cell * 0.14);
         for (i = 0; i < model.wire.length; i++) {
           p = model.wire[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
-          ctx.globalAlpha = Math.min(1, c * 4);
+          ctx.globalAlpha = Math.min(1, c * 4) * 0.6;
           ctx.fillRect(ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell - ws / 2, oy + (p.j + 0.5) * cell - ws / 2, ws, ws);
         }
-        var bs = cell * 1.0;
+        var glowS = sprite('#FFE9B8'), core = Math.max(1.2, cell * 0.26);
         for (i = 0; i < model.bulbs.length; i++) {
           p = model.bulbs[i]; ang = p.a + phi; c = Math.cos(ang); if (c < 0.05) continue;
-          var on = reduce ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(time * 2.2 + p.ph));
+          var on = reduce ? 1 : 0.45 + 0.55 * Math.max(0, Math.sin(time * 3.1 + p.ph * 2.3));
           x = ox + surfX(p.cx, p.r, p.a, ang, p.jr) * cell; y = oy + (p.j + 0.5) * cell;
-          var fade = Math.min(1, c * 4), gsz = cell * 4.2;
-          ctx.globalAlpha = fade * on * 0.9;
-          ctx.drawImage(sprite(p.col), x - gsz / 2, y + p.side * bs * 1.25 - gsz / 2, gsz, gsz);
-          ctx.globalAlpha = fade * (0.55 + 0.45 * on);
-          ctx.fillStyle = p.col; bulbPath(x, y, bs, p.side); ctx.fill();
-          ctx.globalAlpha = fade * 0.5 * on;
-          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(x - bs * 0.2, y + p.side * bs * 1.05, bs * 0.14, bs * 0.26, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.globalAlpha = fade;
-          ctx.fillStyle = '#424F2F'; ctx.fillRect(x - bs * 0.45, y + (p.side > 0 ? 0 : -bs * 0.45), bs * 0.9, bs * 0.45);
+          var fade = Math.min(1, c * 4), gsz = cell * (2.2 + 1.6 * on);
+          ctx.globalAlpha = fade * on;
+          ctx.drawImage(glowS, x - gsz / 2, y - gsz / 2, gsz, gsz);
+          ctx.globalAlpha = fade * (0.7 + 0.3 * on);
+          ctx.fillStyle = '#FFF6E2'; ctx.beginPath(); ctx.arc(x, y, core, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1;
       }
