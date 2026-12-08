@@ -575,6 +575,9 @@
       var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - y0))) / gD;
       return (tx - x0) / Math.max(0.2, tl);
     }
+    var popS = null, nextPop = 0, parts = [], shakeReq = false, shakeUntil = 0, hopReq = false, forceHopT = -9, burstN = 0;
+    api.shake = function () { shakeReq = true; };
+    api.poke = function () { hopReq = true; burstN = 3; };
     var wildDropT = 0, tierT = [], tierK = 1, tierOy = 0, drops = [], lastHopU = -1, lastDropT = 0, curSpec = null, lastGround = null;
     api.fullOut = {};
     function warp(x, y) {
@@ -588,6 +591,7 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
+      if (time >= forceHopT && time - forceHopT < 1.54) return hopKeys((time - forceHopT) / 1.54);   // a click made it jump
       var P = isWild() ? 4.2 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
       var p = ((time - 2.5) % P + P) % P / P;
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
@@ -608,7 +612,8 @@
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.022 + i * 0.006)) * A;            // the others rock around their tips (the bottom one least)
-        var shk = wild && !reduce && hopNow(time).u !== undefined ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
+        if (shakeReq) { shakeReq = false; shakeUntil = time + 0.6; }
+        var shk = wild && !reduce && (hopNow(time).u !== undefined || time < shakeUntil) ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
         if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.015 + Math.sin(time * 9.3 + i) * 0.01;
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A
@@ -752,6 +757,7 @@
       if (api.look === 'flat' && model.key !== 'L' && !model.flatImg) { if (flatStore[model.key]) model.flatImg = flatStore[model.key]; else loadFlat(model.key); }
       var lay = model.key === 'L', flat = lay || (api.look === 'flat' && model.flatImg);
       // the hop: the tree crouches, jumps and lands; the snow (or block) under it stays where it is
+      if (hopReq) { hopReq = false; if (!(hopNow(time).u !== undefined)) forceHopT = time; }
       var hp = api.hopOverride || hopNow(time), footX = ox + model.ring[model.first][0] * cell + (flat ? dxAt(model.first) * cell : 0), footY = oy + (model.last + 1) * cell;
       function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
       if (flat) drawBase('back', ox, oy, cell);
@@ -775,15 +781,24 @@
         for (i = 0; i < vis.length; i++) {
           c = vis[i][0]; p = vis[i][1];
           var fim = ornImg[p.slot % ornImg.length], fw = fw0 * p.sz * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
+          var pk = popS && popS.idx === p.idx ? popScale(time - popS.t0) : 1;   // Popcorn: this one is popping
+          if (pk !== 1) { fw *= pk; fh *= pk; }
           q = warp(ox + surfX(p.cx, p.r, p.a, p.a + phi, p.jr) * cell, oy + p.j * cell + (reduce ? 0 : Math.sin(time * 1.6 + p.ph) * cell * 0.25));
           x = q.x; y = q.y;
           ctx.globalAlpha = Math.min(1, (c + 0.2) * 2.5);
           ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot + p.rot + (reduce ? 0 : Math.sin(time * 1.2 + p.ph) * 0.08));
-          ctx.drawImage(fim, -fw / 2, -fh / 2, fw, fh); ctx.restore();
+          if (fw > 0.5) ctx.drawImage(fim, -fw / 2, -fh / 2, fw, fh);
+          ctx.restore();
+          if (pk !== 1 && !popS.done && time - popS.t0 >= 0.16) { popS.done = true; burst(x, y, fw0, 'pop'); }
+          if (pk !== 1) continue;
           if (c > 0.6) front.push([fim, x, y, fw, fh]);
           if (c > 0.3) api.hits.push({ full: p.idx, slot: p.slot, im: fim, x: x, y: y, w: fw, h: fh, r: fw * 0.45 });   // can be clicked off the tree
         }
         ctx.globalAlpha = 1;
+        if (wildT && !reduce && cv === api.canvas && time > nextPop && (!popS || time - popS.t0 > 1)) {   // Popcorn: now and then a kernel pops
+          var cand = vis.filter(function (v) { return v[0] > 0.55; });
+          if (cand.length) { popS = { idx: cand[(Math.random() * cand.length) | 0][1].idx, t0: time, done: false }; nextPop = time + 0.8 + Math.random() * 1.2; }
+        }
       }
       if (api.baubles && !fullOn && ornImg.length) {
         for (i = 0; i < model.orns.length; i++) {
@@ -850,6 +865,8 @@
       lastHopU = hp.u === undefined ? -1 : hp.u;
       var nd = landed ? 1 : 0;                                          // one shakes loose each time
       if (nd || time - wildDropT > (isWild() ? 0.7 + Math.random() * 0.6 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8)) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
+      if (landed && isWild() && snowTop && !reduce) for (var cf = 0; cf < 40; cf++) burst(snowTop.cx + (Math.random() - 0.5) * snowTop.w * 1.3, snowTop.by - snowTop.h * 0.4, treeW, 'conf');
+      if (landed && burstN) { nd = burstN; burstN = 0; }                // a click: it throws a handful
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
@@ -892,10 +909,40 @@
         return true;
       });
       dropCtx.globalAlpha = 1;
+      parts = parts.filter(function (q) {                               // sparks of popping kernels, confetti from the snow
+        var age = time - q.t0; if (age > q.life || age < 0) return false;
+        q.vy += q.g * dtD; q.vx *= Math.pow(q.drag, dtD); q.vy *= Math.pow(q.drag, dtD);
+        q.x += q.vx * dtD; q.y += q.vy * dtD; q.rot += q.vr * dtD;
+        dropCtx.globalAlpha = Math.min(1, (q.life - age) / 0.35);
+        dropCtx.fillStyle = q.col;
+        if (q.kind === 'conf') { dropCtx.save(); dropCtx.translate(q.x, q.y); dropCtx.rotate(q.rot); dropCtx.scale(1, Math.cos(q.rot * 1.7)); dropCtx.fillRect(-q.s, -q.s * 0.5, q.s * 2, q.s); dropCtx.restore(); }
+        else { dropCtx.beginPath(); dropCtx.arc(q.x, q.y, q.s * (1 - age / q.life * 0.6), 0, Math.PI * 2); dropCtx.fill(); }
+        return true;
+      });
+      dropCtx.globalAlpha = 1;
       var live = drops.filter(function (d) { return !d.gone; });           // only a few lie by the tree: the oldest melt away
       for (var dg = 0; dg < live.length - 14; dg++) live[dg].gone = time;
       ctx.globalAlpha = 1;
       }
+    }
+    // a popping kernel: swells, bursts, then grows back
+    function popScale(u) {
+      if (u < 0.16) return 1 + u / 0.16 * 0.7;
+      if (u < 0.5) return 0;
+      if (u < 0.85) { var k = (u - 0.5) / 0.35, c1 = 1.7; return 1 + (c1 + 1) * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); }
+      return 1;
+    }
+    var POPC = ['#FFFFFF', '#FFF1B8', '#E6DBFF', '#C9B6FF'], CONF = ['#9C7DFF', '#C9B6FF', '#F2B8FF', '#FFFFFF', '#FFE9B8', '#7F5FE6'];
+    function burst(x, y, sc, kind) {
+      var t0 = lastDropT || 0;
+      if (kind === 'pop') {
+        for (var k = 0; k < 16; k++) { var a = Math.random() * Math.PI * 2, v = sc * (6 + Math.random() * 8);
+          parts.push({ kind: 'spark', x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: sc * 10, drag: 0.08, s: sc * (0.09 + Math.random() * 0.08), col: POPC[k % POPC.length], t0: t0, life: 0.45 + Math.random() * 0.25, rot: 0, vr: 0 }); }
+      } else {
+        parts.push({ kind: 'conf', x: x, y: y, vx: (Math.random() - 0.5) * sc * 0.9, vy: -sc * (0.5 + Math.random() * 0.7), g: sc * 1.6, drag: 0.4, s: sc * (0.018 + Math.random() * 0.014),
+          col: CONF[(Math.random() * CONF.length) | 0], t0: t0, life: 1.2 + Math.random() * 0.6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14 });
+      }
+      if (parts.length > 300) parts.splice(0, parts.length - 300);
     }
     var PLACED_SIZE = 0.086, placedCache = {};
     function placedImg(k) {
@@ -946,7 +993,7 @@
       requestAnimationFrame(frame);
     }
     api.clearDrops = function () { drops = []; };
-    api.setTree = function (key, cb) { drops = []; var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); } if (cb) cb(); }); };
+    api.setTree = function (key, cb) { drops = []; parts = []; popS = null; var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); } if (cb) cb(); }); };
     var ornToken = 0;
     api.setOrnaments = function (list) {
       var token = ++ornToken, imgs = [], left = list.length;
@@ -1669,6 +1716,7 @@
       function up() {
         document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
         if (moved) blockClickUntil = Date.now() + 300;
+        else if (tree.isWild()) tree.poke();                // a click on Popcorn: it jumps and throws a handful
       }
       document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
     }
@@ -1696,6 +1744,12 @@
     document.addEventListener('pointerdown', function (e) { if (!menuEl.hidden && !menuEl.contains(e.target)) closeOrnMenu(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOrnMenu(); });
 
+    var lastShake = 0;                            // Popcorn shivers when the pointer runs over it
+    wrap.addEventListener('pointermove', function (e) {
+      if (drag || !tree.isWild() || e.pointerType !== 'mouse' || Date.now() - lastShake < 900) return;
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) < 4) return;
+      lastShake = Date.now(); tree.shake();
+    });
     wrap.addEventListener('pointerdown', function (e) {
       var h = tree.placedAt(e.clientX, e.clientY);
       if (!h) { spinStart(e); return; }
