@@ -865,7 +865,6 @@
       lastHopU = hp.u === undefined ? -1 : hp.u;
       var nd = landed ? 1 : 0;                                          // one shakes loose each time
       if (nd || time - wildDropT > (isWild() ? 0.7 + Math.random() * 0.6 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8)) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
-      if (landed && isWild() && snowTop && !reduce) for (var cf = 0; cf < 40; cf++) burst(snowTop.cx + (Math.random() - 0.5) * snowTop.w * 1.3, snowTop.by - snowTop.h * 0.4, treeW, 'conf');
       if (landed && burstN) { nd = burstN; burstN = 0; }                // a click: it throws a handful
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
