@@ -350,9 +350,9 @@
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
         var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        for (var fj = first + (lastRow - first) * 0.035, li2 = 0; fj <= lastRow; fj += OS * 0.42, li2++) {
+        for (var fj = first + (lastRow - first) * 0.035, li2 = 0; fj <= lastRow; fj += OS * 0.48, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
-          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.52)));
+          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.6)));
           for (var fq = 0; fq < fn; fq++) {
             // scattered, not in rows: random element, nudged around, its own size and tilt (seeded, so every visit looks the same)
             var fjj = Math.max(first + 0.5, Math.min(lastRow, fj + (rnd() - 0.5) * OS * 0.5)), jr2 = nearest(Math.round(fjj));
@@ -588,7 +588,7 @@
     // the hop on screen: every 5.5 s after a 2.5 s wait; the last 28% of each cycle is the jump (same keys as the video)
     function hopNow(time) {
       if (reduce) return { y: 0, sx: 1, sy: 1 };
-      var P = isWild() ? 3.4 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
+      var P = isWild() ? 4.2 : 8, W0 = 1 - 1.54 / P;                   // the jump itself always takes about 1.5 s      // the wild tree hops all the time
       var p = ((time - 2.5) % P + P) % P / P;
       if (time < 2.5 || p < W0) return { y: 0, sx: 1, sy: 1 };
       return hopKeys((p - W0) / (1 - W0));
@@ -600,7 +600,7 @@
       var n = sp.tiers.length, i;
       for (i = 0; i < n; i++) if (!sp.imgs[i]) return false;
       var k = dw / sp.w; tierK = k; tierOy = oy;
-      var wild = isWild(), A = wild ? 1.15 : (sp.amp || 1), F = wild ? 1.5 : 1;   // the wild tree: its tiers wave left and right, one after another       
+      var wild = isWild(), A = wild ? 0.8 : (sp.amp || 1), F = wild ? 1.25 : 1;   // the wild tree: its tiers wave left and right, one after another       
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (i = 0; i < n; i++) {
         var im = sp.imgs[i];
@@ -609,10 +609,10 @@
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.022 + i * 0.006)) * A;            // the others rock around their tips (the bottom one least)
         var shk = wild && !reduce && hopNow(time).u !== undefined ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
-        if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.028 + Math.sin(time * 9.3 + i) * 0.02;
+        if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.015 + Math.sin(time * 9.3 + i) * 0.01;
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (0.6 + i * 0.2) * A
-          + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.007 : 0);   // each tier slides left and right on its own
+          + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.004 : 0);   // each tier slides left and right on its own
         tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
         ctx.save();
         ctx.translate(px + sway, py); ctx.rotate(rot); ctx.scale(sx, 1);
