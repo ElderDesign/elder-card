@@ -350,7 +350,7 @@
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
         var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        var even = !t.wild, dens = key === '2' ? 1.18 : 1;              // Classic and Pirouette: evenly spread, no holes; Pirouette a little fuller
+        var even = true, dens = key === '2' ? 1.18 : key === '4' ? 1.22 : 1;              // Classic and Pirouette: evenly spread, no holes; Pirouette a little fuller
         for (var fj = first + (lastRow - first) * 0.035, li2 = 0; fj <= lastRow; fj += OS * 0.48 / dens, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
           var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.6 / dens)));
@@ -822,7 +822,7 @@
         var wildT = isWild();
         for (i = 0; i < model.full.length; i++) { p = model.full[i]; if (api.fullOut[p.idx]) continue; ang = p.a + phi; c = Math.cos(ang); if (c > -0.2) vis.push([c, p, c < 0.25 ? c - 2 : p.ord]); }
         vis.sort(function (u, v) { return u[2] - v[2]; });
-        var fw0 = 0.085 * treeW * fct * (wildT ? 1.25 : 1);   // the wild tree: packed full
+        var fw0 = 0.085 * treeW * fct * (isGlobe() ? 1.25 : 1);   // the same size as on Pirouette (bigger only inside the little globe)
         for (i = 0; i < vis.length; i++) {
           c = vis[i][0]; p = vis[i][1];
           var fim = ornImg[p.slot % ornImg.length], fw = fw0 * p.sz * (0.8 + 0.2 * Math.max(0, c)), fh = fw * fim.height / fim.width;
@@ -863,7 +863,7 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : OSZ.m.w) * treeW * (0.82 + 0.18 * cc) * Math.max(0, ornK(o.fy)), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        var w = (fullOn ? 0.085 * api.sizeFactor * (isGlobe() ? 1.25 : 1) : OSZ.m.w) * treeW * (0.82 + 0.18 * cc) * Math.max(0, ornK(o.fy)), h = w * im.height / im.width;   // on a full tree: the same size as the rest
         if (w <= 0) return;
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
