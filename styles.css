@@ -144,6 +144,14 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .menu .via button:hover { color: var(--text); }
 
 .group { display: flex; flex-direction: column; gap: 6px; }
+/* the panel in three parts: Text, Tree design, Customize; each has a numbered title and a hairline above it */
+.sect { display: flex; flex-direction: column; gap: 10px; }
+.sect + .sect { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px; }
+.sect-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 2px 4px 0; font: 600 14px var(--sans); letter-spacing: .01em; color: var(--text); }
+.sect-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; font: 600 11px var(--sans);
+  color: #CDBEFF; background: rgba(156, 125, 255, 0.2); border: 1px solid rgba(156, 125, 255, 0.45); }
+.sect .toggles { border-top: 0; padding-top: 2px; }
+.sect-row { display: flex; gap: 22px; align-items: flex-start; }
 .section-label { font: 500 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 2px 4px 0; }
 
 .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
