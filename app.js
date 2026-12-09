@@ -556,7 +556,7 @@
     wrap.parentNode.insertBefore(dropCv, wrap.nextSibling);
     var panelEl = null, dropDirty = true;
     function dropFrame() {                                              // size the layer and work out the free floor, in tree-canvas units
-      var dpr2 = Math.min(window.devicePixelRatio || 1, 1.5), W = window.innerWidth, H = window.innerHeight;
+      var dpr2 = api.hiRes ? 2.5 : Math.min(window.devicePixelRatio || 1, 1.5), W = window.innerWidth, H = window.innerHeight;
       if (dropCv.width !== Math.round(W * dpr2) || dropCv.height !== Math.round(H * dpr2)) { dropCv.width = Math.round(W * dpr2); dropCv.height = Math.round(H * dpr2); }
       var r = cv.getBoundingClientRect(), sc = r.width / cv.width;
       var pn = panelEl || (panelEl = document.querySelector('.panel')), pr = pn && !document.body.classList.contains('view') ? pn.getBoundingClientRect() : null;
@@ -828,7 +828,7 @@
     }
 
     function size() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = api.hiRes ? Math.max(2.5, Math.min(window.devicePixelRatio || 1, 2)) : Math.min(window.devicePixelRatio || 1, 2);   // a video is being made: draw sharper than the screen needs
       var w = wrap.clientWidth, h = wrap.clientHeight;
       cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADT_MAIN + PADB) * dpr);   // room above the tip, so a hop is never cut off
     }
@@ -1409,6 +1409,7 @@
     api.canvas = cv;
     api.pad = { x: PADX, t: PADT_MAIN, b: PADB };
     api.drawNow = function () { draw(performance.now() / 1000, true); };
+    api.setHiRes = function (on) { api.hiRes = !!on; if (model) size(); };
     window.addEventListener('resize', size);
     requestAnimationFrame(frame);
     return api;
@@ -1793,7 +1794,7 @@
   // MP4 where the browser can record it (Chrome, Safari), otherwise WebM (Firefox)
   function videoType() {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
-    var types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    var types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
     return null;
   }
@@ -1805,12 +1806,13 @@
     recording = true;
     var SECONDS = 6;
     prepareCard().then(function (a) {
+      tree.setHiRes(true);
       var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
       var x = c.getContext('2d'), chunks = [], t0 = performance.now(), raf = 0;
-      var rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8000000 });
+      var rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 24000000 });   // a high bitrate: ornaments and snow stay crisp
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
-        cancelAnimationFrame(raf); recording = false; a.pressAt = a.shakeAt = undefined;
+        cancelAnimationFrame(raf); recording = false; a.pressAt = a.shakeAt = undefined; tree.setHiRes(false);
         var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
         var url = URL.createObjectURL(new Blob(chunks, { type: type.split(';')[0] }));
         var link = document.createElement('a'); link.download = 'elder-new-year-card.' + ext; link.href = url;
@@ -1829,7 +1831,7 @@
       rec.start(500);
       showToast('Recording a ' + SECONDS + ' second video…');
       step();
-    }).catch(function () { recording = false; showToast('Could not record the video'); });
+    }).catch(function () { recording = false; tree.setHiRes(false); showToast('Could not record the video'); });
   }
 
   // ---- background: pixel snow + tiny twinkling squares (digital look) --
