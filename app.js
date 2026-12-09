@@ -24,6 +24,10 @@
     '2': { name: 'Pirouette', src: 'assets/trees/tree2.svg', ar: 769.033 / 920.129, spots: [
       [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
       [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
+    // the crazy one: pink, hyperactive, its top bends right over to the left and to the right like rubber
+    '3': { name: 'Crazy', src: 'assets/trees/tree3.svg', ar: 769.033 / 920.129, wild: true, crazy: true, spots: [
+      [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
+      [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
     // the wild one: purple, always full, never still, always throwing ornaments about
     '4': { name: 'Popcorn', src: 'assets/trees/tree4.svg', ar: 769.033 / 920.129, wild: true, spots: [
       [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
@@ -221,7 +225,7 @@
   var tree = (function () {
     var cv = $('tree-cv'), ctx = cv.getContext('2d');
     var COLS = 46, PADX = 0.17, PADT = 0.08, PADT_MAIN = 0.3, PADB = 0.2, FLARE = 0.3; // FLARE: how much wider the bottom gets
-    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'wave', '4': 'swirl', '5': 'swirl', L: 'classic' };
+    var STYLE = { '1': 'classic', '2': 'swirl', '3': 'swirl', '4': 'swirl', '5': 'swirl', L: 'classic' };
     // glyphs from sparse to dense; each tree has its own set (all mixed with the letters of e-l-d-e-r)
     var GLYPH_SETS = {
       classic: [['.', ':', '.'], [':', '-', '·'], ['=', '+', 'l'], ['+', '*', 'r'], ['*', 'e', 'l'], ['%', 'e', 'd'], ['#', 'd', 'e'], ['@', 'E', 'R']],
@@ -348,7 +352,7 @@
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
         var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        var even = true, dens = key === '2' ? 1.18 : key === '4' ? 1.22 : 1;              // Classic and Pirouette: evenly spread, no holes; Pirouette a little fuller
+        var even = true, dens = key === '2' ? 1.04 : key === '4' ? 1.08 : key === '3' ? 0.86 : 0.9;   // evenly spread, a touch thinned so the trees don't look pumped up (the tree barely shows through)
         for (var fj = first + (lastRow - first) * 0.035, li2 = 0; fj <= lastRow; fj += OS * 0.48 / dens, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
           var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.6 / dens)));
@@ -521,7 +525,7 @@
       L: { w: 770, tiers: LAYERED.tiers, bottoms: LAYERED.bottoms, file: function (i) { return 'assets/trees/layer' + (i + 1) + '.svg'; } },
       '1': { w: 663, tiers: [[331.3, 248.1], [331.3, 164.5], [331.3, 79.1], [331.3, 0]], bottoms: [854, 689, 485, 281] },
       '2': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },           // pointy tier corners: sway less so they never peek out
-      '3': { w: 644, tiers: [[321.8, 265.9], [321.8, 184.8], [321.3, 141.3], [317.1, 103.8], [316.1, 69.3], [323.4, 5.8]], bottoms: [805, 779, 629, 541, 423, 308] },
+      '3': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },
       '4': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },
       '5': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 }
     };
@@ -595,6 +599,11 @@
     api.fullOut = {};
     function warp(x, y) {
       if (!model || !curSpec || !tierT.length) return { x: x, y: y, rot: 0 };
+      if (crazyS) {                                                     // Crazy: follow the bent spine at this height
+        var C = crazyS, ly = y - C.oy, ix = Math.max(0, Math.min(C.N, Math.ceil((C.foot - ly) / C.step))), Q = C.S[ix];
+        var ddx = x - C.ox - C.cx, ddy = ly - Q.y0;
+        return { x: C.ox + Q.x + ddx * Q.c - ddy * Q.s, y: C.oy + Q.y + ddx * Q.s + ddy * Q.c, rot: Q.th };
+      }
       var ys = (y - tierOy) / tierK, ti = ys < curSpec.tiers[curSpec.tiers.length - 1][1] ? curSpec.tiers.length - 1 : 0;   // above the tip: the top tier
       for (var i = curSpec.tiers.length - 1; i >= 0; i--) if (ys >= curSpec.tiers[i][1] && ys <= curSpec.bottoms[i]) { ti = i; break; }
       var T = tierT[ti]; if (!T) return { x: x, y: y, rot: 0 };
@@ -623,12 +632,44 @@
     function isWild() { return !!(model && TREES[model.key] && TREES[model.key].wild && api.look === 'flat'); }
     api.isWild = isWild;
     // false until all of the tree's tiers have loaded
+    // Crazy: the whole tree is one rubber body. It is cut into thin strips along a spine that bends more and more towards the top,
+    // the bend running up it like a whip, so the top flops right over to the left and to the right; ornaments and lights follow the same spine
+    var crazyS = null, crazyC = null;
+    function drawCrazy(sp, ox, oy, dw, dh, time) {
+      var k = dw / sp.w, Wd = Math.ceil(dw), H = Math.ceil(dh), i;
+      if (!crazyC || crazyC.width !== Wd || crazyC.height !== H || crazyC.sp !== sp) {
+        crazyC = document.createElement('canvas'); crazyC.width = Wd; crazyC.height = H; crazyC.sp = sp;
+        var g = crazyC.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        for (i = 0; i < sp.imgs.length; i++) g.drawImage(sp.imgs[i], 0, 0, dw, dh);
+      }
+      var N = 44, foot = sp.bottoms[0] * k, step = foot / N, cx = sp.w / 2 * k, S = [], th = 0, x = cx, y = foot;
+      var hop = hopNow(time).u !== undefined;                                    // in the air it flails even more
+      for (var j = 0; j <= N; j++) {
+        var u = j / N;
+        S.push({ y0: foot - j * step, x: x, y: y, th: th, c: Math.cos(th), s: Math.sin(th) });
+        var w = Math.sin(time * 3.3 - u * 1.2) * 0.72 + Math.sin(time * 7.4 - u * 1.6) * 0.2 + Math.sin(time * 1.3 + 0.7) * 0.3;
+        th += (hop ? 6.3 : 5.5) * Math.pow(u, 1.5) * w / N;              // the bend gathers near the top: it flops right over
+        x += Math.sin(th) * step; y -= Math.cos(th) * step;
+      }
+      crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N };
+      tierK = k; tierOy = oy; tierT = [{}];
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(crazyC, 0, foot, Wd, H - foot, ox, oy + foot, Wd, H - foot);   // the very foot stays put
+      for (j = 0; j < N; j++) {
+        var T = S[j + 1];
+        ctx.save(); ctx.translate(ox + T.x, oy + T.y); ctx.rotate(T.th);
+        ctx.drawImage(crazyC, 0, T.y0, Wd, step + 1.5, -cx, 0, Wd, step + 1.5);
+        ctx.restore();
+      }
+    }
     function drawLayers(sp, ox, oy, dw, dh, time) {
       var n = sp.tiers.length, i;
       for (i = 0; i < n; i++) if (!sp.imgs[i]) return false;
       var k = dw / sp.w; tierK = k; tierOy = oy;
       var wild = isWild(), A = wild ? 0.8 : (sp.amp || 1), F = wild ? 1.25 : 1;   // the wild tree: its tiers wave left and right, one after another       
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      crazyS = null;
+      if (model && TREES[model.key] && TREES[model.key].crazy && !reduce && cv === api.canvas) { drawCrazy(sp, ox, oy, dw, dh, time); return true; }   // previews stand straight
       for (i = 0; i < n; i++) {
         var im = sp.imgs[i];
         var pvT = cv !== api.canvas && api.pvPart; if (pvT && !pvT.tiers(i, n)) continue;
@@ -2149,12 +2190,12 @@
         if (gen !== previewGen) return;
         var go = function () {
           var holder = document.querySelector('[data-tree="' + k + '"]');
-          var layered = tree.look === 'flat' && (k === '1' || k === '2') && tree.tierCount(k);
+          var layered = tree.look === 'flat' && (k === '1' || k === '2' || k === '3') && tree.tierCount(k);
           if (!layered) return tree.preview(k, 150, function (url) { setChipPics(holder, [url], []); next(); });
           var n = tree.tierCount(k), parts, cls;
           if (k === '2') { parts = [{ base: 1, tiers: function () { return false; } }, { tiers: function () { return true; }, star: 1 }]; cls = ['', 'spin']; }   // Pirouette: only the tree turns, the snow stays
           else { parts = []; cls = [];                                     // Classic: the top tier and the third from the top rock
-            for (var ti = 0; ti < n; ti++) (function (ti) { parts.push({ base: ti === 0, tiers: function (i) { return i === ti; }, star: ti === n - 1 }); cls.push(ti === n - 1 ? 'wig' : ti === n - 3 ? 'wig2' : ''); })(ti); }
+            for (var ti = 0; ti < n; ti++) (function (ti) { parts.push({ base: ti === 0, tiers: function (i) { return i === ti; }, star: ti === n - 1 }); cls.push(k === '3' ? (ti === n - 1 ? 'bend' : ti === n - 2 ? 'bend2' : ti === n - 3 ? 'bend3' : '') : ti === n - 1 ? 'wig' : ti === n - 3 ? 'wig2' : ''); })(ti); }   // Crazy: the top bends over, the tiers under it follow
           tree.previewParts(k, 150, parts, function (urls) { setChipPics(holder, urls, cls, tree.tierOrigins(k)); next(); });
         };
         if (tree.look === 'flat') tree.loadFlat(k, go); else go();
@@ -2167,7 +2208,7 @@
     pv.className = 'pv';
     urls.forEach(function (u, i) {
       var im = document.createElement('img'); im.src = u; im.alt = ''; if (cls[i]) im.className = cls[i];
-      if (origins && cls[i] && cls[i] !== 'spin') { var o = origins[i]; if (o) im.style.transformOrigin = o[0].toFixed(1) + '% ' + o[1].toFixed(1) + '%'; }
+      if (origins && cls[i] && cls[i] !== 'spin') { var o = /^bend/.test(cls[i]) ? origins[Math.max(0, origins.length - 4)] : origins[i]; if (o) im.style.transformOrigin = o[0].toFixed(1) + '% ' + o[1].toFixed(1) + '%'; }
       pv.appendChild(im);
     });
     if (old) old.replaceWith(pv); else holder.insertBefore(pv, holder.firstChild);
