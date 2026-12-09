@@ -25,7 +25,7 @@
       [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
       [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
     // the crazy one: pink, hyperactive, its top bends right over to the left and to the right like rubber
-    '3': { name: 'Crazy', src: 'assets/trees/tree3.svg', ar: 769.033 / 920.129, wild: true, crazy: true, spots: [
+    '3': { name: 'Jelly', src: 'assets/trees/tree3.svg', ar: 769.033 / 920.129, wild: true, crazy: true, spots: [
       [0.42, 0.29, 0.10], [0.66, 0.38, 0.11], [0.36, 0.50, 0.12], [0.70, 0.56, 0.10],
       [0.50, 0.66, 0.11], [0.24, 0.73, 0.10], [0.66, 0.82, 0.12], [0.86, 0.90, 0.09] ] },
     // the wild one: purple, always full, never still, always throwing ornaments about
