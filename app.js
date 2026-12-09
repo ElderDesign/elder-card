@@ -873,7 +873,7 @@
       ctx.globalAlpha = 1;
       if (api.lights && buildNow > 1.55) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
       if (model.key === '4' && api.look === 'flat' && ornK(0.5) > 0) {      // Popcorn has a face: two big shiny eyes that blink now and then
-        var ek = ornK(0.5), er = treeW * 0.05 * ek, eyY = oy + model.rows * cell * 0.5, gap = treeW * 0.085;
+        var ek = ornK(0.5), er = treeW * 0.036 * ek, eyY = oy + model.rows * cell * 0.5, gap = treeW * 0.066;
         var bl = reduce ? 1 : (function () { var p = (time % 4.3) / 4.3; return p > 0.96 ? Math.abs(p - 0.98) / 0.02 : 1; })();   // a quick blink
         var look = reduce ? 0 : Math.sin(time * 0.7) * er * 0.18;
         [-1, 1].forEach(function (sd) {
