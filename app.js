@@ -556,7 +556,7 @@
     wrap.parentNode.insertBefore(dropCv, wrap.nextSibling);
     var panelEl = null, dropDirty = true;
     function dropFrame() {                                              // size the layer and work out the free floor, in tree-canvas units
-      var dpr2 = api.hiRes ? 2.5 : Math.min(window.devicePixelRatio || 1, 1.5), W = window.innerWidth, H = window.innerHeight;
+      var dpr2 = api.hiRes ? Math.max(1.5, api.hiDpr || 1) : Math.min(window.devicePixelRatio || 1, 1.5), W = window.innerWidth, H = window.innerHeight;
       if (dropCv.width !== Math.round(W * dpr2) || dropCv.height !== Math.round(H * dpr2)) { dropCv.width = Math.round(W * dpr2); dropCv.height = Math.round(H * dpr2); }
       var r = cv.getBoundingClientRect(), sc = r.width / cv.width;
       var pn = panelEl || (panelEl = document.querySelector('.panel')), pr = pn && !document.body.classList.contains('view') ? pn.getBoundingClientRect() : null;
@@ -828,8 +828,10 @@
     }
 
     function size() {
-      dpr = api.hiRes ? Math.max(2.5, Math.min(window.devicePixelRatio || 1, 2)) : Math.min(window.devicePixelRatio || 1, 2);   // a video is being made: draw sharper than the screen needs
       var w = wrap.clientWidth, h = wrap.clientHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      api.hiDpr = Math.max(dpr, api.hiRes / Math.max(1, h));               // a video is being made: just as sharp as the card's tree needs, no more
+      if (api.hiRes) dpr = api.hiDpr;
       cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADT_MAIN + PADB) * dpr);   // room above the tip, so a hop is never cut off
     }
     function metrics() {
@@ -1333,7 +1335,7 @@
     function frame(t) {
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
       if (!reduce) phi += dt * 0.55;            // about 11 s per turn: a cheerful pace
-      draw(t / 1000);
+      if (!api.hiRes) draw(t / 1000);           // while a video records, its own frames draw the tree (once a frame, not twice)
       requestAnimationFrame(frame);
     }
     api.clearDrops = function () { drops = []; };
@@ -1409,7 +1411,7 @@
     api.canvas = cv;
     api.pad = { x: PADX, t: PADT_MAIN, b: PADB };
     api.drawNow = function () { draw(performance.now() / 1000, true); };
-    api.setHiRes = function (on) { api.hiRes = !!on; if (model) size(); };
+    api.setHiRes = function (px) { api.hiRes = px || 0; if (model) size(); };   // px: how tall the tree is drawn in the video
     window.addEventListener('resize', size);
     requestAnimationFrame(frame);
     return api;
@@ -1741,13 +1743,14 @@
       });
     }
     if (state.look === 'digital') tr = LAYERED;
-    var th = 820, tw = th * tr.ar, tx = (W - tw) / 2, ty = 200;
+    var th = 820, tw = th * tr.ar, tx = (W - tw) / 2, ty = 200, footY = ty + th;   // footY: where the tree (or globe) ends
     tree.hopOverride = hopAt(t); tree.drawNow(); tree.hopOverride = null;   // the tree hops inside its canvas; the base stays
     var pc = tree.canvas, pd = tree.pad, gi = tree.isGlobe() && tree.globeInfo();
     x.save();
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     if (gi && gi.G && gi.B.r) {                        // the globe: glass, tree, fallen ornaments and base, scaled to fit the card
       var G = gi.G, K = 860 / (2.3 * G.R), dX = W / 2 - G.cx * K, dY = 150 - (G.cy - G.R) * K, B = gi.B;
+      footY = dY + (G.bt + G.R * 0.26) * K;                              // the bottom of the globe's base
       var ks = a.shakeAt !== undefined ? t - a.shakeAt : -1;           // the video presses the button: the globe shakes
       if (ks >= 0 && ks < 1.1) {                                       // a real shake: side to side, a little hop and a rock about its foot
         var kd = Math.pow(1 - ks / 1.1, 1.4);
@@ -1774,13 +1777,15 @@
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     // the title: one line if it fits, otherwise two balanced lines, shrunk until each fits
-    var size = 96; x.font = f.weight + ' ' + size + 'px ' + f.family;
+    var size = 88; x.font = f.weight + ' ' + size + 'px ' + f.family;
     var lines = titleLines(state.msg || DEFAULT_MSG, x.measureText(state.msg || DEFAULT_MSG).width > W - 120);
-    if (lines.length > 1) { size = 58; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-    else { size = 104; x.font = f.weight + ' ' + size + 'px ' + f.family; }
+    if (lines.length > 1) { size = 50; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     function widest() { return Math.max.apply(null, lines.map(function (l) { return x.measureText(l).width; })); }
     while (widest() > W - 120 && size > 36) { size -= 2; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-    lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 150 - (lines.length - 1 - li) * size * 1.12); });   // lifted: closer to the tree, clear of the bottom
+    // in the middle of the space between the foot of the tree and the bottom of the card
+    var midY = (footY + H) / 2; x.textBaseline = 'middle';
+    lines.forEach(function (l, li) { x.fillText(l, W / 2, midY + (li - (lines.length - 1) / 2) * size * 1.12); });
+    x.textBaseline = 'alphabetic';
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
   }
   function savePNG() {
@@ -1806,7 +1811,7 @@
     recording = true;
     var SECONDS = 6;
     prepareCard().then(function (a) {
-      tree.setHiRes(true);
+      tree.setHiRes(820 * 1.2);
       var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
       var x = c.getContext('2d'), chunks = [], t0 = performance.now(), raf = 0;
       var rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 24000000 });   // a high bitrate: ornaments and snow stay crisp
