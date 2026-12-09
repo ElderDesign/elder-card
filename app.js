@@ -602,7 +602,12 @@
       if (crazyS) {                                                     // Crazy: follow the bent spine at this height
         var C = crazyS, ly = y - C.oy, ix = Math.max(0, Math.min(C.N, Math.ceil((C.foot - ly) / C.step))), Q = C.S[ix];
         var ddx = x - C.ox - C.cx, ddy = ly - Q.y0;
-        return { x: C.ox + Q.x + ddx * Q.c - ddy * Q.s, y: C.oy + Q.y + ddx * Q.s + ddy * Q.c, rot: Q.th };
+        var wx = C.ox + Q.x + ddx * Q.c - ddy * Q.s, wy = C.oy + Q.y + ddx * Q.s + ddy * Q.c, W = C.w3;
+        if (ly > W.lo && ly <= W.hi) {                                   // on the rocking third tier: rock with it
+          var cw = Math.cos(W.wig), sw2 = Math.sin(W.wig), rx = wx - W.px, ry = wy - W.py;
+          return { x: W.px + W.sw + rx * cw - ry * sw2, y: W.py + rx * sw2 + ry * cw, rot: Q.th + W.wig };
+        }
+        return { x: wx, y: wy, rot: Q.th };
       }
       var ys = (y - tierOy) / tierK, ti = ys < curSpec.tiers[curSpec.tiers.length - 1][1] ? curSpec.tiers.length - 1 : 0;   // above the tip: the top tier
       for (var i = curSpec.tiers.length - 1; i >= 0; i--) if (ys >= curSpec.tiers[i][1] && ys <= curSpec.bottoms[i]) { ti = i; break; }
@@ -636,11 +641,12 @@
     // the bend running up it like a whip, so the top flops right over to the left and to the right; ornaments and lights follow the same spine
     var crazyS = null, crazyC = null;
     function drawCrazy(sp, ox, oy, dw, dh, time) {
-      var k = dw / sp.w, Wd = Math.ceil(dw), H = Math.ceil(dh), i;
+      var k = dw / sp.w, Wd = Math.ceil(dw), H = Math.ceil(dh), i, n = sp.imgs.length, W3 = n - 3;
+      // two rubber bodies: the tiers under the third from the top, and those over it; that third tier rocks on its own, like Twinkle's
       if (!crazyC || crazyC.width !== Wd || crazyC.height !== H || crazyC.sp !== sp) {
-        crazyC = document.createElement('canvas'); crazyC.width = Wd; crazyC.height = H; crazyC.sp = sp;
-        var g = crazyC.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-        for (i = 0; i < sp.imgs.length; i++) g.drawImage(sp.imgs[i], 0, 0, dw, dh);
+        var mk = function (from, to) { var c = document.createElement('canvas'); c.width = Wd; c.height = H; var g = c.getContext('2d');
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; for (var q = from; q < to; q++) g.drawImage(sp.imgs[q], 0, 0, dw, dh); return c; };
+        crazyC = mk(0, W3); crazyC.hi = mk(W3 + 1, n); crazyC.sp = sp;
       }
       var N = 44, foot = sp.bottoms[0] * k, step = foot / N, cx = sp.w / 2 * k, S = [], th = 0, x = cx, y = foot;
       var hop = hopNow(time).u !== undefined;
@@ -654,16 +660,27 @@
         th += 5 * env * Math.pow(Math.max(0, (u - 0.42) / 0.58), 1.2) * w / N;   // only the top three tiers bend; the lower tree stays put
         x += Math.sin(th) * step; y -= Math.cos(th) * step;
       }
-      crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N };
+      // the third tier: hung from its tip where the spine has carried it, rocking like Twinkle's third tier
+      var tx = sp.tiers[W3][0] * k, ty = sp.tiers[W3][1] * k, ix = Math.max(0, Math.min(N, Math.ceil((foot - ty) / step))), Q = S[ix];
+      var Px = Q.x + (tx - cx) * Q.c - (ty - Q.y0) * Q.s, Py = Q.y + (tx - cx) * Q.s + (ty - Q.y0) * Q.c;
+      var wig = (Math.sin(time * 3.1 + 1.3) * 0.06 + Math.sin(time * 5.7 + 0.4) * 0.02) * 1.15;
+      var sw = Math.sin(time * 1.3 + W3 * 1.13 * 1.4) * dw * 0.02 * (1.05 + W3 * 0.08) * 1.9;
+      crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N,
+        w3: { lo: sp.bottoms[W3 + 1] * k, hi: sp.bottoms[W3] * k, px: ox + Px, py: oy + Py, rot: Q.th + wig, wig: wig, sw: sw } };
       tierK = k; tierOy = oy; tierT = [{}];
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(crazyC, 0, foot, Wd, H - foot, ox, oy + foot, Wd, H - foot);   // the very foot stays put
-      for (j = 0; j < N; j++) {
-        var T = S[j + 1];
-        ctx.save(); ctx.translate(ox + T.x, oy + T.y); ctx.rotate(T.th);
-        ctx.drawImage(crazyC, 0, T.y0, Wd, step + 4, -cx, 0, Wd, step + 4);   // strips overlap, so no seams show
-        ctx.restore();
+      function strips(c) {
+        ctx.drawImage(c, 0, foot, Wd, H - foot, ox, oy + foot, Wd, H - foot);   // the very foot stays put
+        for (j = 0; j < N; j++) {
+          var T = S[j + 1];
+          ctx.save(); ctx.translate(ox + T.x, oy + T.y); ctx.rotate(T.th);
+          ctx.drawImage(c, 0, T.y0, Wd, step + 4, -cx, 0, Wd, step + 4);   // strips overlap, so no seams show
+          ctx.restore();
+        }
       }
+      strips(crazyC);
+      ctx.save(); ctx.translate(ox + Px + sw, oy + Py); ctx.rotate(Q.th + wig); ctx.drawImage(sp.imgs[W3], -tx, -ty, dw, dh); ctx.restore();
+      strips(crazyC.hi);
     }
     function drawLayers(sp, ox, oy, dw, dh, time) {
       var n = sp.tiers.length, i;
