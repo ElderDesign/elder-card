@@ -944,10 +944,12 @@
       var nd = landed && buildNow > 3 ? 1 : 0;                                          // one shakes loose each time
       if (nd || time - wildDropT > (isGlobe() ? 1.3 + Math.random() * 1 : isWild() ? 0.7 + Math.random() * 0.6 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8) && buildNow > 3) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
       if (landed && burstN) { nd = burstN; burstN = 0; }                // a click: it throws a handful
-      if (gStorm && buildNow > 3 && time - stormDropT > 0.28) { nd = Math.max(nd, 1); stormDropT = time; }   // holding the globe's button: ornaments keep flying off
+      if (gStorm && buildNow > 3 && time - stormDropT > 0.28) { nd = Math.max(nd, 1); stormDropT = time; }
+      var spinFling = spinE > 0.12 && spinE < 0.88;                    // Pirouette: as it whirls, ornaments fly off to the side
+      if (spinFling && time - stormDropT > 0.16 && Math.random() < 0.6) { nd = Math.max(nd, 1); stormDropT = time; }   // holding the globe's button: ornaments keep flying off
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
-          var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
+          var upper = front.filter(function (f) { return spinFling ? Math.abs(f[1] - footX) > treeW * 0.18 : f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree (spinning: from its sides)
           var pool = upper.length ? upper : front;
           var seen = new Map(); drops.forEach(function (d) { if (!d.gone && !d.away) seen.set(d.im, (seen.get(d.im) || 0) + 1); });
           var fewest = Math.min.apply(null, pool.map(function (f) { return seen.get(f[0]) || 0; }));
@@ -955,11 +957,11 @@
           var src = pool[(Math.random() * pool.length) | 0];
           var side = src[1] < footX ? -1 : 1;                                // flung out to its own side
           // fling it sideways, but only as far as it can go and still land whole inside the tree's canvas
-          var vy0 = -treeW * (0.35 + Math.random() * 0.2), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
+          var vy0 = -treeW * (spinFling ? 0.12 + Math.random() * 0.12 : 0.35 + Math.random() * 0.2), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
           var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - src[2]))) / gD;
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
-          var awayD = !isGlobe() && src[2] < footY - model.rows * cell * 0.65 && Math.random() < 0.35;   // now and then one from high up flies off the screen
+          var awayD = !isGlobe() && (spinFling ? Math.random() < 0.4 : src[2] < footY - model.rows * cell * 0.65 && Math.random() < 0.35);   // now and then one from high up flies off the screen
           if (awayD) txD = side < 0 ? dropB.lo - treeW * 0.6 : dropB.hi + treeW * 0.6;
           var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell);
           drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: isGlobe() ? globeOff : snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0,
