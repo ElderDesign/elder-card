@@ -604,10 +604,11 @@
         var ddx = x - C.ox - C.cx, ddy = ly - Q.y0;
         var wx = C.ox + Q.x + ddx * Q.c - ddy * Q.s, wy = C.oy + Q.y + ddx * Q.s + ddy * Q.c, W = C.w3;
         if (ly > W.lo && ly <= W.hi) {                                   // on the rocking third tier: rock with it
-          var cw = Math.cos(W.wig), sw2 = Math.sin(W.wig), rx = x - W.px, ry = y - W.py;
-          return { x: W.px + W.sw + rx * cw - ry * sw2, y: W.py + rx * sw2 + ry * cw, rot: W.wig };
+          var cw = Math.cos(W.wig), sw2 = Math.sin(W.wig), rx = (x - W.px) * W.sx, ry = (y - W.py) * W.sy;
+          wx = W.px + W.sw + rx * cw - ry * sw2; wy = W.py + rx * sw2 + ry * cw;
+          return { x: C.fx + (wx - C.fx) * C.jx, y: C.fy + (wy - C.fy) * C.jy, rot: W.wig };
         }
-        return { x: wx, y: wy, rot: Q.th };
+        return { x: C.fx + (wx - C.fx) * C.jx, y: C.fy + (wy - C.fy) * C.jy, rot: Q.th };
       }
       var ys = (y - tierOy) / tierK, ti = ys < curSpec.tiers[curSpec.tiers.length - 1][1] ? curSpec.tiers.length - 1 : 0;   // above the tip: the top tier
       for (var i = curSpec.tiers.length - 1; i >= 0; i--) if (ys >= curSpec.tiers[i][1] && ys <= curSpec.bottoms[i]) { ti = i; break; }
@@ -664,8 +665,11 @@
       var tx = sp.tiers[W3][0] * k, ty = sp.tiers[W3][1] * k;
       var A3 = sp.amp || 1, wig = (Math.sin(time * 3.1 + 1.3) * 0.06 + Math.sin(time * 5.7 + 0.4) * 0.02) * A3 * 1.15;   // as Pirouette's tiers: pointy corners, so it rocks less and never peeks out
       var sw = Math.sin(time * 1.3 + W3 * 1.13 * 1.4) * dw * 0.02 * (1.05 + W3 * 0.08) * A3 * 1.9;
-      crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N,
-        w3: { lo: sp.bottoms[W3 + 1] * k, hi: sp.bottoms[W3] * k, px: ox + tx, py: oy + ty, wig: wig, sw: sw } };
+      // jelly: the whole tree squashes and stretches all the time, and the third tier quivers on its own, faster
+      var jq = Math.sin(time * 6.2), jx = 1 + 0.035 * jq, jy = 1 - 0.03 * jq, fx = ox + cx, fy = oy + foot;
+      var qv = Math.sin(time * 11) * 0.7 + Math.sin(time * 17.3) * 0.3, sx3 = 1 + 0.06 * qv, sy3 = 1 - 0.04 * qv;
+      crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N, jx: jx, jy: jy, fx: fx, fy: fy,
+        w3: { lo: sp.bottoms[W3 + 1] * k, hi: sp.bottoms[W3] * k, px: ox + tx, py: oy + ty, wig: wig, sw: sw, sx: sx3, sy: sy3 } };
       tierK = k; tierOy = oy; tierT = [{}];
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       function strips(c) {
@@ -677,10 +681,12 @@
           ctx.restore();
         }
       }
+      ctx.save(); ctx.translate(fx, fy); ctx.scale(jx, jy); ctx.translate(-fx, -fy);
       strips(crazyC);
-      ctx.save(); ctx.translate(ox + tx + sw, oy + ty); ctx.rotate(wig);   // it does not bend with the top (its foot would swing out): it only rocks in place
+      ctx.save(); ctx.translate(ox + tx + sw, oy + ty); ctx.rotate(wig); ctx.scale(sx3, sy3);   // it does not bend with the top (its foot would swing out): it only rocks in place
        ctx.drawImage(sp.imgs[W3], -tx, -ty, dw, dh); ctx.restore();
       strips(crazyC.hi);
+      ctx.restore();
     }
     function drawLayers(sp, ox, oy, dw, dh, time) {
       var n = sp.tiers.length, i;
@@ -854,7 +860,7 @@
       var spinE = 0;
       if (model.key === '2' && !reduce && hp.u !== undefined && cv === api.canvas) { var sk = Math.max(0, Math.min(1, (hp.u - 0.22) / 0.46)); spinE = sk * sk * (3 - 2 * sk); }
       var spinA = spinE * Math.PI * 2; if (cv === api.canvas) { phi += spinA - spinLast; spinLast = spinA; }
-      var spinS = Math.cos(spinA); spinS = (spinS < 0 ? -1 : 1) * (0.55 + 0.45 * Math.abs(spinS));   // a cone looks round from every side: it narrows a little, never to a sliver
+      var spinS = 0.72 + 0.28 * Math.abs(Math.cos(spinA));   // never mirrored (its tiers are not symmetric, a mirror would peek out beside the ornaments): it narrows a little, the ornaments carry the turn   // a cone looks round from every side: it narrows a little, never to a sliver
       function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
       var revOn = !reduce && buildNow < REV0 + REVD + 0.05, revY = 0;
       if (revOn) {                                                      // only what the rising light has passed is there
