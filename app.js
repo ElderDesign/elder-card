@@ -793,7 +793,7 @@
       var spinE = 0;
       if (model.key === '2' && !reduce && hp.u !== undefined && cv === api.canvas) { var sk = Math.max(0, Math.min(1, (hp.u - 0.22) / 0.46)); spinE = sk * sk * (3 - 2 * sk); }
       var spinA = spinE * Math.PI * 2; if (cv === api.canvas) { phi += spinA - spinLast; spinLast = spinA; }
-      var spinS = Math.cos(spinA); spinS = (spinS < 0 ? -1 : 1) * Math.max(0.08, Math.abs(spinS));
+      var spinS = Math.cos(spinA); spinS = (spinS < 0 ? -1 : 1) * (0.55 + 0.45 * Math.abs(spinS));   // a cone looks round from every side: it narrows a little, never to a sliver
       function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
       var revOn = !reduce && buildNow < REV0 + REVD + 0.05, revY = 0;
       if (revOn) {                                                      // only what the rising light has passed is there
@@ -1541,7 +1541,7 @@
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
   function showToast(t) { toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
   function setMenu(open) { if (!open) { $('via').hidden = true; menu.querySelector('.via-toggle').setAttribute('aria-expanded', 'false'); } menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  shareBtn.addEventListener('click', function (e) { e.stopPropagation(); var opening = menu.hidden; setMenu(opening); if (opening) flyLetter(); });
+  shareBtn.addEventListener('click', function (e) { e.stopPropagation(); var opening = menu.hidden; setMenu(opening); });   // no flying letter any more
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
 

@@ -114,12 +114,12 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
   border: 1px solid rgba(156,125,255,.35); transition: border-color .2s, box-shadow .2s, background .2s; }
 .msg-field:hover { border-color: rgba(156,125,255,.7); background: linear-gradient(135deg, rgba(156,125,255,.2), rgba(246,190,255,.08) 60%, rgba(255,255,255,.04)); }
 .msg-field:focus-within { border-color: #9C7DFF; box-shadow: 0 0 0 3px rgba(156,125,255,.22), 0 0 22px rgba(156,125,255,.35); }
-.msg-ico { flex: 0 0 auto; color: #9C7DFF; transition: transform .2s; }
-.msg-field:hover .msg-ico, .msg-field:focus-within .msg-ico { transform: rotate(-12deg) scale(1.1); color: #CDBEFF; }
+.msg-ico { flex: 0 0 auto; color: #E6E8E0; transition: transform .2s; }
+.msg-field:hover .msg-ico, .msg-field:focus-within .msg-ico { transform: rotate(-12deg) scale(1.1); color: #F4F3EF; }
 .msg-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .msg-cap { font: 500 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .url-row .msg-field input { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; font: 500 15px var(--sans); color: var(--text); }
-.url-row .msg-field input::placeholder { color: var(--text); opacity: 1; }
+.url-row .msg-field input::placeholder { color: rgba(244, 243, 239, 0.42); font-weight: 400; opacity: 1; }
 .url-row .msg-field input:focus { outline: none; }
 .msg-count { flex: 0 0 auto; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; }
 .msg-field:hover .msg-count, .msg-field:focus-within .msg-count { opacity: 1; }
@@ -399,18 +399,29 @@ body.look-layered #trees { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tree-cv { animation: none; } }
 
-/* "Fill the whole tree" */
-.orn-full { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 42px; border-radius: 999px; cursor: pointer;
-  font: 600 13px var(--sans); color: #262224; border: 0; background: linear-gradient(90deg, #CDBEFF, #F6BEFF); transition: filter .15s, box-shadow .2s; }
-.orn-full:hover { filter: brightness(1.06); box-shadow: 0 0 18px rgba(156, 125, 255, .45); }
-.orn-full[aria-pressed="true"] { background: #9C7DFF; color: #E6E8E0; box-shadow: 0 0 18px rgba(156, 125, 255, .55); }
+/* "Fill the whole tree": a lilac glass pill, a glossy top, a bright rim; pressed, the glass fills with colour */
+.group-sep { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 2px; }
+.orn-full { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: 999px; cursor: pointer;
+  font: 600 13px var(--sans); letter-spacing: .01em; color: #F4F3EF; text-shadow: 0 1px 6px rgba(60, 30, 140, .45);
+  border: 1px solid rgba(255, 255, 255, .38);
+  background: linear-gradient(120deg, rgba(205, 190, 255, .55), rgba(156, 125, 255, .38) 45%, rgba(246, 190, 255, .5));
+  -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -10px 18px rgba(156, 125, 255, .28), 0 6px 22px rgba(156, 125, 255, .3);
+  transition: filter .15s, box-shadow .2s, background .3s; }
+.orn-full::before { content: ""; position: absolute; inset: 0 0 50% 0; border-radius: 999px 999px 0 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, 0)); }   /* the gloss on top */
+.orn-full > * { position: relative; }
+.orn-full:hover { filter: brightness(1.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -10px 18px rgba(156, 125, 255, .35), 0 8px 28px rgba(156, 125, 255, .5); }
+.orn-full[aria-pressed="true"] { background: linear-gradient(120deg, rgba(176, 150, 255, .85), rgba(156, 125, 255, .75) 50%, rgba(226, 170, 255, .8)); border-color: rgba(255, 255, 255, .5); }
 /* until it is pressed it calls you: a shine sweeps across, the glow breathes, the little tree bobs */
 .orn-full { position: relative; overflow: hidden; }
 .orn-full[aria-pressed="false"] { animation: fill-glow 2.4s ease-in-out infinite; }
 .orn-full[aria-pressed="false"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 35%; pointer-events: none;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); transform: skewX(-20deg); animation: fill-shine 2.4s ease-in-out infinite; }
 .orn-full[aria-pressed="false"] svg { animation: fill-bob 2.4s ease-in-out infinite; }
-@keyframes fill-glow { 0%, 100% { box-shadow: 0 0 0 rgba(156, 125, 255, 0); transform: scale(1); } 50% { box-shadow: 0 0 22px rgba(156, 125, 255, .6); transform: scale(1.02); } }
+@keyframes fill-glow {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -10px 18px rgba(156, 125, 255, .28), 0 6px 18px rgba(156, 125, 255, .2); transform: scale(1); }
+  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -10px 18px rgba(156, 125, 255, .4), 0 6px 30px rgba(156, 125, 255, .65); transform: scale(1.02); } }
 @keyframes fill-shine { 0%, 35% { left: -40%; } 75%, 100% { left: 120%; } }
 @keyframes fill-bob { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-2px) rotate(-8deg); } 60% { transform: translateY(-2px) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .orn-full, .orn-full::after, .orn-full svg { animation: none !important; } }
@@ -462,18 +473,21 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 @keyframes gshake2 { 0%, 100% { translate: 0 0; } 15% { translate: -10px -2px; } 30% { translate: 9px 2px; } 45% { translate: -7px 0; } 60% { translate: 5px 1px; } 80% { translate: -2px 0; } }
 .chips.trees { grid-template-columns: repeat(4, 1fr); }
 .chip[data-tree="5"] img { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: 3px;
-  background: radial-gradient(circle at 50% 45%, rgba(170,205,255,.28), rgba(6,12,30,.95) 72%); box-shadow: inset 0 0 0 1px rgba(150,190,255,.6), 0 0 8px rgba(97,150,255,.35); }
+  background: radial-gradient(circle at 50% 45%, rgba(170,205,255,.28), rgba(6,12,30,.95) 72%); box-shadow: inset 0 0 0 1.5px rgba(176,150,255,.9), 0 0 10px rgba(156,125,255,.5); }
 
 /* chip previews in layers: Pirouette's tree turns while its snow stays, Classic's top and third tier rock */
 .chip .pv { position: relative; display: inline-block; line-height: 0; opacity: .7; transition: opacity .2s; }
 .chip:hover .pv, .chip[aria-pressed="true"] .pv { opacity: 1; }
 .chip .pv img { opacity: 1; }
 .chip .pv img + img { position: absolute; left: 0; top: 0; }
-.chip .pv .spin { animation: chip-pirouette 4.5s cubic-bezier(.55, 0, .3, 1) infinite; transform-origin: 50% 80%; }
+.chip .pv .spin { animation: chip-pirouette 2.2s cubic-bezier(.55, 0, .3, 1) infinite; transform-origin: 50% 80%; }
 .chip:hover .pv .spin { animation: chip-pirouette-now .9s cubic-bezier(.55, 0, .3, 1); }
-.chip .pv .wig { animation: chip-wig 1.9s ease-in-out infinite; }
-.chip .pv .wig2 { animation: chip-wig 1.6s ease-in-out infinite reverse; }
-@keyframes chip-pirouette { 0%, 62% { transform: translateY(0) rotateY(0); } 70% { transform: translateY(-4px) rotateY(160deg); } 82% { transform: translateY(-2px) rotateY(360deg); } 90%, 100% { transform: translateY(0) rotateY(360deg); } }
-@keyframes chip-pirouette-now { 0% { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-5px) rotateY(200deg); } 100% { transform: translateY(0) rotateY(360deg); } }
-@keyframes chip-wig { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.chip .pv .wig { animation: chip-wig 1s ease-in-out infinite; }
+.chip .pv .wig2 { animation: chip-wig 0.85s ease-in-out infinite reverse; }
+/* a hop and a full turn every couple of seconds (it narrows a little, never to a sliver) */
+@keyframes chip-pirouette { 0%, 30% { transform: translateY(0) scaleX(1); } 42% { transform: translateY(-5px) scaleX(.55); } 43% { transform: translateY(-5px) scaleX(-.55); }
+  55% { transform: translateY(-6px) scaleX(-1); } 67% { transform: translateY(-4px) scaleX(-.55); } 68% { transform: translateY(-4px) scaleX(.55); } 80%, 100% { transform: translateY(0) scaleX(1); } }
+@keyframes chip-pirouette-now { 0% { transform: translateY(0) scaleX(1); } 24% { transform: translateY(-5px) scaleX(.55); } 25% { transform: translateY(-5px) scaleX(-.55); }
+  50% { transform: translateY(-6px) scaleX(-1); } 75% { transform: translateY(-4px) scaleX(-.55); } 76% { transform: translateY(-4px) scaleX(.55); } 100% { transform: translateY(0) scaleX(1); } }
+@keyframes chip-wig { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .chip .pv .spin, .chip .pv .wig, .chip .pv .wig2 { animation: none; } }
