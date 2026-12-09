@@ -91,18 +91,14 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 /* the content scrolls inside, so the animated edge stays on the panel's border */
 .panel-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px;
   border-radius: inherit; scrollbar-width: thin; scrollbar-gutter: stable; }
-/* clear glass panel: barely tinted, a light frost, bright rims and a diagonal sheen */
+/* clear glass panel: see-through, barely frosted, no white tint */
 .panel { --panel: #1B1718; --panel-2: rgba(255, 255, 255, 0.08); --line: rgba(255, 255, 255, 0.12); --text: #F4F3EF; --muted: rgba(244, 243, 239, 0.62);
   --accent: #E6E8E0; --on-accent: #262224; --field: rgba(255, 255, 255, 0.06);
   color: var(--text);
-  background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 28%, transparent 46%, rgba(255, 255, 255, 0.05) 72%, rgba(255, 255, 255, 0.10) 100%),
-    radial-gradient(90% 40% at 100% 100%, rgba(156, 125, 255, 0.10) 0%, transparent 70%),
-    rgba(14, 12, 18, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
-  -webkit-backdrop-filter: blur(10px) saturate(1.5) brightness(1.08); backdrop-filter: blur(10px) saturate(1.5) brightness(1.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 1px 0 0 rgba(255, 255, 255, 0.2), inset -1px 0 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 0 30px rgba(255, 255, 255, 0.06), 0 18px 50px rgba(0, 0, 0, 0.35);
+  background: rgba(10, 8, 14, 0.10);                            /* no white sheen: just clear glass */
+  border-color: rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(6px) saturate(1.15); backdrop-filter: blur(6px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 18px 50px rgba(0, 0, 0, 0.3);
   }
 .panel .panel-scroll { scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
 .panel .menu { background: rgba(22, 19, 20, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: rgba(255, 255, 255, 0.14); }
@@ -439,3 +435,10 @@ body.globe-shake .globe-layer, body.globe-shake .drops { animation: gshake2 .7s 
 .chips.trees { grid-template-columns: repeat(4, 1fr); }
 .chip[data-tree="5"] img { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: 3px;
   background: radial-gradient(circle at 50% 45%, rgba(170,205,255,.28), rgba(6,12,30,.95) 72%); box-shadow: inset 0 0 0 1px rgba(150,190,255,.6), 0 0 8px rgba(97,150,255,.35); }
+
+/* Pirouette chip: now and then the little tree turns once round, and again on hover, hinting at what it does */
+.chip[data-tree="2"] img { animation: chip-pirouette 4.5s cubic-bezier(.55, 0, .3, 1) infinite; transform-origin: 50% 80%; }
+.chip[data-tree="2"]:hover img { animation: chip-pirouette-now .9s cubic-bezier(.55, 0, .3, 1); }
+@keyframes chip-pirouette { 0%, 62% { transform: translateY(0) rotateY(0); } 70% { transform: translateY(-5px) rotateY(160deg); } 82% { transform: translateY(-3px) rotateY(360deg); } 90%, 100% { transform: translateY(0) rotateY(360deg); } }
+@keyframes chip-pirouette-now { 0% { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-6px) rotateY(200deg); } 100% { transform: translateY(0) rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chip[data-tree="2"] img { animation: none; } }
