@@ -92,24 +92,24 @@
 </feMerge>
 </filter>
 <radialGradient id="paint0_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(534.602 451.999) rotate(146.444) scale(594.944 621.528)">
-<stop stop-color="#2E1F5E"/>
-<stop offset="1" stop-color="#C9B6FF"/>
+<stop stop-color="#424F2F"/>
+<stop offset="1" stop-color="#D7F4AE"/>
 </radialGradient>
 <radialGradient id="paint1_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(458.385 399.088) rotate(111.63) scale(373.686 390.384)">
-<stop offset="0.201923" stop-color="#2E1F5E"/>
-<stop offset="1" stop-color="#C9B6FF"/>
+<stop offset="0.201923" stop-color="#424F2F"/>
+<stop offset="1" stop-color="#D7F4AE"/>
 </radialGradient>
 <radialGradient id="paint2_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(285.947 282.486) rotate(73.5124) scale(348.953 364.865)">
-<stop offset="0.0961538" stop-color="#2E1F5E"/>
-<stop offset="1" stop-color="#C9B6FF"/>
+<stop offset="0.0961538" stop-color="#424F2F"/>
+<stop offset="1" stop-color="#D7F4AE"/>
 </radialGradient>
 <radialGradient id="paint3_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(484.281 146.727) rotate(84.0466) scale(261.52 273.82)">
-<stop offset="0.0961538" stop-color="#2E1F5E"/>
-<stop offset="1" stop-color="#C9B6FF"/>
+<stop offset="0.0961538" stop-color="#424F2F"/>
+<stop offset="1" stop-color="#D7F4AE"/>
 </radialGradient>
 <radialGradient id="paint4_radial_17922_863" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(434.952 -16.5136) rotate(96.7663) scale(274.211 286.66)">
-<stop offset="0.0961538" stop-color="#2E1F5E"/>
-<stop offset="1" stop-color="#C9B6FF"/>
+<stop offset="0.0961538" stop-color="#424F2F"/>
+<stop offset="1" stop-color="#D7F4AE"/>
 </radialGradient>
 </defs>
 </svg>

@@ -528,7 +528,7 @@
       if (!sp.imgs) {
         sp.imgs = [];
         sp.tiers.forEach(function (t, i) {
-          hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg', 1400, function (c) { sp.imgs[i] = c; });
+          hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg?v=2', 1400, function (c) { sp.imgs[i] = c; });
         });
       }
       return sp;
@@ -685,7 +685,7 @@
       if (m && (m.flatImg || m.flatFailed)) { if (cb) cb(); return; }      // loaded, or failed once: don't retry every frame
       if (flatLoading[key]) { if (cb) flatLoading[key].push(cb); return; }
       flatLoading[key] = cb ? [cb] : [];
-      hiRes('assets/trees/flat' + key + '.svg', 1500, function (c) {
+      hiRes('assets/trees/flat' + key + '.svg?v=2', 1500, function (c) {
         flatStore[key] = c || null;                                       // kept even if the model is built later (previews)
         if (cache[key]) { cache[key].flatImg = c; cache[key].flatFailed = !c; }
         var l = flatLoading[key]; delete flatLoading[key]; l.forEach(function (f) { f(); });
