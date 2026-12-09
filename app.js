@@ -1143,8 +1143,8 @@
           stormBurst = false;
           for (i = 0; i < 1100; i++) { var a2 = Math.random() * Math.PI * 2, r2 = Math.sqrt(Math.random()) * R * 0.92;
             gSnow.push({ x: cx + Math.cos(a2) * r2, y: cy + Math.sin(a2) * r2, vx: (Math.random() - 0.5) * R * 2.6, vy: (Math.random() - 0.6) * R * 2.2, s: [2, 2, 3, 3, 4][(Math.random() * 5) | 0] / (dropB.s || 1), a: (0.4 + Math.random() * 0.6) * 0.6, px: 1, t0: time, life: 2 + Math.random() * 3 }); }
-          if (ornImg.length) for (i = 0; i < 46; i++) { var a3 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * R * 0.8;
-            gStormOrn.push({ im: ornImg[i % ornImg.length], x: cx + Math.cos(a3) * r3, y: cy + Math.sin(a3) * r3, vx: (Math.random() - 0.5) * R * 1.6, vy: (Math.random() - 0.5) * R * 1.6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, w: treeWLast * (0.05 + Math.random() * 0.04), out: 0 }); }
+          if (ornImg.length) for (i = 0; i < 1100; i++) { var a3 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * R * 0.9;   // so many the glass is packed full
+            gStormOrn.push({ im: ornImg[i % ornImg.length], x: cx + Math.cos(a3) * r3, y: cy + Math.sin(a3) * r3, vx: (Math.random() - 0.5) * R * 1.6, vy: (Math.random() - 0.5) * R * 1.6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, w: treeWLast * (0.06 + Math.random() * 0.05), out: 0 }); }
         }
         for (i = 0; i < rate * dt && gSnow.length < 1600; i++) { var a1 = Math.random() * Math.PI * 2, r1 = Math.sqrt(Math.random()) * R * 0.9;
           gSnow.push({ x: cx + Math.cos(a1) * r1, y: cy + Math.sin(a1) * r1, vx: (Math.random() - 0.5) * R * 2.6, vy: (Math.random() - 0.6) * R * 2.2, s: [2, 2, 3, 3, 4][(Math.random() * 5) | 0] / (dropB.s || 1), a: (0.4 + Math.random() * 0.6) * 0.6, px: 1, t0: time, life: 2.5 + Math.random() * 3 }); }
@@ -1157,7 +1157,7 @@
           else { o.out += dt; o.vy += R * 1.2 * dt; }
           o.vx *= Math.pow(0.4, dt); o.vy *= Math.pow(0.4, dt);
           o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt;
-          var dd = Math.hypot(o.x - cx, o.y - cy), lim = R * 0.85; if (dd > lim) { o.x = cx + (o.x - cx) / dd * lim; o.y = cy + (o.y - cy) / dd * lim; o.vx *= -0.5; o.vy *= -0.5; }
+          var dd = Math.hypot(o.x - cx, o.y - cy), lim = R * 0.93; if (dd > lim) { o.x = cx + (o.x - cx) / dd * lim; o.y = cy + (o.y - cy) / dd * lim; o.vx *= -0.5; o.vy *= -0.5; }
           return o.out < 1.4;
         });
       }   // the glass whites over while it storms, then clears
@@ -1178,7 +1178,10 @@
       f.globalAlpha = 1;
       flakes(f, 1);
       if (gHaze > 0.005) { f.fillStyle = 'rgba(236,238,232,' + gHaze.toFixed(3) + ')'; f.fillRect(cx - R, cy - R, R * 2, R * 2); }
-      gStormOrn.forEach(function (o) { var hh2 = o.w * o.im.height / o.im.width; f.globalAlpha = Math.max(0, 1 - o.out / 1.4) * 0.95; f.save(); f.translate(o.x, o.y); f.rotate(o.rot); f.drawImage(o.im, -o.w / 2, -hh2 / 2, o.w, hh2); f.restore(); });
+      if (gStormOrn.length) { f.save(); glassClip(f, G, R - 1);
+        gStormOrn.forEach(function (o) { var hh2 = o.w * o.im.height / o.im.width, cr = Math.cos(o.rot) * dk, sr = Math.sin(o.rot) * dk;
+          f.globalAlpha = Math.max(0, 1 - o.out / 1.4); f.setTransform(cr, sr, -sr, cr, ox0 + o.x * dk, oy0 + o.y * dk); f.drawImage(o.im, -o.w / 2, -hh2 / 2, o.w, hh2); });
+        f.setTransform(dk, 0, 0, dk, ox0, oy0); f.restore(); }
       f.globalAlpha = 1;
       f.restore();
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.front, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
