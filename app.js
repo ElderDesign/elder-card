@@ -874,22 +874,6 @@
       });
       ctx.globalAlpha = 1;
       if (api.lights && buildNow > 1.55) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
-      if (model.key === '4' && api.look === 'flat' && ornK(0.5) > 0) {      // Popcorn has a face: two big shiny eyes that blink now and then
-        var ek = ornK(0.5), pvE = cv !== api.canvas ? 1.9 : 1, er = treeW * 0.036 * ek * pvE, eyY = oy + model.rows * cell * 0.5, gap = treeW * 0.066 * (pvE > 1 ? 1.5 : 1);   // bigger on the little chip, so they read
-        var bl = reduce ? 1 : (function () { var p = (time % 4.3) / 4.3; return p > 0.96 ? Math.abs(p - 0.98) / 0.02 : 1; })();   // a quick blink
-        var look = reduce ? 0 : Math.sin(time * 0.7) * er * 0.18;
-        [-1, 1].forEach(function (sd) {
-          var eq = warp(footX + sd * gap, eyY), ex = eq.x, ey = eq.y;
-          ctx.save(); ctx.translate(ex, ey); ctx.rotate(eq.rot);
-          ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.ellipse(0, 0, er * 1.18, er * 1.4 * Math.max(0.12, bl), 0, 0, Math.PI * 2); ctx.fill();   // white of the eye
-          ctx.fillStyle = '#1d1426'; ctx.beginPath(); ctx.ellipse(look, er * 0.12, er * 0.86, er * 1.08 * Math.max(0.1, bl), 0, 0, Math.PI * 2); ctx.fill();   // the big dark pupil
-          if (bl > 0.5) { ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath(); ctx.arc(look - er * 0.3, -er * 0.3, er * 0.3, 0, Math.PI * 2); ctx.fill();   // the shine
-            ctx.beginPath(); ctx.arc(look + er * 0.3, er * 0.45, er * 0.13, 0, Math.PI * 2); ctx.fill(); }
-          ctx.fillStyle = 'rgba(255,140,190,.45)'; ctx.beginPath(); ctx.ellipse(sd * er * 0.9, er * 1.9, er * 0.55, er * 0.3, 0, 0, Math.PI * 2); ctx.fill();   // a little blush
-          ctx.restore();
-        });
-      }
       if (revOn) {
         ctx.restore();
         if (buildNow > REV0) {                                          // the light itself: a thin lilac line with a soft glow under it
