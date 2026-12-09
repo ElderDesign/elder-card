@@ -1028,11 +1028,11 @@
     var gHint = document.createElement('button'); gHint.type = 'button'; gHint.className = 'globe-hint'; gHint.textContent = 'Tap or hold to shake'; gHint.hidden = true;
     wrap.parentNode.appendChild(gHint);
     gHint.addEventListener('click', function () { if (heldLong) { heldLong = false; return; } gBtn.click(); });
-    var gStorm = false, stormT0 = 0, stormDropT = 0, holdTimer = 0, heldLong = false;
-    function stormOn() { heldLong = true; gStorm = true; stormT0 = performance.now() / 1000; gShakeReq = true; gHint.classList.add('used'); document.body.classList.add('globe-storm'); }
+    var stormBurst = false, gStormOrn = [], gStorm = false, stormT0 = 0, stormDropT = 0, holdTimer = 0, heldLong = false;
+    function stormOn() { heldLong = true; gStorm = true; stormT0 = performance.now() / 1000; gShakeReq = true; stormBurst = true; gHint.classList.add('used'); document.body.classList.add('globe-storm'); }
     function stormOff() { clearTimeout(holdTimer); if (gStorm) { gStorm = false; document.body.classList.remove('globe-storm'); } }
     [gBtn, gHint].forEach(function (el) {
-      el.addEventListener('pointerdown', function () { heldLong = false; clearTimeout(holdTimer); holdTimer = setTimeout(stormOn, 380); });
+      el.addEventListener('pointerdown', function () { heldLong = false; clearTimeout(holdTimer); holdTimer = setTimeout(stormOn, 150); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, stormOff); });
     });
     gBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -1152,12 +1152,29 @@
         drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.4 + Math.random() * 0.5); d.vx = (Math.random() - 0.5) * treeWLast * 0.8; d.vr = (Math.random() - 0.5) * 12; } });
       }
       if (gStorm && !reduce) {
-        var held = time - stormT0, rate = Math.min(1400, 350 + held * 500);
+        var held = time - stormT0, rate = 1600;
+        if (stormBurst) {                                                // at once: the glass fills with snow and ornaments
+          stormBurst = false;
+          for (i = 0; i < 1100; i++) { var a2 = Math.random() * Math.PI * 2, r2 = Math.sqrt(Math.random()) * R * 0.92;
+            gSnow.push({ x: cx + Math.cos(a2) * r2, y: cy + Math.sin(a2) * r2, vx: (Math.random() - 0.5) * R * 2.6, vy: (Math.random() - 0.6) * R * 2.2, s: [2, 2, 3, 3, 4][(Math.random() * 5) | 0] / (dropB.s || 1), a: (0.4 + Math.random() * 0.6) * 0.6, px: 1, t0: time, life: 2 + Math.random() * 3 }); }
+          if (ornImg.length) for (i = 0; i < 46; i++) { var a3 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * R * 0.8;
+            gStormOrn.push({ im: ornImg[i % ornImg.length], x: cx + Math.cos(a3) * r3, y: cy + Math.sin(a3) * r3, vx: (Math.random() - 0.5) * R * 1.6, vy: (Math.random() - 0.5) * R * 1.6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, w: treeWLast * (0.05 + Math.random() * 0.04), out: 0 }); }
+        }
         for (i = 0; i < rate * dt && gSnow.length < 1600; i++) { var a1 = Math.random() * Math.PI * 2, r1 = Math.sqrt(Math.random()) * R * 0.9;
           gSnow.push({ x: cx + Math.cos(a1) * r1, y: cy + Math.sin(a1) * r1, vx: (Math.random() - 0.5) * R * 2.6, vy: (Math.random() - 0.6) * R * 2.2, s: [2, 2, 3, 3, 4][(Math.random() * 5) | 0] / (dropB.s || 1), a: (0.4 + Math.random() * 0.6) * 0.6, px: 1, t0: time, life: 2.5 + Math.random() * 3 }); }
         if (Math.random() < dt * 3) drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.5 + Math.random() * 0.7); d.vx = (Math.random() - 0.5) * treeWLast * 1.2; d.vr = (Math.random() - 0.5) * 16; } });
       }
-      gHaze += ((gStorm && !reduce ? Math.min(0.5, (time - stormT0) * 0.22) : 0) - gHaze) * Math.min(1, dt * (gStorm ? 2 : 0.8));   // the glass whites over while it storms, then clears
+      gHaze += ((gStorm && !reduce ? 0.42 : 0) - gHaze) * Math.min(1, dt * (gStorm ? 6 : 0.8));   // the glass whites over at once while it storms, then clears
+      if (gStormOrn.length) {                                           // ornaments whirling in the storm; let go, they sink and fade
+        gStormOrn = gStormOrn.filter(function (o) {
+          if (gStorm) { var dx = o.x - cx, dy = o.y - cy; o.vx += (-dy * 2.2 - dx * 0.6 + (Math.random() - 0.5) * R * 6) * dt; o.vy += (dx * 2.2 - dy * 0.6 + (Math.random() - 0.5) * R * 6) * dt; }
+          else { o.out += dt; o.vy += R * 1.2 * dt; }
+          o.vx *= Math.pow(0.4, dt); o.vy *= Math.pow(0.4, dt);
+          o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt;
+          var dd = Math.hypot(o.x - cx, o.y - cy), lim = R * 0.85; if (dd > lim) { o.x = cx + (o.x - cx) / dd * lim; o.y = cy + (o.y - cy) / dd * lim; o.vx *= -0.5; o.vy *= -0.5; }
+          return o.out < 1.4;
+        });
+      }   // the glass whites over while it storms, then clears
       f.save(); glassClip(f, G, R - 1);
       f.fillStyle = '#F0F0E8';
       gSnow = gSnow.filter(function (q) {
@@ -1175,6 +1192,8 @@
       f.globalAlpha = 1;
       flakes(f, 1);
       if (gHaze > 0.005) { f.fillStyle = 'rgba(236,238,232,' + gHaze.toFixed(3) + ')'; f.fillRect(cx - R, cy - R, R * 2, R * 2); }
+      gStormOrn.forEach(function (o) { var hh2 = o.w * o.im.height / o.im.width; f.globalAlpha = Math.max(0, 1 - o.out / 1.4) * 0.95; f.save(); f.translate(o.x, o.y); f.rotate(o.rot); f.drawImage(o.im, -o.w / 2, -hh2 / 2, o.w, hh2); f.restore(); });
+      f.globalAlpha = 1;
       f.restore();
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.front, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
       var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = 0.85;
