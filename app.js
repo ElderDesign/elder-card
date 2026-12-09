@@ -187,10 +187,6 @@
   document.addEventListener('pointerdown', function (e) {
     if (!$('font-pop').hidden && !e.target.closest('#font-pop, #font-btn')) { $('font-pop').hidden = true; $('font-btn').setAttribute('aria-expanded', 'false'); }
   });
-  $('orn-btn').addEventListener('click', function () {
-    var pop = $('orn-pop'), open = pop.hidden;
-    pop.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
   if ($('osz')) $('osz').addEventListener('change', function (e) {
     var k = e.target.value;
     set({ osz: k, placed: state.placed.map(function (o) { return Object.assign({}, o, { s: OSZ[k].w }); }) });
@@ -1460,9 +1456,6 @@
     document.querySelectorAll('[data-font]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.font === state.font ? 'true' : 'false'); });
     buildOrnGrid();
     document.querySelectorAll('.orn').forEach(function (b) { b.setAttribute('aria-pressed', state.orn.indexOf(b.dataset.orn) >= 0 ? 'true' : 'false'); });
-    var thumbs = ornList().slice(0, 4);
-    $('orn-thumbs').innerHTML = thumbs.map(function (src) { return '<img src="' + src + '" alt="">'; }).join('');
-    $('orn-summary').textContent = state.orn.length ? state.orn.length + ' selected' : 'Theme ornaments';
     $('orn-none').hidden = !(state.baubles || state.full || state.placed.length);
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
   }

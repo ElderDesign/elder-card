@@ -180,7 +180,7 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .dd-caret { flex: 0 0 auto; width: 8px; height: 8px; margin: 0 4px 4px 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
   transform: rotate(45deg); transition: transform .2s; }
 .dropdown[aria-expanded="true"] .dd-caret { transform: translateY(4px) rotate(-135deg); }
-.orn-pop { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.orn-pop { display: flex; flex-direction: column; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
 .orn-pop[hidden] { display: none; }
 .orn-sub { font: 500 11px var(--sans); color: var(--muted); padding: 0 2px; }
 .orn-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
@@ -353,8 +353,8 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 .chip[aria-pressed="true"], .font-btn[aria-pressed="true"], .orn[aria-pressed="true"] { border-color: rgba(156, 125, 255, 0.55); }
 
 /* the picker holds only the theme's three elements */
-.orn-grid-theme { grid-template-columns: repeat(3, 52px); gap: 10px; justify-content: start; }
-.orn-grid-theme .orn { padding: 8px; border-radius: 10px; }
+.orn-grid-theme { grid-template-columns: repeat(3, 50px); gap: 2px; justify-content: start; }
+.orn-grid-theme .orn { padding: 6px; border-radius: 10px; }
 
 /* sending flight */
 .letter { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; will-change: transform;
@@ -397,6 +397,16 @@ body.look-layered #trees { display: none; }
   font: 600 13px var(--sans); color: #262224; border: 0; background: linear-gradient(90deg, #CDBEFF, #F6BEFF); transition: filter .15s, box-shadow .2s; }
 .orn-full:hover { filter: brightness(1.06); box-shadow: 0 0 18px rgba(156, 125, 255, .45); }
 .orn-full[aria-pressed="true"] { background: #9C7DFF; color: #E6E8E0; box-shadow: 0 0 18px rgba(156, 125, 255, .55); }
+/* until it is pressed it calls you: a shine sweeps across, the glow breathes, the little tree bobs */
+.orn-full { position: relative; overflow: hidden; }
+.orn-full[aria-pressed="false"] { animation: fill-glow 2.4s ease-in-out infinite; }
+.orn-full[aria-pressed="false"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 35%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); transform: skewX(-20deg); animation: fill-shine 2.4s ease-in-out infinite; }
+.orn-full[aria-pressed="false"] svg { animation: fill-bob 2.4s ease-in-out infinite; }
+@keyframes fill-glow { 0%, 100% { box-shadow: 0 0 0 rgba(156, 125, 255, 0); transform: scale(1); } 50% { box-shadow: 0 0 22px rgba(156, 125, 255, .6); transform: scale(1.02); } }
+@keyframes fill-shine { 0%, 35% { left: -40%; } 75%, 100% { left: 120%; } }
+@keyframes fill-bob { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-2px) rotate(-8deg); } 60% { transform: translateY(-2px) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .orn-full, .orn-full::after, .orn-full svg { animation: none !important; } }
 
 
 /* fallen ornaments: their own layer over the stage (under the panel) */
