@@ -119,7 +119,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.dataset[kind] = key;
     b.setAttribute('aria-label', label);
-    b.innerHTML = inner + '<span>' + label + '</span>' + (kind === 'tree' && key === '4' ? '<i class="fave" aria-hidden="true">★ Fave</i><i class="sparks" aria-hidden="true"></i>' : '');
+    b.innerHTML = inner + '<span>' + label + '</span>' + (kind === 'tree' && key === '4' ? '<i class="fave" aria-hidden="true">★ Fav</i><i class="sparks" aria-hidden="true"></i>' : '');
     b.addEventListener('click', function () { onPick(key); });
     parent.appendChild(b);
   }
@@ -633,6 +633,7 @@
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       for (i = 0; i < n; i++) {
         var im = sp.imgs[i];
+        var pvT = cv !== api.canvas && api.pvPart; if (pvT && !pvT.tiers(i, n)) continue;
         var px = ox + sp.tiers[i][0] * k, py = oy + sp.tiers[i][1] * k;
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
@@ -802,14 +803,15 @@
         revY = revBot - (revBot - revTop) * revealE();
         ctx.save(); ctx.beginPath(); ctx.rect(0, revY, cv.width, cv.height); ctx.clip();
       }
-      if (flat) drawBase('back', ox, oy, cell);
+      var pvP = cv !== api.canvas ? api.pvPart : null;                 // a chip preview drawn in layers: only this part
+      if (flat && !(pvP && !pvP.base)) drawBase('back', ox, oy, cell);
       hopOn();
       if (api.lights && buildNow > 1.55) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
       curSpec = lay ? tierSpec('L') : tierSpec(model.key);
       if (spinS !== 1) { ctx.translate(footX, 0); ctx.scale(spinS, 1); ctx.translate(-footX, 0); }   // the tiers turn edge-on and round
       if (!(curSpec && drawLayers(curSpec, ox, oy, treeW, model.rows * cell, time))) { curSpec = null; if (flat && !lay) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); }
       ctx.restore();
-      if (flat) drawBase('front', ox, oy, cell);
+      if (flat && !(pvP && !pvP.base)) drawBase('front', ox, oy, cell);
       hopOn();
       api.hits = []; var front = [];                                   // front: ornaments facing us, any of which may fall off on a landing
       var fct = api.sizeFactor;
@@ -873,7 +875,7 @@
       ctx.globalAlpha = 1;
       if (api.lights && buildNow > 1.55) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
       if (model.key === '4' && api.look === 'flat' && ornK(0.5) > 0) {      // Popcorn has a face: two big shiny eyes that blink now and then
-        var ek = ornK(0.5), er = treeW * 0.036 * ek, eyY = oy + model.rows * cell * 0.5, gap = treeW * 0.066;
+        var ek = ornK(0.5), pvE = cv !== api.canvas ? 1.9 : 1, er = treeW * 0.036 * ek * pvE, eyY = oy + model.rows * cell * 0.5, gap = treeW * 0.066 * (pvE > 1 ? 1.5 : 1);   // bigger on the little chip, so they read
         var bl = reduce ? 1 : (function () { var p = (time % 4.3) / 4.3; return p > 0.96 ? Math.abs(p - 0.98) / 0.02 : 1; })();   // a quick blink
         var look = reduce ? 0 : Math.sin(time * 0.7) * er * 0.18;
         [-1, 1].forEach(function (sd) {
@@ -904,7 +906,7 @@
       }
       // the star on the tip: dim until the comet reaches it, then it flares up and keeps shining
       var tip = model.ring[model.first];
-      if (tip) {
+      if (tip && !(pvP && !pvP.star)) {
         var tx = ox + (tip[0] + (flat ? dxAt(model.first) : 0)) * cell, ty = oy + (model.first + 1.2) * cell;
         var tq = warp(tx, ty), R = treeW * 0.068;
         var now = performance.now(), on2 = api.starLit && api.starLit > (api.starOff || 0);
@@ -942,6 +944,7 @@
       var nd = landed && buildNow > 3 ? 1 : 0;                                          // one shakes loose each time
       if (nd || time - wildDropT > (isGlobe() ? 1.3 + Math.random() * 1 : isWild() ? 0.7 + Math.random() * 0.6 : 3 + Math.random() * 2)) { if (time - wildDropT > (isWild() ? 0.5 : 0.8) && buildNow > 3) nd = 1; wildDropT = time; }   // one at a time, between hops too: every 3-5 s, Popcorn every 1.3-2.2 s
       if (landed && burstN) { nd = burstN; burstN = 0; }                // a click: it throws a handful
+      if (gStorm && buildNow > 3 && time - stormDropT > 0.28) { nd = Math.max(nd, 1); stormDropT = time; }   // holding the globe's button: ornaments keep flying off
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
@@ -1022,15 +1025,24 @@
     wrap.parentNode.insertBefore(gBack, wrap); wrap.parentNode.appendChild(gFront);
     var gBtn = document.createElement('button'); gBtn.type = 'button'; gBtn.className = 'globe-btn'; gBtn.setAttribute('aria-label', 'Shake the snow globe'); gBtn.hidden = true;
     wrap.parentNode.appendChild(gBtn);
-    var gHint = document.createElement('button'); gHint.type = 'button'; gHint.className = 'globe-hint'; gHint.textContent = 'Tap to shake'; gHint.hidden = true;
+    var gHint = document.createElement('button'); gHint.type = 'button'; gHint.className = 'globe-hint'; gHint.textContent = 'Tap or hold to shake'; gHint.hidden = true;
     wrap.parentNode.appendChild(gHint);
-    gHint.addEventListener('click', function () { gBtn.click(); });
+    gHint.addEventListener('click', function () { if (heldLong) { heldLong = false; return; } gBtn.click(); });
+    var gStorm = false, stormT0 = 0, stormDropT = 0, holdTimer = 0, heldLong = false;
+    function stormOn() { heldLong = true; gStorm = true; stormT0 = performance.now() / 1000; gShakeReq = true; gHint.classList.add('used'); document.body.classList.add('globe-storm'); }
+    function stormOff() { clearTimeout(holdTimer); if (gStorm) { gStorm = false; document.body.classList.remove('globe-storm'); } }
+    [gBtn, gHint].forEach(function (el) {
+      el.addEventListener('pointerdown', function () { heldLong = false; clearTimeout(holdTimer); holdTimer = setTimeout(stormOn, 380); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, stormOff); });
+    });
+    gBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     gBtn.addEventListener('click', function () {
+      if (heldLong) { heldLong = false; return; }                     // a long hold already did its storm
       gShakeReq = true; gHint.classList.add('used');
       document.body.classList.remove('globe-shake'); void document.body.offsetWidth; document.body.classList.add('globe-shake');
       setTimeout(function () { document.body.classList.remove('globe-shake'); }, 800);
     });
-    var gSnow = [], gFlakes = [], gShakeReq = false, gStreaks = [], gTop = 0, treeWLast = 1;
+    var gHaze = 0, gSnow = [], gFlakes = [], gShakeReq = false, gStreaks = [], gTop = 0, treeWLast = 1;
     (function () { var sd = 5; function r() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
       for (var i = 0; i < 160; i++) { var a = r() * Math.PI * 2; gStreaks.push({ a: a, d: 0.3 + r() * 0.62, l: 0.015 + r() * 0.06, hue: (a * 360 / Math.PI + r() * 60) % 360, al: 0.2 + r() * 0.45, w: 0.6 + r() }); } })();
     api.globeInfo = function () { var G = globeG; return { G: G, back: gBack, front: gFront, drops: dropCv, B: dropB, btn: G && { x: G.cx, y: G.bt + G.R * 0.155, w: G.R * 0.23, h: G.R * 0.17 } }; };
@@ -1139,6 +1151,13 @@
           gSnow.push({ x: cx + Math.cos(a0) * rr0, y: G.F - Math.random() * R * 0.3, vx: (Math.random() - 0.5) * R * 2.2, vy: -R * (0.6 + Math.random() * 1.4), s: [2, 2, 2, 3, 3, 4][(Math.random() * 6) | 0] / (dropB.s || 1), a: (0.35 + Math.random() * 0.65) * 0.5, px: 1, t0: time, life: 4 + Math.random() * 3 }); }   // the same fine, faint pixel snow as the background
         drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.4 + Math.random() * 0.5); d.vx = (Math.random() - 0.5) * treeWLast * 0.8; d.vr = (Math.random() - 0.5) * 12; } });
       }
+      if (gStorm && !reduce) {
+        var held = time - stormT0, rate = Math.min(1400, 350 + held * 500);
+        for (i = 0; i < rate * dt && gSnow.length < 1600; i++) { var a1 = Math.random() * Math.PI * 2, r1 = Math.sqrt(Math.random()) * R * 0.9;
+          gSnow.push({ x: cx + Math.cos(a1) * r1, y: cy + Math.sin(a1) * r1, vx: (Math.random() - 0.5) * R * 2.6, vy: (Math.random() - 0.6) * R * 2.2, s: [2, 2, 3, 3, 4][(Math.random() * 5) | 0] / (dropB.s || 1), a: (0.4 + Math.random() * 0.6) * 0.6, px: 1, t0: time, life: 2.5 + Math.random() * 3 }); }
+        if (Math.random() < dt * 3) drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.5 + Math.random() * 0.7); d.vx = (Math.random() - 0.5) * treeWLast * 1.2; d.vr = (Math.random() - 0.5) * 16; } });
+      }
+      gHaze += ((gStorm && !reduce ? Math.min(0.5, (time - stormT0) * 0.22) : 0) - gHaze) * Math.min(1, dt * (gStorm ? 2 : 0.8));   // the glass whites over while it storms, then clears
       f.save(); glassClip(f, G, R - 1);
       f.fillStyle = '#F0F0E8';
       gSnow = gSnow.filter(function (q) {
@@ -1155,6 +1174,7 @@
       });
       f.globalAlpha = 1;
       flakes(f, 1);
+      if (gHaze > 0.005) { f.fillStyle = 'rgba(236,238,232,' + gHaze.toFixed(3) + ')'; f.fillRect(cx - R, cy - R, R * 2, R * 2); }
       f.restore();
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.front, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
       var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = 0.85;
@@ -1243,7 +1263,7 @@
       requestAnimationFrame(frame);
     }
     api.clearDrops = function () { drops = []; };
-    api.setTree = function (key, cb) { drops = []; parts = []; popS = null; var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); if (TREES[key] && TREES[key].wild) hopReq = true; } if (cb) cb(); }); };
+    api.setTree = function (key, cb) { drops = []; parts = []; popS = null; var bk = api.look === 'digital' ? 'L' : key; build(bk, function (m) { if (m && key === state.tree) { model = m; size(); if (TREES[key] && TREES[key].wild) hopReq = true; if (key === '2') setTimeout(function () { if (state.tree === '2') hopReq = true; }, 2500); } if (cb) cb(); }); };   // Pirouette: a turn a couple of seconds after you pick it
     var ornToken = 0;
     api.setOrnaments = function (list) {
       var token = ++ornToken, imgs = [], left = list.length;
@@ -1284,12 +1304,25 @@
         if (api.previewCandy) { api.full = true; api.fullOut = {}; ornImg = api.previewCandy; }
         draw(0, true);
         var px = c.getContext('2d');                       // a little pixel snow in the preview
+        if (api.pvPart && !api.pvPart.base) { px = { fillRect: function () {} }; }
         px.fillStyle = 'rgba(230,232,224,.75)';
         for (var f = 0; f < 34; f++) { var q = 2 + (f % 3); px.fillRect(Math.round(Math.random() * c.width), Math.round(Math.random() * c.height), q, q); }
         cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; api.full = keep.f; api.fullOut = keep.fo; ornImg = keep.oi; api.baubles = keep.b; state.placed = keep.placed;
         cb(c.toDataURL('image/png'));
       });
     };
+    // the chip preview in layers (each a picture of the same size), so parts of it can move on their own
+    api.previewParts = function (key, hpx, parts, cb) {
+      var out = [];
+      (function nx(i) { if (i >= parts.length) { api.pvPart = null; return cb(out); } api.pvPart = parts[i]; api.preview(key, hpx, function (u) { out[i] = u; nx(i + 1); }); })(0);
+    };
+    // where each tier's tip sits in such a preview, in percent: the point it rocks about
+    api.tierOrigins = function (key) {
+      var sp = SPECS[key]; if (!sp) return [];
+      var W = 1 + PADX * 2, Hh = 1 + PADT + PADB, ar = TREES[key].ar;
+      return sp.tiers.map(function (tp) { var k = 1 / sp.w; return [(PADX + tp[0] * k) / W * 100, (PADT + tp[1] * k * ar) / Hh * 100]; });
+    };
+    api.tierCount = function (key) { return SPECS[key] ? SPECS[key].tiers.length : 0; };
     api.resize = size;
     api.canvas = cv;
     api.pad = { x: PADX, t: PADT_MAIN, b: PADB };
@@ -2097,10 +2130,30 @@
       var k = keys.shift(); if (!k || gen !== previewGen) return;
       idle(function () {
         if (gen !== previewGen) return;
-        var go = function () { tree.preview(k, 150, function (url) { var im = document.querySelector('[data-tree="' + k + '"] img'); if (im) im.src = url; next(); }); };
+        var go = function () {
+          var holder = document.querySelector('[data-tree="' + k + '"]');
+          var layered = tree.look === 'flat' && (k === '1' || k === '2') && tree.tierCount(k);
+          if (!layered) return tree.preview(k, 150, function (url) { setChipPics(holder, [url], []); next(); });
+          var n = tree.tierCount(k), parts, cls;
+          if (k === '2') { parts = [{ base: 1, tiers: function () { return false; } }, { tiers: function () { return true; }, star: 1 }]; cls = ['', 'spin']; }   // Pirouette: only the tree turns, the snow stays
+          else { parts = []; cls = [];                                     // Classic: the top tier and the third from the top rock
+            for (var ti = 0; ti < n; ti++) (function (ti) { parts.push({ base: ti === 0, tiers: function (i) { return i === ti; }, star: ti === n - 1 }); cls.push(ti === n - 1 ? 'wig' : ti === n - 3 ? 'wig2' : ''); })(ti); }
+          tree.previewParts(k, 150, parts, function (urls) { setChipPics(holder, urls, cls, tree.tierOrigins(k)); next(); });
+        };
         if (tree.look === 'flat') tree.loadFlat(k, go); else go();
       });
     })();
+  }
+  function setChipPics(holder, urls, cls, origins) {
+    if (!holder) return;
+    var old = holder.querySelector('.pv') || holder.querySelector('img'), pv = document.createElement('span');
+    pv.className = 'pv';
+    urls.forEach(function (u, i) {
+      var im = document.createElement('img'); im.src = u; im.alt = ''; if (cls[i]) im.className = cls[i];
+      if (origins && cls[i] && cls[i] !== 'spin') { var o = origins[i]; if (o) im.style.transformOrigin = o[0].toFixed(1) + '% ' + o[1].toFixed(1) + '%'; }
+      pv.appendChild(im);
+    });
+    if (old) old.replaceWith(pv); else holder.insertBefore(pv, holder.firstChild);
   }
   function introDone() { introBusy = false; if (previewQueued) { previewQueued = false; refreshPreviews(); } }
   document.querySelectorAll('[data-tcol]').forEach(function (b) { b.addEventListener('click', function () { set({ tcol: b.dataset.tcol }); }); });

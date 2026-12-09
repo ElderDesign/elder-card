@@ -430,15 +430,25 @@ body.look-layered #trees { display: none; }
 body.globe-on .tree-wrap { transform: translate(-50%, -58%) scale(.58); }
 body.globe-shake .tree-wrap { animation: gshake .7s ease-out; }
 body.globe-shake .globe-layer, body.globe-shake .drops { animation: gshake2 .7s ease-out; }
+body.globe-storm .tree-wrap { animation: gshake .7s ease-in-out infinite; }
+body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s ease-in-out infinite; }
+.globe-btn { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @keyframes gshake { 0%, 100% { translate: 0 0; } 15% { translate: -10px -2px; } 30% { translate: 9px 2px; } 45% { translate: -7px 0; } 60% { translate: 5px 1px; } 80% { translate: -2px 0; } }
 @keyframes gshake2 { 0%, 100% { translate: 0 0; } 15% { translate: -10px -2px; } 30% { translate: 9px 2px; } 45% { translate: -7px 0; } 60% { translate: 5px 1px; } 80% { translate: -2px 0; } }
 .chips.trees { grid-template-columns: repeat(4, 1fr); }
 .chip[data-tree="5"] img { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: 3px;
   background: radial-gradient(circle at 50% 45%, rgba(170,205,255,.28), rgba(6,12,30,.95) 72%); box-shadow: inset 0 0 0 1px rgba(150,190,255,.6), 0 0 8px rgba(97,150,255,.35); }
 
-/* Pirouette chip: now and then the little tree turns once round, and again on hover, hinting at what it does */
-.chip[data-tree="2"] img { animation: chip-pirouette 4.5s cubic-bezier(.55, 0, .3, 1) infinite; transform-origin: 50% 80%; }
-.chip[data-tree="2"]:hover img { animation: chip-pirouette-now .9s cubic-bezier(.55, 0, .3, 1); }
-@keyframes chip-pirouette { 0%, 62% { transform: translateY(0) rotateY(0); } 70% { transform: translateY(-5px) rotateY(160deg); } 82% { transform: translateY(-3px) rotateY(360deg); } 90%, 100% { transform: translateY(0) rotateY(360deg); } }
-@keyframes chip-pirouette-now { 0% { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-6px) rotateY(200deg); } 100% { transform: translateY(0) rotateY(360deg); } }
-@media (prefers-reduced-motion: reduce) { .chip[data-tree="2"] img { animation: none; } }
+/* chip previews in layers: Pirouette's tree turns while its snow stays, Classic's top and third tier rock */
+.chip .pv { position: relative; display: inline-block; line-height: 0; opacity: .7; transition: opacity .2s; }
+.chip:hover .pv, .chip[aria-pressed="true"] .pv { opacity: 1; }
+.chip .pv img { opacity: 1; }
+.chip .pv img + img { position: absolute; left: 0; top: 0; }
+.chip .pv .spin { animation: chip-pirouette 4.5s cubic-bezier(.55, 0, .3, 1) infinite; transform-origin: 50% 80%; }
+.chip:hover .pv .spin { animation: chip-pirouette-now .9s cubic-bezier(.55, 0, .3, 1); }
+.chip .pv .wig { animation: chip-wig 1.9s ease-in-out infinite; }
+.chip .pv .wig2 { animation: chip-wig 1.6s ease-in-out infinite reverse; }
+@keyframes chip-pirouette { 0%, 62% { transform: translateY(0) rotateY(0); } 70% { transform: translateY(-4px) rotateY(160deg); } 82% { transform: translateY(-2px) rotateY(360deg); } 90%, 100% { transform: translateY(0) rotateY(360deg); } }
+@keyframes chip-pirouette-now { 0% { transform: translateY(0) rotateY(0); } 45% { transform: translateY(-5px) rotateY(200deg); } 100% { transform: translateY(0) rotateY(360deg); } }
+@keyframes chip-wig { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .chip .pv .spin, .chip .pv .wig, .chip .pv .wig2 { animation: none; } }
