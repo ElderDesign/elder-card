@@ -96,7 +96,7 @@
     osz: 'm',                                          // one ornament size only: Medium
     glass: false, // the glass look on the title is gone
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
-    look: params.get('look') === 'layered' ? 'digital' : 'flat',   // first visit: the Classic flat tree
+    look: 'flat',   // the flat trees are always there (no Layered look)
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
@@ -1138,15 +1138,16 @@
         drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.4 + Math.random() * 0.5); d.vx = (Math.random() - 0.5) * treeWLast * 0.8; d.vr = (Math.random() - 0.5) * 12; } });
       }
       if (gStorm && !reduce) {
-        var held = time - stormT0, rate = 1600;
+        var held = time - stormT0, rate = 500;
         if (stormBurst) {                                                // at once: the glass fills with snow and ornaments
           stormBurst = false;
-          for (i = 0; i < 1100; i++) { var a2 = Math.random() * Math.PI * 2, r2 = Math.sqrt(Math.random()) * R * 0.92;
+          for (i = 0; i < 450; i++) { var a2 = Math.random() * Math.PI * 2, r2 = Math.sqrt(Math.random()) * R * 0.92;
             gSnow.push({ x: cx + Math.cos(a2) * r2, y: cy + Math.sin(a2) * r2, vx: (Math.random() - 0.5) * R * 2.6, vy: (Math.random() - 0.6) * R * 2.2, s: [2, 2, 3, 3, 4][(Math.random() * 5) | 0] / (dropB.s || 1), a: (0.4 + Math.random() * 0.6) * 0.6, px: 1, t0: time, life: 2 + Math.random() * 3 }); }
-          if (ornImg.length) for (i = 0; i < 1100; i++) { var a3 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * R * 0.9;   // so many the glass is packed full
-            gStormOrn.push({ im: ornImg[i % ornImg.length], x: cx + Math.cos(a3) * r3, y: cy + Math.sin(a3) * r3, vx: (Math.random() - 0.5) * R * 1.6, vy: (Math.random() - 0.5) * R * 1.6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, w: treeWLast * (0.06 + Math.random() * 0.05), out: 0 }); }
+          gStormOrn = []; gSnow = gSnow.slice(-200);                      // a fresh storm each hold, never piled on the last one
+          if (ornImg.length) for (i = 0; i < 420; i++) { var a3 = Math.random() * Math.PI * 2, r3 = Math.sqrt(Math.random()) * R * 0.9;   // so many the glass is packed full
+            gStormOrn.push({ im: ornImg[i % ornImg.length], x: cx + Math.cos(a3) * r3, y: cy + Math.sin(a3) * r3, vx: (Math.random() - 0.5) * R * 1.6, vy: (Math.random() - 0.5) * R * 1.6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, w: treeWLast * (0.09 + Math.random() * 0.07), out: 0 }); }
         }
-        for (i = 0; i < rate * dt && gSnow.length < 1600; i++) { var a1 = Math.random() * Math.PI * 2, r1 = Math.sqrt(Math.random()) * R * 0.9;
+        for (i = 0; i < rate * dt && gSnow.length < 700; i++) { var a1 = Math.random() * Math.PI * 2, r1 = Math.sqrt(Math.random()) * R * 0.9;
           gSnow.push({ x: cx + Math.cos(a1) * r1, y: cy + Math.sin(a1) * r1, vx: (Math.random() - 0.5) * R * 2.6, vy: (Math.random() - 0.6) * R * 2.2, s: [2, 2, 3, 3, 4][(Math.random() * 5) | 0] / (dropB.s || 1), a: (0.4 + Math.random() * 0.6) * 0.6, px: 1, t0: time, life: 2.5 + Math.random() * 3 }); }
         if (Math.random() < dt * 3) drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.5 + Math.random() * 0.7); d.vx = (Math.random() - 0.5) * treeWLast * 1.2; d.vr = (Math.random() - 0.5) * 16; } });
       }
@@ -1276,9 +1277,17 @@
     api.setOrnaments = function (list) {
       var token = ++ornToken, imgs = [], left = list.length;
       list.forEach(function (src, i) {
-        crisp(src, function (c) { imgs[i] = c; if (--left === 0 && token === ornToken) ornImg = imgs.filter(Boolean); });
+        crisp(src, function (c) { imgs[i] = c; if (--left === 0 && token === ornToken) recolor(imgs.filter(Boolean)); });
       });
     };
+    // a new theme: the ornaments that already fell (and those whirling in the globe) take its colours too
+    function recolor(next) {
+      var old = ornImg; ornImg = next;
+      if (!next.length) return;
+      var k = 0;
+      function swap(o) { var i = old.indexOf(o.im); o.im = next[(i >= 0 ? i : k++) % next.length]; }
+      drops.forEach(swap); gStormOrn.forEach(swap);
+    }
     api.nudge = function (d) { phi += d; };
     api.setTopper = function (src) { crisp(src, function (c) { if (c) topImg = c; }); };
     // a still picture of a tree exactly as it is drawn here, for the tree chips in the panel
@@ -1458,9 +1467,10 @@
     $('snow-on').checked = state.snow; $('lights-on').checked = state.lights;
   }
 
-  // a long title (over 18 characters, or one that does not fit on one line) breaks into two lines at the space closest to the middle
-  function titleLines(msg, force) {
-    if ((msg.length <= 18 && !force) || msg.indexOf(' ') < 0) return [msg];
+  // up to 24 characters ("Happy New Year, Majooo!") stays on one line and shrinks to fit; a longer title breaks into two lines at the space closest to the middle
+  var ONE_LINE = 24;
+  function titleLines(msg) {
+    if (msg.length <= ONE_LINE || msg.indexOf(' ') < 0) return [msg];
     var mid = msg.length / 2, best = -1;
     for (var i = 0; i < msg.length; i++) if (msg[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
     return [msg.slice(0, best), msg.slice(best + 1)];
@@ -1514,7 +1524,6 @@
     if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
     if (state.osz !== 'm') p.set('osz', state.osz);
     if (state.tcol === 'green') p.set('tc', 'green');
-    if (state.look === 'digital') p.set('look', 'layered');
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
     var q = p.toString();
@@ -2165,7 +2174,6 @@
   }
   function introDone() { introBusy = false; if (previewQueued) { previewQueued = false; refreshPreviews(); } }
   document.querySelectorAll('[data-tcol]').forEach(function (b) { b.addEventListener('click', function () { set({ tcol: b.dataset.tcol }); }); });
-  document.querySelectorAll('[data-look]').forEach(function (b) { b.addEventListener('click', function () { set({ look: b.dataset.look }); }); });
   document.querySelectorAll('[data-base]').forEach(function (b) { b.addEventListener('click', function () { set({ base: b.dataset.base }); }); });
   tree.look = state.look; tree.setTree(state.tree); refreshPreviews();
   document.body.classList.toggle('look-layered', state.look === 'digital');
