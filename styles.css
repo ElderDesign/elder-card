@@ -124,8 +124,10 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .msg-count { flex: 0 0 auto; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; }
 .msg-field:hover .msg-count, .msg-field:focus-within .msg-count { opacity: 1; }
 .share-btn { position: relative; flex: 0 0 54px; height: 54px; align-self: center; display: flex; align-items: center; justify-content: center;
-  padding: 0; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); cursor: pointer; transition: filter .15s; }
-.share-btn:hover { filter: brightness(1.08); }
+  padding: 0; border: 1px solid rgba(230, 232, 224, 0.22); border-radius: 12px; background: #000; color: #E6E8E0; cursor: pointer;
+  transition: border-color .15s, box-shadow .2s; }   /* black with a cream icon */
+.share-btn:hover { border-color: rgba(230, 232, 224, 0.5); box-shadow: 0 0 14px rgba(230, 232, 224, 0.12); }
+.share-btn[aria-expanded="true"] { border-color: #E6E8E0; }
 .share-btn:focus-visible { outline: 2px solid #9C7DFF; outline-offset: 2px; }
 
 .menu { position: absolute; top: 62px; right: 0; width: 248px; z-index: 5; padding: 6px; display: flex; flex-direction: column;
@@ -247,10 +249,15 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 
 .fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .font-current { font-size: 17px; }
-.font-pop .fonts { grid-template-columns: 1fr 1fr; max-height: 260px; overflow-y: auto; }
-.font-btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; }
-.font-btn:hover { color: var(--text); background: var(--panel-2); }
-.font-btn[aria-pressed="true"] { color: var(--text); background: var(--panel-2); border-color: var(--accent); }
+/* the font list: one font per row, written in itself; the chosen one is lilac with a check */
+.font-pop .fonts { grid-template-columns: 1fr; gap: 0; max-height: 280px; overflow-y: auto; }
+.font-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; min-height: 40px; border-radius: 8px;
+  border: 0 !important; background: transparent; color: var(--muted); font-size: 17px; text-align: left; cursor: pointer; transition: background-color .15s, color .15s; }
+.font-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-check { flex: 0 0 auto; color: #9C7DFF; opacity: 0; }
+.font-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.font-btn[aria-pressed="true"] { color: var(--text); background: rgba(156, 125, 255, 0.14); }
+.font-btn[aria-pressed="true"] .font-check { opacity: 1; }
 .font-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .toggles { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 10px 4px 0; }

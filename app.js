@@ -149,8 +149,10 @@
   Object.keys(FONTS).forEach(function (k) {
     var f = FONTS[k], b = document.createElement('button');
     b.type = 'button'; b.className = 'font-btn'; b.dataset.font = k;
-    b.style.fontFamily = f.family; b.style.fontWeight = Math.max(300, f.weight); b.title = f.name;
-    b.textContent = f.name;
+    var nm = document.createElement('span'); nm.className = 'font-name'; nm.textContent = f.name;
+    nm.style.fontFamily = f.family; nm.style.fontWeight = Math.max(300, f.weight);
+    b.appendChild(nm);
+    b.insertAdjacentHTML('beforeend', '<svg class="font-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
     b.addEventListener('click', function () { set({ font: k }); $('font-pop').hidden = true; $('font-btn').setAttribute('aria-expanded', 'false'); });
     $('fonts').appendChild(b);
   });
