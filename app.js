@@ -1681,7 +1681,12 @@
     if (gi && gi.G && gi.B.r) {                        // the globe: glass, tree, fallen ornaments and base, scaled to fit the card
       var G = gi.G, K = 860 / (2.3 * G.R), dX = W / 2 - G.cx * K, dY = 150 - (G.cy - G.R) * K, B = gi.B;
       var ks = a.shakeAt !== undefined ? t - a.shakeAt : -1;           // the video presses the button: the globe shakes
-      if (ks >= 0 && ks < 0.7) { var kd = 1 - ks / 0.7; dX += Math.sin(ks * 38) * 14 * kd; dY += Math.sin(ks * 29) * 3 * kd; }
+      if (ks >= 0 && ks < 1.1) {                                       // a real shake: side to side, a little hop and a rock about its foot
+        var kd = Math.pow(1 - ks / 1.1, 1.4);
+        dX += Math.sin(ks * 34) * 34 * kd; dY += Math.sin(ks * 27) * 9 * kd;
+        var px = W / 2, py = dY + (G.cy + G.R * 1.3) * K;
+        x.translate(px, py); x.rotate(Math.sin(ks * 30 + 0.6) * 0.05 * kd); x.translate(-px, -py);
+      }
       var lay = function (c) { x.drawImage(c, 0, 0, c.width, c.height, dX - B.r.left / B.s * K, dY - B.r.top / B.s * K, c.width / B.dpr / B.s * K, c.height / B.dpr / B.s * K); };
       lay(gi.back); x.drawImage(pc, dX, dY, pc.width * K, pc.height * K); lay(gi.drops); lay(gi.front);
       if (gi.btn && a.pressAt !== undefined && t >= a.pressAt - 0.5 && t < a.pressAt + 0.9) {   // a fingertip taps the button, a ring goes out

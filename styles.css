@@ -124,10 +124,10 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .msg-count { flex: 0 0 auto; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; }
 .msg-field:hover .msg-count, .msg-field:focus-within .msg-count { opacity: 1; }
 .share-btn { position: relative; flex: 0 0 54px; height: 54px; align-self: center; display: flex; align-items: center; justify-content: center;
-  padding: 0; border: 1px solid rgba(230, 232, 224, 0.22); border-radius: 12px; background: #000; color: #E6E8E0; cursor: pointer;
-  transition: border-color .15s, box-shadow .2s; }   /* black with a cream icon */
-.share-btn:hover { border-color: rgba(230, 232, 224, 0.5); box-shadow: 0 0 14px rgba(230, 232, 224, 0.12); }
-.share-btn[aria-expanded="true"] { border-color: #E6E8E0; }
+  padding: 0; border: 0; border-radius: 12px; background: linear-gradient(135deg, #9C7DFF, #C9A2FF 60%, #F6BEFF); color: #1B1718; cursor: pointer;
+  box-shadow: 0 0 16px rgba(156, 125, 255, 0.45); transition: filter .15s, box-shadow .2s; }   /* lilac, so it stands out */
+.share-btn:hover { filter: brightness(1.08); box-shadow: 0 0 24px rgba(156, 125, 255, 0.7); }
+.share-btn[aria-expanded="true"] { box-shadow: 0 0 0 2px #E6E8E0, 0 0 24px rgba(156, 125, 255, 0.7); }
 .share-btn:focus-visible { outline: 2px solid #9C7DFF; outline-offset: 2px; }
 
 .menu { position: absolute; top: 62px; right: 0; width: 248px; z-index: 5; padding: 6px; display: flex; flex-direction: column;
