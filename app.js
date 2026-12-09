@@ -1763,7 +1763,12 @@
         if (kp >= 0) { var rk = kp / 0.9; x.globalAlpha = 1 - rk; x.strokeStyle = '#E6DBFF'; x.lineWidth = 3; x.beginPath(); x.arc(bx, by, 16 + rk * 70, 0, Math.PI * 2); x.stroke(); }
         x.restore();
       }
-    } else x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
+    } else {
+      var tX = tx - tw * pd.x, tY = ty - th * pd.t, tK = tw * (1 + pd.x * 2) / pc.width, gd = tree.globeInfo(), DB = gd.B;
+      x.drawImage(pc, tX, tY, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
+      // the ornaments that fell off (and those flying) live on their own layer: put them in the card too, in the same place
+      if (DB && DB.r) x.drawImage(gd.drops, 0, 0, gd.drops.width, gd.drops.height, tX - DB.r.left / DB.s * tK, tY - DB.r.top / DB.s * tK, gd.drops.width / DB.dpr / DB.s * tK, gd.drops.height / DB.dpr / DB.s * tK);
+    }
     x.restore();
     x.fillStyle = light ? '#262224' : '#FFFFFF';
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
@@ -1774,10 +1779,8 @@
     else { size = 104; x.font = f.weight + ' ' + size + 'px ' + f.family; }
     function widest() { return Math.max.apply(null, lines.map(function (l) { return x.measureText(l).width; })); }
     while (widest() > W - 120 && size > 36) { size -= 2; x.font = f.weight + ' ' + size + 'px ' + f.family; }
-    lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 80 - (lines.length - 1 - li) * size * 1.12); });
+    lines.forEach(function (l, li) { x.fillText(l, W / 2, H - 150 - (lines.length - 1 - li) * size * 1.12); });   // lifted: closer to the tree, clear of the bottom
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
-    // exported card: a 1px frame in Elder bone
-    x.save(); x.strokeStyle = '#E6E8E0'; x.lineWidth = 1; x.strokeRect(0.5, 0.5, W - 1, H - 1); x.restore();
   }
   function savePNG() {
     prepareCard().then(function (a) {
