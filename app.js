@@ -604,8 +604,8 @@
         var ddx = x - C.ox - C.cx, ddy = ly - Q.y0;
         var wx = C.ox + Q.x + ddx * Q.c - ddy * Q.s, wy = C.oy + Q.y + ddx * Q.s + ddy * Q.c, W = C.w3;
         if (ly > W.lo && ly <= W.hi) {                                   // on the rocking third tier: rock with it
-          var cw = Math.cos(W.wig), sw2 = Math.sin(W.wig), rx = wx - W.px, ry = wy - W.py;
-          return { x: W.px + W.sw + rx * cw - ry * sw2, y: W.py + rx * sw2 + ry * cw, rot: Q.th + W.wig };
+          var cw = Math.cos(W.wig), sw2 = Math.sin(W.wig), rx = x - W.px, ry = y - W.py;
+          return { x: W.px + W.sw + rx * cw - ry * sw2, y: W.py + rx * sw2 + ry * cw, rot: W.wig };
         }
         return { x: wx, y: wy, rot: Q.th };
       }
@@ -660,13 +660,12 @@
         th += 5 * env * Math.pow(Math.max(0, (u - 0.42) / 0.58), 1.2) * w / N;   // only the top three tiers bend; the lower tree stays put
         x += Math.sin(th) * step; y -= Math.cos(th) * step;
       }
-      // the third tier: hung from its tip where the spine has carried it, rocking like Twinkle's third tier
-      var tx = sp.tiers[W3][0] * k, ty = sp.tiers[W3][1] * k, ix = Math.max(0, Math.min(N, Math.ceil((foot - ty) / step))), Q = S[ix];
-      var Px = Q.x + (tx - cx) * Q.c - (ty - Q.y0) * Q.s, Py = Q.y + (tx - cx) * Q.s + (ty - Q.y0) * Q.c;
-      var wig = (Math.sin(time * 3.1 + 1.3) * 0.06 + Math.sin(time * 5.7 + 0.4) * 0.02) * 1.15;
-      var sw = Math.sin(time * 1.3 + W3 * 1.13 * 1.4) * dw * 0.02 * (1.05 + W3 * 0.08) * 1.9;
+      // the third tier: stays where it is (its foot is in the part that does not bend) and rocks like Twinkle's third tier
+      var tx = sp.tiers[W3][0] * k, ty = sp.tiers[W3][1] * k;
+      var A3 = sp.amp || 1, wig = (Math.sin(time * 3.1 + 1.3) * 0.06 + Math.sin(time * 5.7 + 0.4) * 0.02) * A3 * 1.15;   // as Pirouette's tiers: pointy corners, so it rocks less and never peeks out
+      var sw = Math.sin(time * 1.3 + W3 * 1.13 * 1.4) * dw * 0.02 * (1.05 + W3 * 0.08) * A3 * 1.9;
       crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N,
-        w3: { lo: sp.bottoms[W3 + 1] * k, hi: sp.bottoms[W3] * k, px: ox + Px, py: oy + Py, rot: Q.th + wig, wig: wig, sw: sw } };
+        w3: { lo: sp.bottoms[W3 + 1] * k, hi: sp.bottoms[W3] * k, px: ox + tx, py: oy + ty, wig: wig, sw: sw } };
       tierK = k; tierOy = oy; tierT = [{}];
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       function strips(c) {
@@ -679,7 +678,8 @@
         }
       }
       strips(crazyC);
-      ctx.save(); ctx.translate(ox + Px + sw, oy + Py); ctx.rotate(Q.th + wig); ctx.drawImage(sp.imgs[W3], -tx, -ty, dw, dh); ctx.restore();
+      ctx.save(); ctx.translate(ox + tx + sw, oy + ty); ctx.rotate(wig);   // it does not bend with the top (its foot would swing out): it only rocks in place
+       ctx.drawImage(sp.imgs[W3], -tx, -ty, dw, dh); ctx.restore();
       strips(crazyC.hi);
     }
     function drawLayers(sp, ox, oy, dw, dh, time) {
