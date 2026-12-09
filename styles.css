@@ -96,9 +96,9 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .panel { --panel: #EEEFEA; --panel-2: rgba(255, 255, 255, 0.55); --line: rgba(38, 34, 36, 0.12); --text: #262224; --muted: rgba(38, 34, 36, 0.66);
   --accent: #262224; --on-accent: #F4F3EF; --field: rgba(255, 255, 255, 0.5);
   color: var(--text);
-  background: linear-gradient(160deg, rgba(248, 249, 245, 0.9) 0%, rgba(236, 238, 232, 0.84) 100%);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.38) 100%);   /* see-through white: the backdrop is lifted first, so it reads white, not grey */
   border-color: rgba(255, 255, 255, 0.7);
-  -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) contrast(.4) brightness(2.8) saturate(1.6); backdrop-filter: blur(22px) contrast(.4) brightness(2.8) saturate(1.6);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 20px 50px rgba(0, 0, 0, 0.28);
   }
 .panel .panel-scroll { scrollbar-color: rgba(38, 34, 36, 0.25) transparent; }
