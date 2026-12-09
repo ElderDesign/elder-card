@@ -643,12 +643,15 @@
         for (i = 0; i < sp.imgs.length; i++) g.drawImage(sp.imgs[i], 0, 0, dw, dh);
       }
       var N = 44, foot = sp.bottoms[0] * k, step = foot / N, cx = sp.w / 2 * k, S = [], th = 0, x = cx, y = foot;
-      var hop = hopNow(time).u !== undefined;                                    // in the air it flails even more
+      var hop = hopNow(time).u !== undefined;
+      // not all the time: a fit of bending every few seconds (and in every hop), in between it only sways a little
+      var bp = ((time - 1) % 6 + 6) % 6, fit = bp < 2.6 ? Math.pow(Math.sin(bp / 2.6 * Math.PI), 2) : 0;
+      var env = 0.12 + 0.88 * Math.max(fit, hop ? 1 : 0);
       for (var j = 0; j <= N; j++) {
         var u = j / N;
         S.push({ y0: foot - j * step, x: x, y: y, th: th, c: Math.cos(th), s: Math.sin(th) });
         var w = Math.sin(time * 3.3 - u * 1.2) * 0.72 + Math.sin(time * 7.4 - u * 1.6) * 0.2 + Math.sin(time * 1.3 + 0.7) * 0.3;
-        th += (hop ? 6.3 : 5.5) * Math.pow(u, 1.5) * w / N;              // the bend gathers near the top: it flops right over
+        th += 5 * env * Math.pow(Math.max(0, (u - 0.42) / 0.58), 1.2) * w / N;   // only the top three tiers bend; the lower tree stays put
         x += Math.sin(th) * step; y -= Math.cos(th) * step;
       }
       crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N };
@@ -658,7 +661,7 @@
       for (j = 0; j < N; j++) {
         var T = S[j + 1];
         ctx.save(); ctx.translate(ox + T.x, oy + T.y); ctx.rotate(T.th);
-        ctx.drawImage(crazyC, 0, T.y0, Wd, step + 1.5, -cx, 0, Wd, step + 1.5);
+        ctx.drawImage(crazyC, 0, T.y0, Wd, step + 4, -cx, 0, Wd, step + 4);   // strips overlap, so no seams show
         ctx.restore();
       }
     }
