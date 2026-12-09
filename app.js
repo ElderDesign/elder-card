@@ -93,7 +93,7 @@
     fullOut: (params.get('fo') || '').split('.').filter(function (v) { return /^\d+$/.test(v); }).map(Number).slice(0, 600),   // fill ornaments thrown off
     lights: params.get('lights') !== '0',
     msg: (params.get('msg') || '').slice(0, 100),
-    osz: pick('osz', { s: 1, m: 1 }, 'm'),
+    osz: 'm',                                          // one ornament size only: Medium
     glass: false, // the glass look on the title is gone
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
     look: params.get('look') === 'layered' ? 'digital' : 'flat',   // first visit: the Classic flat tree
@@ -199,11 +199,11 @@
   $('orn-random').addEventListener('click', function () {
     var themed = themeKeys(state.theme);
     var any = function (list) { return list[(Math.random() * list.length) | 0]; };
-    var n = 70 + ((Math.random() * 16) | 0), list = [], sizes = [OSZ.s.w, OSZ.m.w, OSZ.m.w];
+    var n = 70 + ((Math.random() * 16) | 0), list = [], sizes = [OSZ.m.w];
     for (var j = 0; j < n; j++) {
       var key = any(themed);
       var fy = 0.16 + 0.76 * ((j + Math.random()) / n);              // even spread from top to bottom
-      list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: sizes[(Math.random() * sizes.length) | 0] * (fy < 0.35 ? 0.8 : 1) });
+      list.push({ k: key, fy: fy, a: j * 2.399 + Math.random() * 0.6, s: OSZ.m.w });
     }
     set({ placed: list, baubles: false, full: false });
     showToast('New ornaments');
@@ -350,14 +350,16 @@
         // "fill the tree": ornaments packed edge to edge, overlapping, all the way from the tip to the bottom
         var full = [], fslot = 0, OS = 0.085 * cols;                 // ornament width in cells
         var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-        for (var fj = first + (lastRow - first) * 0.035, li2 = 0; fj <= lastRow; fj += OS * 0.48, li2++) {
+        var even = !t.wild, dens = key === '2' ? 1.18 : 1;              // Classic and Pirouette: evenly spread, no holes; Pirouette a little fuller
+        for (var fj = first + (lastRow - first) * 0.035, li2 = 0; fj <= lastRow; fj += OS * 0.48 / dens, li2++) {
           var jr = nearest(Math.round(fj)); if (jr < 0) continue;
-          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.6)));
+          var fcx = ring[jr][0], fr = ring[jr][1], fn = Math.max(3, Math.round(Math.PI * 2 * fr / (OS * 0.6 / dens)));
           for (var fq = 0; fq < fn; fq++) {
             // scattered, not in rows: random element, nudged around, its own size and tilt (seeded, so every visit looks the same)
             var fjj = Math.max(first + 0.5, Math.min(lastRow, fj + (rnd() - 0.5) * OS * 0.5)), jr2 = nearest(Math.round(fjj));
             if (jr2 < 0) jr2 = jr;
-            full.push({ idx: full.length, a: (fq + rnd() * 0.8) / fn * Math.PI * 2 + rnd() * 6.28, j: fjj, jr: jr2, cx: ring[jr2][0], r: ring[jr2][1] * 1.02,
+            var fa = even ? (fq + 0.5 + (rnd() - 0.5) * 0.5) / fn * Math.PI * 2 + li2 * 2.39996 : (fq + rnd() * 0.8) / fn * Math.PI * 2 + rnd() * 6.28;
+            full.push({ idx: full.length, a: fa, j: fjj, jr: jr2, cx: ring[jr2][0], r: ring[jr2][1] * 1.02,
               slot: (rnd() * 3) | 0, ord: rnd(), ph: rnd() * 6.28, sz: 0.75 + rnd() * 0.35, rot: (rnd() - 0.5) * 0.9 });
             fslot++;
           }
@@ -574,7 +576,7 @@
       var s0 = snowTop, cx = s0 ? s0.cx : cv.width / 2, half = s0 ? s0.w / 1.25 * 0.85 : cv.width * 0.2;
       var lo = dropB.lo + w, hi = dropB.hi - w, best = null, bestD = -1, pref = x0 < cx ? -1 : 1;
       for (var k = 0; k < 20; k++) {
-        var sd = k % 3 ? pref : -pref, x = Math.max(lo, Math.min(hi, cx + sd * half * (0.95 + Math.random() * 0.9)));
+        var sd = k % 3 ? pref : -pref, x = Math.max(lo, Math.min(hi, cx + sd * half * (0.7 + Math.random() * 0.5)));   // close to the tree
         var dmin = 1e9;
         drops.forEach(function (d) { var dx = Math.abs((d.tx !== undefined ? d.tx : d.x) - x); if (dx < dmin) dmin = dx; });
         dmin += Math.random() * w * 0.3;
@@ -635,7 +637,7 @@
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.032 + i * 0.003)) * A;            // the others rock around their tips, the bottom ones as much as the rest
-        if (i === n - 3) rot *= 1.9;                                     // the third tier from the top rocks more, so it is seen to move
+        if (i === n - 3) rot = (Math.sin(t * 3.1 + 1.3) * 0.06 + Math.sin(t * 5.7 + 0.4) * 0.02) * A * 1.15;   // the third tier from the top wiggles like the top one, Popcorn-style
         if (shakeReq) { shakeReq = false; shakeUntil = time + 0.6; }
         var shk = wild && !reduce && (hopNow(time).u !== undefined || time < shakeUntil) ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
         if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.015 + Math.sin(time * 9.3 + i) * 0.01;
@@ -859,7 +861,7 @@
       state.placed.forEach(function (o, idx) {
         var im = placedImg(o.k), g = ringAt(o.fy); if (!im || !g) return;
         var an = o.a + phi, cc = Math.cos(an); if (cc < 0.08) return;
-        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : Math.min(o.s || PLACED_SIZE, OSZ.m.w)) * treeW * (0.82 + 0.18 * cc) * Math.max(0, ornK(o.fy)), h = w * im.height / im.width;   // on a full tree: the same size as the rest
+        var w = (fullOn ? 0.085 * api.sizeFactor * (isWild() ? 1.25 : 1) : OSZ.m.w) * treeW * (0.82 + 0.18 * cc) * Math.max(0, ornK(o.fy)), h = w * im.height / im.width;   // on a full tree: the same size as the rest
         if (w <= 0) return;
         var px = ox + surfX(g.cx, g.r * 1.03, o.a, an, g.j) * cell;
         var py = oy + (g.j + 0.5) * cell + (reduce ? 0 : Math.sin(time * 1.3 + idx) * cell * 0.5);
@@ -870,6 +872,22 @@
       });
       ctx.globalAlpha = 1;
       if (api.lights && buildNow > 1.55) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
+      if (model.key === '4' && api.look === 'flat' && ornK(0.5) > 0) {      // Popcorn has a face: two big shiny eyes that blink now and then
+        var ek = ornK(0.5), er = treeW * 0.05 * ek, eyY = oy + model.rows * cell * 0.5, gap = treeW * 0.085;
+        var bl = reduce ? 1 : (function () { var p = (time % 4.3) / 4.3; return p > 0.96 ? Math.abs(p - 0.98) / 0.02 : 1; })();   // a quick blink
+        var look = reduce ? 0 : Math.sin(time * 0.7) * er * 0.18;
+        [-1, 1].forEach(function (sd) {
+          var eq = warp(footX + sd * gap, eyY), ex = eq.x, ey = eq.y;
+          ctx.save(); ctx.translate(ex, ey); ctx.rotate(eq.rot);
+          ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.ellipse(0, 0, er * 1.18, er * 1.4 * Math.max(0.12, bl), 0, 0, Math.PI * 2); ctx.fill();   // white of the eye
+          ctx.fillStyle = '#1d1426'; ctx.beginPath(); ctx.ellipse(look, er * 0.12, er * 0.86, er * 1.08 * Math.max(0.1, bl), 0, 0, Math.PI * 2); ctx.fill();   // the big dark pupil
+          if (bl > 0.5) { ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(look - er * 0.3, -er * 0.3, er * 0.3, 0, Math.PI * 2); ctx.fill();   // the shine
+            ctx.beginPath(); ctx.arc(look + er * 0.3, er * 0.45, er * 0.13, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = 'rgba(255,140,190,.45)'; ctx.beginPath(); ctx.ellipse(sd * er * 0.9, er * 1.9, er * 0.55, er * 0.3, 0, 0, Math.PI * 2); ctx.fill();   // a little blush
+          ctx.restore();
+        });
+      }
       if (revOn) {
         ctx.restore();
         if (buildNow > REV0) {                                          // the light itself: a thin lilac line with a soft glow under it
@@ -927,16 +945,22 @@
       if (nd && front.length && !reduce) {
         for (var di = 0; di < nd; di++) {
           var upper = front.filter(function (f) { return f[2] < footY - model.rows * cell * 0.4; });   // from the upper part of the tree
-          var pool = upper.length ? upper : front, src = pool[(Math.random() * pool.length) | 0];
+          var pool = upper.length ? upper : front;
+          var seen = new Map(); drops.forEach(function (d) { if (!d.gone && !d.away) seen.set(d.im, (seen.get(d.im) || 0) + 1); });
+          var fewest = Math.min.apply(null, pool.map(function (f) { return seen.get(f[0]) || 0; }));
+          pool = pool.filter(function (f) { return (seen.get(f[0]) || 0) === fewest; });   // not a heap of the same ornament on the ground
+          var src = pool[(Math.random() * pool.length) | 0];
           var side = src[1] < footX ? -1 : 1;                                // flung out to its own side
           // fling it sideways, but only as far as it can go and still land whole inside the tree's canvas
           var vy0 = -treeW * (0.35 + Math.random() * 0.2), gD = treeW * 2.4, gy = footY - cell * 1.2 - src[4] * 0.3;
           var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - src[2]))) / gD;
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
+          var awayD = !isGlobe() && src[2] < footY - model.rows * cell * 0.65 && Math.random() < 0.35;   // now and then one from high up flies off the screen
+          if (awayD) txD = side < 0 ? dropB.lo - treeW * 0.6 : dropB.hi + treeW * 0.6;
           var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell);
           drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: isGlobe() ? globeOff : snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0,
-            rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0 });
+            rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0, away: awayD });
         }
       }
       var dtD = Math.min(0.05, Math.max(0, time - (lastDropT || time))); lastDropT = time;
@@ -954,7 +978,8 @@
       drops = drops.filter(function (d) {
         if (!d.rest) {
           d.vy += treeW * 2.4 * dtD; d.x += d.vx * dtD; d.y += d.vy * dtD; d.rot += d.vr * dtD;
-          d.x = Math.max(dropB.lo + d.w * 0.75, Math.min(dropB.hi - d.w * 0.75, d.x));   // stays on screen, never under the panel
+          if (d.away) { if (d.x < dropB.lo - d.w || d.x > dropB.hi + d.w) return false; }   // flown off: gone
+          else d.x = Math.max(dropB.lo + d.w * 0.75, Math.min(dropB.hi - d.w * 0.75, d.x));   // stays on screen, never under the panel
           if (globeG && isGlobe()) { var gl = globeG.R * 0.8 - d.w / 2; if (Math.abs(d.x - globeG.cx) > gl) { d.x = globeG.cx + Math.sign(d.x - globeG.cx) * gl; d.vx *= -0.4; } }
           var gnd = groundAt(d.x, d.ground, d.off);
           if (d.y + d.h * 0.3 >= gnd) {
@@ -997,15 +1022,19 @@
     wrap.parentNode.insertBefore(gBack, wrap); wrap.parentNode.appendChild(gFront);
     var gBtn = document.createElement('button'); gBtn.type = 'button'; gBtn.className = 'globe-btn'; gBtn.setAttribute('aria-label', 'Shake the snow globe'); gBtn.hidden = true;
     wrap.parentNode.appendChild(gBtn);
+    var gHint = document.createElement('button'); gHint.type = 'button'; gHint.className = 'globe-hint'; gHint.textContent = 'Tap to shake'; gHint.hidden = true;
+    wrap.parentNode.appendChild(gHint);
+    gHint.addEventListener('click', function () { gBtn.click(); });
     gBtn.addEventListener('click', function () {
-      gShakeReq = true;
+      gShakeReq = true; gHint.classList.add('used');
       document.body.classList.remove('globe-shake'); void document.body.offsetWidth; document.body.classList.add('globe-shake');
       setTimeout(function () { document.body.classList.remove('globe-shake'); }, 800);
     });
-    var gSnow = [], gShakeReq = false, gStreaks = [], gTop = 0, treeWLast = 1;
+    var gSnow = [], gFlakes = [], gShakeReq = false, gStreaks = [], gTop = 0, treeWLast = 1;
     (function () { var sd = 5; function r() { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
       for (var i = 0; i < 160; i++) { var a = r() * Math.PI * 2; gStreaks.push({ a: a, d: 0.3 + r() * 0.62, l: 0.015 + r() * 0.06, hue: (a * 360 / Math.PI + r() * 60) % 360, al: 0.2 + r() * 0.45, w: 0.6 + r() }); } })();
-    api.globeInfo = function () { return { G: globeG, back: gBack, front: gFront, drops: dropCv, B: dropB }; };
+    api.globeInfo = function () { var G = globeG; return { G: G, back: gBack, front: gFront, drops: dropCv, B: dropB, btn: G && { x: G.cx, y: G.bt + G.R * 0.155, w: G.R * 0.23, h: G.R * 0.17 } }; };
+    api.shakeGlobe = function () { gBtn.click(); };
     function globeGeo() {
       var s0 = snowTop; if (!s0) return null;
       var F = s0.by + s0.h * 0.55, R = Math.max(s0.w * 1.08, (F - gTop) / 1.58);
@@ -1073,10 +1102,10 @@
       var dpr2 = dropB.dpr, W2 = dropCv.width, H2 = dropCv.height;
       var G = globeG = on ? globeGeo() : null;
       if (!on || !G) {                                                  // off: clear once, then leave the layers alone
-        if (gWasOn) { gWasOn = false; gBtn.hidden = true; gBack.width = gBack.height = gFront.width = gFront.height = 1; gCache.key = ''; }
+        if (gWasOn) { gWasOn = false; gBtn.hidden = true; gHint.hidden = true; gBack.width = gBack.height = gFront.width = gFront.height = 1; gCache.key = ''; }
         return;
       }
-      gWasOn = true; gBtn.hidden = false;
+      gWasOn = true; gBtn.hidden = false; gHint.hidden = false;
       [gBack, gFront].forEach(function (c) { if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; } });
       gbx.setTransform(1, 0, 0, 1, 0, 0); gbx.clearRect(0, 0, W2, H2); gfx.setTransform(1, 0, 0, 1, 0, 0); gfx.clearRect(0, 0, W2, H2);
       var dk = dpr2 * dropB.s, cx = G.cx, cy = G.cy, R = G.R, g, i, ox0 = dpr2 * dropB.r.left, oy0 = dpr2 * dropB.r.top;
@@ -1086,24 +1115,30 @@
       [gbx, gfx].forEach(function (c) { c.setTransform(dk, 0, 0, dk, ox0, oy0); });
       var b = gbx;
       b.save(); glassClip(b, G, R);
-      if (ornImg.length) gStreaks.forEach(function (st, k) {             // tiny ornaments of the theme floating in the glass
-        var im = ornImg[k % ornImg.length], fl = reduce ? 0 : Math.sin(time * 0.8 + k) * R * 0.015;
-        var px = cx + Math.cos(st.a) * st.d * R * 0.95, py = cy + Math.sin(st.a) * st.d * R * 0.95 + fl;   // all over the glass, the lower half too
-        var sz = R * (0.022 + st.l * 0.35), hh = sz * im.height / im.width;
-        b.globalAlpha = 0.35 + 0.35 * (reduce ? 1 : 0.5 + 0.5 * Math.sin(time * 1.5 + k * 1.7));
-        b.save(); b.translate(px, py); b.rotate(st.a + (reduce ? 0 : time * 0.2 * (k % 3 - 1))); b.drawImage(im, -sz / 2, -hh / 2, sz, hh); b.restore();
-      });
+      var px1 = 1 / (dropB.s || 1);                                     // one css pixel, in tree units
+      if (!gFlakes.length) for (i = 0; i < 140; i++) gFlakes.push({ u: Math.random() * 2 - 1, v: Math.random(), s: [2, 2, 2, 3, 3, 4][(Math.random() * 6) | 0], a: (0.35 + Math.random() * 0.65) * 0.5, sp: 0.05 + Math.random() * 0.06, sw: 0.01 + Math.random() * 0.02, ph: Math.random() * 6.28, front: i % 2 });
+      function flakes(c, front) {                                       // the same fine, faint pixel snow as outside, falling inside the glass
+        c.fillStyle = '#E6E8E0';
+        gFlakes.forEach(function (q) {
+          if (q.front !== front) return;
+          var y = cy - R + q.v * 2 * R, x = cx + q.u * R + Math.sin(q.ph + time * 0.9) * q.sw * R;
+          if (y > G.bt) return;
+          c.globalAlpha = q.a; c.fillRect(Math.round(x / (3 * px1)) * 3 * px1, Math.round(y / (3 * px1)) * 3 * px1, q.s * px1, q.s * px1);
+        });
+        c.globalAlpha = 1;
+      }
+      if (!reduce) gFlakes.forEach(function (q) { q.v += q.sp * dt; if (q.v > 1) { q.v = 0; q.u = Math.random() * 2 - 1; } });
+      flakes(b, 0);
       b.globalAlpha = 1;
       b.restore();
       // ---- in front: snow inside, the glass, the base
       var f = gfx;
       if (gShakeReq) {                                                  // shaken: the snow whirls up and the fallen ornaments jump
         gShakeReq = false;
-        for (i = 0; i < 140; i++) { var a0 = Math.random() * Math.PI * 2, rr0 = Math.sqrt(Math.random()) * R * 0.85;
+        for (i = 0; i < 220; i++) { var a0 = Math.random() * Math.PI * 2, rr0 = Math.sqrt(Math.random()) * R * 0.85;
           gSnow.push({ x: cx + Math.cos(a0) * rr0, y: G.F - Math.random() * R * 0.3, vx: (Math.random() - 0.5) * R * 2.2, vy: -R * (0.6 + Math.random() * 1.4), s: [2, 2, 2, 3, 3, 4][(Math.random() * 6) | 0] / (dropB.s || 1), a: (0.35 + Math.random() * 0.65) * 0.5, px: 1, t0: time, life: 4 + Math.random() * 3 }); }   // the same fine, faint pixel snow as the background
         drops.forEach(function (d) { if (!d.gone) { d.rest = 0; d.vy = -treeWLast * (0.4 + Math.random() * 0.5); d.vx = (Math.random() - 0.5) * treeWLast * 0.8; d.vr = (Math.random() - 0.5) * 12; } });
       }
-      if (!reduce && gSnow.length < 26 && Math.random() < dt * 6) gSnow.push({ x: cx + (Math.random() * 2 - 1) * R * 0.8, y: cy - R * 0.85, vx: 0, vy: R * 0.06, s: R * (0.006 + Math.random() * 0.008), t0: time, life: 9, calm: 1 });
       f.save(); glassClip(f, G, R - 1);
       f.fillStyle = '#F0F0E8';
       gSnow = gSnow.filter(function (q) {
@@ -1119,6 +1154,7 @@
         return true;
       });
       f.globalAlpha = 1;
+      flakes(f, 1);
       f.restore();
       f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(gCache.front, 0, 0); f.setTransform(dk, 0, 0, dk, ox0, oy0);
       var bt = G.bt, pw = R * 0.23, ph = R * 0.17, px0 = cx - pw / 2, py0 = bt + R * 0.07, pulse = 0.85;
@@ -1136,6 +1172,7 @@
       var sc2 = dropB.s, rl = dropB.r.left, rt = dropB.r.top;
       var bk2 = [rl + px0 * sc2, rt + py0 * sc2, pw * sc2, ph * sc2].map(function (v) { return v.toFixed(1); }).join();
       if (bk2 !== gBtnKey) { gBtnKey = bk2;
+      gHint.style.left = (rl + cx * sc2) + 'px'; gHint.style.top = (rt + (bt + R * 0.28) * sc2 + 10) + 'px';
       gBtn.style.left = (rl + px0 * sc2) + 'px'; gBtn.style.top = (rt + py0 * sc2) + 'px'; gBtn.style.width = (pw * sc2) + 'px'; gBtn.style.height = (ph * sc2) + 'px'; }
     }
     // a popping kernel: swells, bursts, then grows back
@@ -1362,7 +1399,7 @@
     tree.fullOut = {}; state.fullOut.forEach(function (i) { tree.fullOut[i] = 1; });
     tree.full = state.full; $('orn-full').setAttribute('aria-pressed', state.full ? 'true' : 'false');
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
-    $('osz').value = state.osz;
+    if ($('osz')) $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
     if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
 
@@ -1598,8 +1635,17 @@
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     if (gi && gi.G && gi.B.r) {                        // the globe: glass, tree, fallen ornaments and base, scaled to fit the card
       var G = gi.G, K = 860 / (2.3 * G.R), dX = W / 2 - G.cx * K, dY = 150 - (G.cy - G.R) * K, B = gi.B;
+      var ks = a.shakeAt !== undefined ? t - a.shakeAt : -1;           // the video presses the button: the globe shakes
+      if (ks >= 0 && ks < 0.7) { var kd = 1 - ks / 0.7; dX += Math.sin(ks * 38) * 14 * kd; dY += Math.sin(ks * 29) * 3 * kd; }
       var lay = function (c) { x.drawImage(c, 0, 0, c.width, c.height, dX - B.r.left / B.s * K, dY - B.r.top / B.s * K, c.width / B.dpr / B.s * K, c.height / B.dpr / B.s * K); };
       lay(gi.back); x.drawImage(pc, dX, dY, pc.width * K, pc.height * K); lay(gi.drops); lay(gi.front);
+      if (gi.btn && a.pressAt !== undefined && t >= a.pressAt - 0.5 && t < a.pressAt + 0.9) {   // a fingertip taps the button, a ring goes out
+        var bx = dX + gi.btn.x * K, by = dY + gi.btn.y * K, kp = t - a.pressAt;
+        x.save();
+        if (kp < 0.25) { var down = kp < 0 ? 0 : 1; x.globalAlpha = Math.min(1, (kp + 0.5) / 0.3); x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(bx, by + 4 * down, 13 - 3 * down, 0, Math.PI * 2); x.fill(); }
+        if (kp >= 0) { var rk = kp / 0.9; x.globalAlpha = 1 - rk; x.strokeStyle = '#E6DBFF'; x.lineWidth = 3; x.beginPath(); x.arc(bx, by, 16 + rk * 70, 0, Math.PI * 2); x.stroke(); }
+        x.restore();
+      }
     } else x.drawImage(pc, tx - tw * pd.x, ty - th * pd.t, tw * (1 + pd.x * 2), th * (1 + pd.t + pd.b));
     x.restore();
     x.fillStyle = light ? '#262224' : '#FFFFFF';
@@ -1644,7 +1690,7 @@
       var rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8000000 });
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
-        cancelAnimationFrame(raf); recording = false;
+        cancelAnimationFrame(raf); recording = false; a.pressAt = a.shakeAt = undefined;
         var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
         var url = URL.createObjectURL(new Blob(chunks, { type: type.split(';')[0] }));
         var link = document.createElement('a'); link.download = 'elder-new-year-card.' + ext; link.href = url;
@@ -1652,8 +1698,10 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
         showToast('Video saved (' + ext.toUpperCase() + ')');
       };
+      var isG = tree.isGlobe(); if (isG) { a.pressAt = 2.2; a.shakeAt = undefined; }
       function step() {
         var t = (performance.now() - t0) / 1000;
+        if (isG && a.shakeAt === undefined && t >= a.pressAt) { a.shakeAt = t; tree.shakeGlobe(); }   // the globe gets shaken in every video
         drawCard(x, a, t);
         if (t < SECONDS) raf = requestAnimationFrame(step); else if (rec.state !== 'inactive') rec.stop();
       }
