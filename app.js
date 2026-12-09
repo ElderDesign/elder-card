@@ -614,7 +614,7 @@
       return hopKeys((p - W0) / (1 - W0));
     }
     // the opening: the tiers drop in one by one, then the ornaments pop on from the bottom up, the lights, then the star
-    var buildT0 = -9, buildReq = false, buildNow = 99;
+    var buildT0 = -9, buildReq = false, buildNow = 99, spinLast = 0;
     api.build = function () { buildReq = true; };
     function backOut(k) { if (k <= 0) return 0; if (k >= 1) return 1; var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); }
     function bK(delay, dur) { return reduce ? 1 : backOut((buildNow - delay) / dur); }
@@ -791,6 +791,11 @@
       buildNow = buildT0 >= 0 && cv === api.canvas ? time - buildT0 : 99;   // the little previews are always the finished tree
       if (hopReq) { hopReq = false; if (!(hopNow(time).u !== undefined)) forceHopT = time; }
       var hp = api.hopOverride || hopNow(time), footX = ox + model.ring[model.first][0] * cell + (flat ? dxAt(model.first) * cell : 0), footY = oy + (model.last + 1) * cell;
+      // Swirl: in the air it turns once all the way round; the ornaments and lights go round with it
+      var spinE = 0;
+      if (model.key === '2' && !reduce && hp.u !== undefined && cv === api.canvas) { var sk = Math.max(0, Math.min(1, (hp.u - 0.22) / 0.46)); spinE = sk * sk * (3 - 2 * sk); }
+      var spinA = spinE * Math.PI * 2; if (cv === api.canvas) { phi += spinA - spinLast; spinLast = spinA; }
+      var spinS = Math.cos(spinA); spinS = (spinS < 0 ? -1 : 1) * Math.max(0.08, Math.abs(spinS));
       function hopOn() { ctx.save(); ctx.translate(footX, footY + hp.y * model.rows * cell); ctx.scale(hp.sx, hp.sy); ctx.translate(-footX, -footY); }
       var revOn = !reduce && buildNow < REV0 + REVD + 0.05, revY = 0;
       if (revOn) {                                                      // only what the rising light has passed is there
@@ -802,6 +807,7 @@
       hopOn();
       if (api.lights && buildNow > 1.55) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
       curSpec = lay ? tierSpec('L') : tierSpec(model.key);
+      if (spinS !== 1) { ctx.translate(footX, 0); ctx.scale(spinS, 1); ctx.translate(-footX, 0); }   // the tiers turn edge-on and round
       if (!(curSpec && drawLayers(curSpec, ox, oy, treeW, model.rows * cell, time))) { curSpec = null; if (flat && !lay) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); }
       ctx.restore();
       if (flat) drawBase('front', ox, oy, cell);
