@@ -518,3 +518,6 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 /* the switch knob: lilac */
 .switch .track::after { background: #9C7DFF; box-shadow: 0 0 6px rgba(156, 125, 255, .6); }
 .switch input:checked + .track::after { background: #9C7DFF; }
+
+/* holding the globe's button on a phone: no scrolling, no text selection, no long-press menu to cut the hold short */
+.globe-btn, .globe-hint { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

@@ -960,7 +960,7 @@
         var wq = warp(px, py); px = wq.x; py = wq.y;
         ctx.globalAlpha = Math.min(1, (cc - 0.08) * 5);
         ctx.drawImage(im, px - w / 2, py - h / 2, w, h);
-        if (cc > 0.3) { api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5) }); front.push([im, px, py, w, h]); }
+        if (cc > 0.3) { api.hits.push({ idx: idx, x: px, y: py, r: Math.max(w * 0.55, cell * 1.5), im: im, w: w, h: h }); front.push([im, px, py, w, h]); }
       });
       ctx.globalAlpha = 1;
       if (api.lights && buildNow > 1.55) drawLights(1, ox, oy, cell, time);    // the front of the garland, over the ornaments
@@ -1108,8 +1108,10 @@
     function stormOn() { heldLong = true; gStorm = true; stormT0 = performance.now() / 1000; gShakeReq = true; stormBurst = true; gHint.classList.add('used'); document.body.classList.add('globe-storm'); }
     function stormOff() { clearTimeout(holdTimer); if (gStorm) { gStorm = false; document.body.classList.remove('globe-storm'); } }
     [gBtn, gHint].forEach(function (el) {
-      el.addEventListener('pointerdown', function () { heldLong = false; clearTimeout(holdTimer); holdTimer = setTimeout(stormOn, 150); });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, stormOff); });
+      el.addEventListener('pointerdown', function (e) { heldLong = false; clearTimeout(holdTimer); holdTimer = setTimeout(stormOn, 150);
+        try { el.setPointerCapture(e.pointerId); } catch (x) {} });      // the finger stays with the button: holding keeps the storm going
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { el.addEventListener(ev, stormOff); });
+      el.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') stormOff(); });
     });
     gBtn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     gBtn.addEventListener('click', function () {
@@ -2105,7 +2107,7 @@
         } else {                                   // a click pops it off; a drag throws it the way it was going
           var sc = tree.canvas.width / tree.canvas.getBoundingClientRect().width, q = d.on ? tree.toCanvas(e.clientX, e.clientY) : { x: h0.x, y: h0.y };
           var side = d.on ? (d.vx || 0) : (Math.random() < 0.5 ? -1 : 1) * 300;
-          tree.fling(h0.im, q.x, q.y, h0.w, h0.h, side * sc, (d.on ? Math.min(0, d.vy || 0) : -420) * sc, !d.on);
+          tree.fling(h0.im, q.x, q.y, h0.w, h0.h, side * sc, d.on ? Math.min(0, d.vy || 0) * sc : tapVy(), !d.on);
           set({ fullOut: out });
           showToast('Ornament thrown out');
         }
@@ -2114,7 +2116,10 @@
       if (!d.on) {
         if (d.from >= 0) {                       // a plain click on an ornament on the tree: size or remove
           blockClickUntil = Date.now() + 350;
-          openOrnMenu(d.from, e.clientX, e.clientY);
+          if (e.pointerType === 'touch' || window.matchMedia('(max-width: 720px)').matches) {   // on a phone: a tap takes it off at once
+            if (d.hit) tree.fling(d.hit.im, d.hit.x, d.hit.y, d.hit.w, d.hit.h, 0, tapVy(), true);   // thrown off, like the full tree's
+            var lt = state.placed.slice(); lt.splice(d.from, 1); set({ placed: lt });
+          } else openOrnMenu(d.from, e.clientX, e.clientY);
         }
         return;
       }
@@ -2154,6 +2159,11 @@
     }
     // small menu next to a clicked ornament: S / M / L / Remove
     var menuEl = $('orn-menu'), menuIdx = -1;
+    // a tap throws an ornament off: on a phone mostly out to the side, only now and then up high
+    function tapVy() {
+      var sc = tree.canvas.width / tree.canvas.getBoundingClientRect().width, phone = window.matchMedia('(max-width: 720px)').matches;
+      return (phone && Math.random() > 0.2 ? -(60 + Math.random() * 90) : -420) * sc;
+    }
     function openOrnMenu(i, x, y) {
       menuIdx = i;
       var cur = state.placed[i] && state.placed[i].s, near = 'm';
@@ -2196,6 +2206,7 @@
         set({ placed: autos.concat(state.placed).slice(0, 100), baubles: false });
       }
       start(e, state.placed[i].k, i);
+      if (drag && h.im) drag.hit = h;                // so a tap on a phone can throw it off
     });
   })();
 
