@@ -182,10 +182,28 @@
   }
   $('orn-sections').addEventListener('click', function (e) {
     var b = e.target.closest('.orn'); if (!b || Date.now() < blockClickUntil) return;
-    var key = b.dataset.orn, list = state.orn.slice(), at = list.indexOf(key);
-    if (at >= 0) list.splice(at, 1); else list.push(key);
-    set({ orn: list, baubles: true });
+    var key = b.dataset.orn;
+    // a click: a round of just this ornament, scattered at random over the tree; each click after that adds another round
+    var base = ornBatch && !state.full ? state.placed : [];
+    if (base.length > 200) { showToast('The tree is full of them'); return; }
+    ornBatch = true;
+    set({ placed: base.concat(scatter(key, base)), orn: [], baubles: false, full: false });
   });
+  var ornBatch = false;                                                 // the ornaments on the tree came from clicks on the ornaments
+  function ornPos(o) { var r = 0.45 * o.fy; return [r * Math.sin(o.a), o.fy * 1.25, r * Math.cos(o.a)]; }
+  function scatter(key, have) {
+    var out = [], n = 20 + ((Math.random() * 6) | 0);
+    for (var j = 0; j < n; j++) {
+      var best = null, bestD = -1;
+      for (var k = 0; k < 14; k++) {                                    // of a few random spots, the one farthest from those already there
+        var o = { fy: 0.16 + 0.76 * Math.random(), a: Math.random() * Math.PI * 2, s: (OSZ[state.osz] || OSZ.m).w, k: key }, P = ornPos(o), d = 9;
+        have.concat(out).forEach(function (q) { var Q = ornPos(q); d = Math.min(d, Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2])); });
+        if (d > bestD) { bestD = d; best = o; }
+      }
+      out.push(best);
+    }
+    return out;
+  }
   $('font-btn').addEventListener('click', function () {
     var pop = $('font-pop'), open = pop.hidden;
     pop.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -216,10 +234,11 @@
   }
   if (!location.search) state.placed = randomPlaced(state.theme);
   $('orn-random').addEventListener('click', function () {
+    ornBatch = false;
     set({ placed: randomPlaced(state.theme), baubles: false, full: false });
     showToast('New ornaments');
   });
-  $('orn-none').addEventListener('click', function () { tree.clearDrops(); set({ placed: [], baubles: false, full: false }); showToast('All ornaments removed'); });
+  $('orn-none').addEventListener('click', function () { ornBatch = true; tree.clearDrops(); set({ placed: [], baubles: false, full: false }); showToast('All ornaments removed'); });
   // cover the whole tree with the theme's ornaments (click again to go back)
   $('orn-full').addEventListener('click', function () {
     var on = !state.full;
