@@ -77,6 +77,7 @@
     ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase(), color: ORN_COLORS[i] }; });
   });
   // ornament sizes: S / M / L (factor for the automatic ones, width as a share of the tree for placed ones)
+  var MAXP = 160;                                                      // ornaments placed on the tree at most (they all go into the link)
   var OSZ = { s: { factor: 0.65, w: 0.065 }, m: { factor: 0.86, w: 0.086 }, l: { factor: 1.4, w: 0.14 } };
   var LIGHT_COLORS = ['#E24A6A', '#FFB368', '#FFE885', '#9C7DFF', '#6196FF'];
   var DEFAULT_MSG = 'Happy New Year!', MSG_MAX = 60;   // 60 letters: always fits the card in two lines
@@ -104,7 +105,7 @@
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
     placed: (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
-    }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, 100),
+    }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, MAXP),
     view: params.get('s') === '1'
   };
 
@@ -184,9 +185,8 @@
     var key = b.dataset.orn;
     // a click: a round of just this ornament, scattered at random over the tree; each click after that adds another round
     var base = ornBatch && !state.full ? state.placed : [];
-    if (base.length > 200) { decoToast('The tree is full of them'); return; }
     ornBatch = true;
-    set({ placed: base.concat(scatter(key, base)), orn: [], baubles: false, full: false });
+    set({ placed: base.concat(scatter(key, base)).slice(-MAXP), orn: [], baubles: false, full: false });   // a new round always goes on: past the limit the oldest ones make room
   });
   var ornBatch = false;                                                 // the ornaments on the tree came from clicks on the ornaments
   function ornPos(o) { var r = 0.45 * o.fy; return [r * Math.sin(o.a), o.fy * 1.25, r * Math.cos(o.a)]; }
@@ -2211,7 +2211,7 @@
       var list = state.placed.slice();
       if (hit) list.push({ k: d.key, fy: hit.fy, a: hit.a, s: d.s || OSZ[state.osz].w });
       else if (d.from >= 0) decoToast('Ornament removed');
-      set({ placed: list.slice(-100) });
+      set({ placed: list.slice(-MAXP) });
     }
     function start(e, key, from) {
       if (e.button > 0 || (qr && qr.mode === 'qr')) return;
