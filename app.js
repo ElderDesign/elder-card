@@ -1,7 +1,8 @@
 /*
  * Elder New Year card — page logic.
  * The card's settings live in the page URL (?tree=2&theme=3&bg=forest&...), so a link is the whole card.
- * A shared link carries s=1: whoever opens it sees only the card and a "Make your own card" button.
+ * A shared link carries s=1: whoever opens it sees only the card and a "Make your own card" button,
+ * which opens a fresh editor (the default start), not the card they got.
  */
 (function () {
   'use strict';
@@ -1718,7 +1719,7 @@
   function countMsg() { if (msgCount) msgCount.textContent = msgInput.value.length + '/' + MSG_MAX; }
   msgInput.value = state.msg; countMsg();
   msgInput.addEventListener('input', function () { countMsg(); set({ msg: msgInput.value.slice(0, MSG_MAX) }); });
-  $('make').addEventListener('click', function () { set({ view: false }); requestAnimationFrame(function () { if (qr) qr.relayout(); }); });
+  $('make').addEventListener('click', function () { location.href = location.pathname; });   // a fresh card of your own: the editor as anyone starts it, not the card you got
 
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
