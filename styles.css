@@ -296,6 +296,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   body.title-2 .stage { --title-h: 104px; }                     /* two lines: the tree gives up a little height */
   .tree-wrap { top: calc(50% - var(--title-h) / 2 + 14px); height: min(calc(100% - var(--title-h) - 72px), 90vw * 1.29); }
   body.view .stage { --title-h: 150px; }
+  body.view .tree-wrap { height: min(calc(100% - var(--title-h) - 72px), 70vw * 1.29); }   /* the card alone: never wider than the screen */
   .greeting { top: auto; bottom: calc(var(--title-h) / 2); transform: translate(-50%, 50%); font-size: clamp(26px, 8vw, 40px); max-width: calc(100% - 32px); }
   .brand { top: 16px; left: 18px; }
   .brand img { width: 34px; }
