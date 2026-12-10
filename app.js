@@ -2109,7 +2109,7 @@
           var side = d.on ? (d.vx || 0) : (Math.random() < 0.5 ? -1 : 1) * 300;
           tree.fling(h0.im, q.x, q.y, h0.w, h0.h, side * sc, d.on ? Math.min(0, d.vy || 0) * sc : tapVy(), !d.on);
           set({ fullOut: out });
-          showToast('Ornament thrown out');
+          if (!window.matchMedia('(max-width: 720px)').matches) showToast('Ornament thrown out');   // no message on a phone
         }
         return;
       }
