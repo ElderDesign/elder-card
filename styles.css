@@ -61,7 +61,7 @@ body.ready .stage { transition: background-color .4s; }
 body.base-cube .tree-wrap { top: 42%; height: min(64vh, 640px); }   /* the Elder cube needs room under the tree */
 body.base-cube .greeting { top: calc(42% + min(32vh, 320px) + min(8vh, 72px)); }   /* below the Elder cube */
 @media (max-width: 1180px) { .greeting { max-width: calc(100% - 440px); } }
-body.view .greeting { max-width: calc(100% - 48px); }
+@media (max-width: 720px) { body.view .greeting { max-width: calc(100% - 48px); } }
 body.ready .greeting { transition: color .4s; }
 
 /* ---- chrome ---- */
@@ -281,9 +281,9 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 
 /* narrow laptops / tablets: the panel would cover a centred tree, so keep it in the free space left of the panel */
 @media (min-width: 721px) and (max-width: 1180px) {
-  body:not(.view) .tree-wrap, body:not(.view) .greeting, body:not(.view) .hint { left: calc((100% - 380px) / 2); }
-  body:not(.view) .tree-wrap { height: min(71vh, 710px, calc((100vw - 380px) * 1.15)); }          /* never wider than the free space */
-  body.globe-on:not(.view) .tree-wrap { height: min(71vh, 710px, calc((100vw - 380px) * 0.98)); } /* the globe is wider than the tree */
+  body .tree-wrap, body .greeting, body .hint { left: calc((100% - 380px) / 2); }
+  body .tree-wrap { height: min(71vh, 710px, calc((100vw - 380px) * 1.15)); }          /* never wider than the free space */
+  body.globe-on .tree-wrap { height: min(71vh, 710px, calc((100vw - 380px) * 0.98)); } /* the globe is wider than the tree */
 }
 
 /* ---- phones: tree on top, controls in a scrolling sheet below ---- */
@@ -321,7 +321,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   .sw { width: 34px; height: 34px; }
   .credits { display: none; }
   body.view .viewer-bar { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; right: auto; transform: translateX(-50%); }
-  body.view .greeting { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body.view .greeting { bottom: calc(80px + env(safe-area-inset-bottom)); transform: translate(-50%, 0); }   /* its last line always above the button */
   .toast { bottom: auto; top: 96px; }
 }
 
@@ -528,8 +528,8 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 /* a title in two lines: the tree moves up a little and the title sits lower, so there is air between them */
 @media (min-width: 721px) {
   .tree-wrap { transition: top .45s cubic-bezier(.3, .7, .3, 1); }
-  body.title-2:not(.view) .tree-wrap { top: calc(46% - 4.5vh); }
-  body.title-2:not(.view) .greeting { top: calc(46% - 4.5vh + min(35.5vh, 355px) + min(9vh, 80px) + 2.2vh); }
+  body.title-2 .tree-wrap { top: calc(46% - 4.5vh); }
+  body.title-2 .greeting { top: calc(46% - 4.5vh + min(35.5vh, 355px) + min(9vh, 80px) + 2.2vh); }
 }
 
 /* phone: a finer comet trail, so it doesn't look like big coloured confetti next to the small tree */
@@ -541,5 +541,13 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 /* desktop, globe: the text sits a little higher, closer under the globe */
 @media (min-width: 721px) {
   body.globe-on .greeting { top: calc(46% + min(35.5vh, 355px) + min(9vh, 80px) - 4.5vh); }
-  body.globe-on.title-2:not(.view) .greeting { top: calc(46% - 9vh + min(35.5vh, 355px) + min(9vh, 80px)); }
+  body.globe-on.title-2 .greeting { top: calc(46% - 9vh + min(35.5vh, 355px) + min(9vh, 80px)); }
+}
+
+/* the card someone received, on a desktop: the card stands where it does in the editor, and the editor's panel is there
+   behind frosted glass (its border sharp), with "Make your own card" on it; a click opens a fresh editor */
+@media (min-width: 721px) {
+  body.view .panel { display: flex; border: 1px solid rgba(255, 255, 255, 0.28); }
+  body.view .panel-scroll { filter: blur(6px); opacity: .45; pointer-events: none; -webkit-user-select: none; user-select: none; }
+  body.view .viewer-bar { top: 50%; right: calc(24px + 166px); transform: translate(50%, -50%); z-index: 4; }
 }

@@ -618,7 +618,7 @@
       var dr = dropCv.getBoundingClientRect(), W = dr.width || window.innerWidth, H = dr.height || window.innerHeight;   // its own size: on a phone it covers only the stage above the panel
       if (dropCv.width !== Math.round(W * dpr2) || dropCv.height !== Math.round(H * dpr2)) { dropCv.width = Math.round(W * dpr2); dropCv.height = Math.round(H * dpr2); }
       var r0 = cv.getBoundingClientRect(), sc = r0.width / cv.width;
-      var pn = panelEl || (panelEl = document.querySelector('.panel')), pr = pn && !document.body.classList.contains('view') ? pn.getBoundingClientRect() : null;
+      var pn = panelEl || (panelEl = document.querySelector('.panel')), pr = pn && pn.offsetWidth ? pn.getBoundingClientRect() : null;   // the panel (shown, frosted, behind a received card on a desktop too)
       var right = (pr && pr.width && pr.left > r0.right - 10 ? pr.left - 12 : dr.left + W) - dr.left;   // not under the panel
       var r = { left: r0.left - dr.left, top: r0.top - dr.top, right: r0.right - dr.left, bottom: r0.bottom - dr.top, width: r0.width, height: r0.height };   // the tree, in the layer's own coordinates
       dropB = { lo: -r.left / sc, hi: (right - r.left) / sc, s: sc, r: r, dpr: dpr2 };
@@ -1626,6 +1626,7 @@
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     if ($('osz')) $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
+    var pnl = document.querySelector('.panel'); if (pnl) pnl.inert = !!state.view;   // behind a received card the panel is only a picture: no focus, no clicks
     if (fx) { fx.snow = state.snow; fx.light = light; fx.grid = gridC; }
 
     document.querySelectorAll('[data-tree]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.tree === state.tree ? 'true' : 'false'); });
