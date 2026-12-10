@@ -42,7 +42,7 @@
     '2': { name: 'Candy', top: 'assets/top/t2.svg', orn: ['assets/orn/t2a.svg', 'assets/orn/t2b.svg'] },
     '3': { name: 'Ember', top: 'assets/top/t3.svg', orn: ['assets/orn/t3a.svg', 'assets/orn/t3b.svg'] }
   };
-  var BGS = { brown: '#383436', black: '#000000' };
+  var BGS = { black: '#000000' };                                     // the background is always black (older links with bg=brown open black too)
   var GRIDS = { blue: '#6196FF', lilac: '#9C7DFF', lime: '#D7F4AE', pink: '#F6BEFF', bone: '#E6E8E0' };
   // full backgrounds from Figma that can be used instead of the grid
   var PATTERNS = {
@@ -148,7 +148,6 @@
     });
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-  swatches($('bgs'), BGS, 'bg', function (k) { return 'Background: ' + (k === 'brown' ? 'Dark brown' : cap(k)); });
   swatches($('grids'), GRIDS, 'grid', function (k) { return k === 'off' ? 'No grid' : PATTERNS[k] ? 'Background: ' + PATTERNS[k].name : 'Grid: ' + cap(k); });
   Object.keys(FONTS).forEach(function (k) {
     var f = FONTS[k], b = document.createElement('button');
