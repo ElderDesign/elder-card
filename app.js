@@ -1722,8 +1722,9 @@
 
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
-  function decoToast(t) { if (!window.matchMedia('(max-width: 720px)').matches) showToast(t); }   // the ornament buttons' messages: none on a phone
-  function showToast(t) { toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
+  function decoToast(t) { showToast(t); }
+  function showToast(t) { if (window.matchMedia('(max-width: 720px)').matches) return;   // no messages at all on a phone
+    toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
   function setMenu(open) { if (!open) { $('via').hidden = true; menu.querySelector('.via-toggle').setAttribute('aria-expanded', 'false'); } menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   shareBtn.addEventListener('click', function (e) { e.stopPropagation(); var opening = menu.hidden; setMenu(opening); });   // no flying letter any more
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
