@@ -288,7 +288,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 
 /* ---- phones: tree on top, controls in a scrolling sheet below ---- */
 @media (max-width: 720px) {
-  :root { --cell: 44px; }
+  :root { --cell: 28px; }                                      /* grid squares in proportion to the smaller tree */
   .app { display: flex; flex-direction: column; min-height: 0; }
   .stage { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; }
   /* the tree fills the space between the logo and the title; the title gets its own strip at the bottom */
