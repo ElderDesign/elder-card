@@ -162,7 +162,7 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
   cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
 .chips.trees { grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .trees .chip { min-height: 78px; }
-.chip img { height: 44px; width: auto; opacity: .7; transition: opacity .2s, transform .2s; }
+.chip img, .chip .pv canvas { height: 44px; width: auto; opacity: .7; transition: opacity .2s, transform .2s; }
 .chip .trio { display: flex; align-items: center; gap: 2px; height: 30px; }
 .chip .trio img { height: 26px; opacity: .85; }
 .chip:hover { background: var(--panel-2); color: var(--text); }
@@ -307,7 +307,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   .share-btn { flex-basis: 48px; height: 48px; }
   .menu { top: 48px; }
   .trees .chip { min-height: 0; height: 60px; }
-  .chip img { height: 40px; }
+  .chip img, .chip .pv canvas { height: 40px; }
   .chip span { display: none; }
   .sw { width: 34px; height: 34px; }
   .credits { display: none; }
@@ -432,7 +432,7 @@ body.look-layered #trees { display: none; }
 
 /* Popcorn stands apart from the other three trees */
 .chip[data-tree="4"] { position: relative; }
-.chip[data-tree="4"] img { opacity: 1; filter: drop-shadow(1.2px 0 0 #B79BFF) drop-shadow(-1.2px 0 0 #B79BFF) drop-shadow(0 1.2px 0 #B79BFF) drop-shadow(0 -1.2px 0 #B79BFF) drop-shadow(0 0 5px rgba(156, 125, 255, .9)); }
+.chip[data-tree="4"] img, .chip[data-tree="4"] canvas { opacity: 1; filter: drop-shadow(1.2px 0 0 #B79BFF) drop-shadow(-1.2px 0 0 #B79BFF) drop-shadow(0 1.2px 0 #B79BFF) drop-shadow(0 -1.2px 0 #B79BFF) drop-shadow(0 0 5px rgba(156, 125, 255, .9)); }
 .chip .fave { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 99px; background: #9C7DFF; color: #fff;
   font: 600 9px/14px var(--sans); font-style: normal; letter-spacing: .02em; white-space: nowrap; box-shadow: 0 0 10px rgba(156, 125, 255, .7); pointer-events: none; }
 .chip .sparks { position: absolute; inset: 4px 6px 20px; pointer-events: none;
@@ -472,14 +472,14 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 @keyframes gshake { 0%, 100% { translate: 0 0; } 15% { translate: -10px -2px; } 30% { translate: 9px 2px; } 45% { translate: -7px 0; } 60% { translate: 5px 1px; } 80% { translate: -2px 0; } }
 @keyframes gshake2 { 0%, 100% { translate: 0 0; } 15% { translate: -10px -2px; } 30% { translate: 9px 2px; } 45% { translate: -7px 0; } 60% { translate: 5px 1px; } 80% { translate: -2px 0; } }
 .chips.trees { grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.chip[data-tree="5"] img { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: 3px;
+.chip[data-tree="5"] img, .chip[data-tree="5"] canvas { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; box-sizing: border-box; padding: 3px;
   background: radial-gradient(circle at 50% 45%, rgba(170,205,255,.28), rgba(6,12,30,.95) 72%); box-shadow: inset 0 0 0 1.5px rgba(176,150,255,.9), 0 0 10px rgba(156,125,255,.5); }
 
 /* chip previews in layers: Pirouette's tree turns while its snow stays, Classic's top and third tier rock */
 .chip .pv { position: relative; display: inline-block; line-height: 0; opacity: .7; transition: opacity .2s; }
 .chip:hover .pv, .chip[aria-pressed="true"] .pv { opacity: 1; }
-.chip .pv img { opacity: 1; }
-.chip .pv img + img { position: absolute; left: 0; top: 0; }
+.chip .pv img, .chip .pv canvas { opacity: 1; }
+.chip .pv > * + * { position: absolute; left: 0; top: 0; }
 .chip .pv .spin { animation: chip-pirouette 2.2s cubic-bezier(.55, 0, .3, 1) infinite; transform-origin: 50% 80%; }
 .chip:hover .pv .spin { animation: chip-pirouette-now .9s cubic-bezier(.55, 0, .3, 1); }
 .chip .pv .wig { animation: chip-wig 1s ease-in-out infinite; }

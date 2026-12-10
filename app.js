@@ -408,6 +408,7 @@
         var w0 = im.naturalWidth || 600, h0 = im.naturalHeight || 800, k = maxSide / Math.max(w0, h0);
         var c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
         var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+        try { g.getImageData(0, 0, 1, 1); } catch (e) {}                // draw it for real now, one picture per task, not all at once later
         cb(c);
       };
       im.onerror = function () { cb(null); };
@@ -541,38 +542,23 @@
     function tierSpec(key) {
       var sp = SPECS[key]; if (!sp) return null;
       if (!sp.imgs) {
-        sp.imgs = []; var got = [], left = sp.tiers.length;
+        sp.imgs = []; var got = [], cuts = [], n = sp.tiers.length, left = n + (sp.file ? 0 : n - 1);
+        var done = function () {
+          if (--left) return;
+          if (got.every(Boolean)) cuts.forEach(function (m, i) {        // apply the ready-made cuts: a quick draw, no pixel work here
+            if (!m) return; var g = got[i].getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true;
+            g.drawImage(m, 0, 0, got[i].width, got[i].height); g.restore(); });
+          sp.imgs = got; crazyC = null;
+        };
         sp.tiers.forEach(function (t, i) {
-          hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg?v=2', 1400, function (c) {
-            got[i] = c; if (--left) return;
-            if (got.every(Boolean)) { try { hideCovered(got, sp.w, key === '4' ? 62 : 40); } catch (e) {} }
-            sp.imgs = got; crazyC = null;
-          });
+          hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg?v=2', 1400, function (c) { got[i] = c; done(); });
+          // each tier keeps only what can ever show: the part hidden deep under the tiers above it (and any corner poking out beside
+          // the tier just above) is cut away, so no tip or corner of a lower tier peeks out when the tiers rock (masks made once, ahead of time)
+          if (!sp.file && i < n - 1) { var m = new Image(); m.onload = function () { cuts[i] = m; done(); }; m.onerror = function () { done(); }; m.src = 'assets/trees/cut/' + key + '-' + i + '.png'; }
         });
       }
       return sp;
     }
-    // each tier keeps only what can ever show: the part hidden deep under the tiers above it is cut away,
-    // so when the tiers rock, no tip or corner of a lower tier can peek out (D: how far the tiers move against each other, in SVG units)
-    function hideCovered(imgs, unitW, D) {
-      var W = imgs[0].width, H = imgs[0].height, s = 4, w = Math.ceil(W / s), h = Math.ceil(H / s), n = imgs.length, i, p, x, y;
-      var sc = document.createElement('canvas'); sc.width = w; sc.height = h; var sg = sc.getContext('2d', { willReadFrequently: true });
-      var U = new Uint8Array(w * h), r = D * (W / unitW) / s, bot = new Float32Array(w), bmin = new Float32Array(w), R = Math.ceil(r);
-      for (i = n - 1; i >= 1; i--) {
-        sg.clearRect(0, 0, w, h); sg.drawImage(imgs[i], 0, 0, w, h);
-        var a = sg.getImageData(0, 0, w, h).data;
-        for (p = 0; p < w * h; p++) if (a[p * 4 + 3] > 200) U[p] = 1;       // the union of this tier and all above it
-        // the lower edge of the tier just above: only right under it does the tier below need to reach up (so no gap opens there as it rocks)
-        for (x = 0; x < w; x++) { bot[x] = -1; for (y = h - 1; y >= 0; y--) if (a[(y * w + x) * 4 + 3] > 200) { bot[x] = y; break; } }
-        for (x = 0; x < w; x++) { var m = 1e9; for (var dx = -R; dx <= R; dx++) { var b0 = bot[Math.max(0, Math.min(w - 1, x + dx))]; if (b0 >= 0 && b0 < m) m = b0; } bmin[x] = bot[x] < 0 ? 1e9 : m; }
-        var md = sg.createImageData(w, h);
-        for (y = 0; y < h; y++) for (x = 0; x < w; x++) { p = y * w + x; if ((U[p] || bot[x] >= 0) && y < bmin[x] - r) md.data[p * 4 + 3] = 255; }   // hidden, or a corner poking out beside the tier above: cut
-        sg.clearRect(0, 0, w, h); sg.putImageData(md, 0, 0);
-        var g = imgs[i - 1].getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true;
-        g.drawImage(sc, 0, 0, W, H); g.restore();                         // cut from the tier below
-      }
-    }
-    tierSpec('L');
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
     // the height of the snow at x: on the drift's rounded top, or the ground beside it
     var globeOff = 0;
@@ -788,7 +774,7 @@
       if (m && (m.flatImg || m.flatFailed)) { if (cb) cb(); return; }      // loaded, or failed once: don't retry every frame
       if (flatLoading[key]) { if (cb) flatLoading[key].push(cb); return; }
       flatLoading[key] = cb ? [cb] : [];
-      hiRes('assets/trees/flat' + key + '.svg?v=2', 1500, function (c) {
+      hiRes('assets/trees/flat' + key + '.svg?v=2', SPECS[key] ? 700 : 1500, function (c) {   // with tiers it is only a stand-in until they load: small is enough
         flatStore[key] = c || null;                                       // kept even if the model is built later (previews)
         if (cache[key]) { cache[key].flatImg = c; cache[key].flatFailed = !c; }
         var l = flatLoading[key]; delete flatLoading[key]; l.forEach(function (f) { f(); });
@@ -1427,13 +1413,13 @@
         px.fillStyle = 'rgba(230,232,224,.75)';
         for (var f = 0; f < 34; f++) { var q = 2 + (f % 3); px.fillRect(Math.round(Math.random() * c.width), Math.round(Math.random() * c.height), q, q); }
         cv = keep.cv; ctx = keep.ctx; model = keep.model; phi = keep.phi; api.lights = keep.l; api.full = keep.f; api.fullOut = keep.fo; ornImg = keep.oi; api.baubles = keep.b; state.placed = keep.placed;
-        cb(c.toDataURL('image/png'));
+        cb(c);                                             // the canvas itself goes into the chip: no picture encoding
       });
     };
     // the chip preview in layers (each a picture of the same size), so parts of it can move on their own
     api.previewParts = function (key, hpx, parts, cb) {
       var out = [];
-      (function nx(i) { if (i >= parts.length) { api.pvPart = null; return cb(out); } api.pvPart = parts[i]; api.preview(key, hpx, function (u) { out[i] = u; nx(i + 1); }); })(0);
+      (function nx(i) { if (i >= parts.length) { api.pvPart = null; return cb(out); } api.pvPart = parts[i]; api.preview(key, hpx, function (u) { out[i] = u; setTimeout(function () { nx(i + 1); }, 16); }); })(0);   // one layer a frame, never all at once
     };
     // where each tier's tip sits in such a preview, in percent: the point it rocks about
     api.tierOrigins = function (key) {
@@ -1590,6 +1576,7 @@
   }
   window.addEventListener('resize', fitTitle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
+  window.addEventListener('fontsin', fitTitle);                  // the font stylesheet came in late: fit the title again
   function set(changes) {
     var treeChanged = changes.tree && changes.tree !== state.tree;
     var themeChanged = changes.theme && changes.theme !== state.theme;
@@ -2278,7 +2265,8 @@
     var old = holder.querySelector('.pv') || holder.querySelector('img'), pv = document.createElement('span');
     pv.className = 'pv';
     urls.forEach(function (u, i) {
-      var im = document.createElement('img'); im.src = u; im.alt = ''; if (cls[i]) im.className = cls[i];
+      var im = u; if (typeof u === 'string') { im = document.createElement('img'); im.src = u; im.alt = ''; } else im.setAttribute('aria-hidden', 'true');
+      if (cls[i]) im.className = cls[i];
       if (origins && cls[i] && cls[i] !== 'spin') { var o = /^bend/.test(cls[i]) ? origins[Math.max(0, origins.length - 4)] : origins[i]; if (o) im.style.transformOrigin = o[0].toFixed(1) + '% ' + o[1].toFixed(1) + '%'; }
       pv.appendChild(im);
     });
