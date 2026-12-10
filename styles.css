@@ -516,9 +516,10 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 @keyframes hint-sweep { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0 0; } }
 @keyframes hint-nudge { 0%, 55%, 100% { transform: translate(0, 0) rotate(0); } 65% { transform: translate(2px, 2px) rotate(-8deg); } 75% { transform: translate(-1px, -1px) rotate(4deg); } 85% { transform: translate(0, 0) rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .drag-hint, .drag-hint svg { animation: none; } .drag-hint { color: #B59EFF; background: none; } }
-/* the switch knob: lilac */
-.switch .track::after { background: #9C7DFF; box-shadow: 0 0 6px rgba(156, 125, 255, .6); }
-.switch input:checked + .track::after { background: #9C7DFF; }
+/* the switch knob: lilac when on */
+/* off: a greyed-out knob */
+.switch .track::after { background: #8A8590; box-shadow: none; }
+.switch input:checked + .track::after { background: #9C7DFF; box-shadow: 0 0 6px rgba(156, 125, 255, .6); }
 
 /* holding the globe's button on a phone: no scrolling, no text selection, no long-press menu to cut the hold short */
 .globe-btn, .globe-hint { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
