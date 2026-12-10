@@ -1586,7 +1586,10 @@
       changes.placed = state.placed.map(function (o) { var i = from.indexOf(o.k); return i < 0 ? o : Object.assign({}, o, { k: to[i] }); });
     }
     var ornChanged = !!changes.orn;
-    if (changes.tree && TREES[changes.tree] && TREES[changes.tree].wild && changes.tree !== state.tree) { changes.full = true; changes.baubles = true; }   // the wild tree comes full
+    if (changes.tree && TREES[changes.tree] && changes.tree !== state.tree) {
+      if (TREES[changes.tree].crazy) { changes.full = false; if (!state.placed.length) changes.placed = randomPlaced(changes.theme || state.theme); }   // Jelly: random ornaments, like the others
+      else if (TREES[changes.tree].wild) { changes.full = true; changes.baubles = true; }   // Popcorn and the Globe come full
+    }
     if ((changes.tree && changes.tree !== state.tree) || (changes.full === true && !state.full)) changes.fullOut = [];   // a new tree or a fresh fill is complete again
     for (var k in changes) state[k] = changes[k];
     if (treeChanged) {
