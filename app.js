@@ -1148,7 +1148,7 @@
       }
     }
     // ---- the snow globe (tree 5): inside of the glass behind the tree, glass and base in front of it
-    var globeG = null, gBack = document.createElement('canvas'), gFront = document.createElement('canvas'), gbx = gBack.getContext('2d'), gfx = gFront.getContext('2d');
+    var gShift = 0, globeG = null, gBack = document.createElement('canvas'), gFront = document.createElement('canvas'), gbx = gBack.getContext('2d'), gfx = gFront.getContext('2d');
     gBack.className = 'globe-layer globe-back'; gFront.className = 'globe-layer globe-front';
     gBack.setAttribute('aria-hidden', 'true'); gFront.setAttribute('aria-hidden', 'true');
     wrap.parentNode.insertBefore(gBack, wrap); wrap.parentNode.appendChild(gFront);
@@ -1250,6 +1250,8 @@
         return;
       }
       gWasOn = true; gBtn.hidden = false; gHint.hidden = false;
+      var gsh = Math.round((G.cx - cv.width / 2) * dropB.s);            // the globe sits on the drift's centre, a little right of the tree picture's: shift it back
+      if (gsh !== gShift) { gShift = gsh; wrap.style.setProperty('--gshift', gsh + 'px'); }
       [gBack, gFront].forEach(function (c) { if (c.width !== W2 || c.height !== H2) { c.width = W2; c.height = H2; } });
       gbx.setTransform(1, 0, 0, 1, 0, 0); gbx.clearRect(0, 0, W2, H2); gfx.setTransform(1, 0, 0, 1, 0, 0); gfx.clearRect(0, 0, W2, H2);
       var dk = dpr2 * dropB.s, cx = G.cx, cy = G.cy, R = G.R, g, i, ox0 = dpr2 * dropB.r.left, oy0 = dpr2 * dropB.r.top;

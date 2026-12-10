@@ -471,7 +471,7 @@ body.look-layered #trees { display: none; }
 .globe-hint.used { animation: none; opacity: .6; }
 @keyframes ghint { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 @media (prefers-reduced-motion: reduce) { .globe-hint { animation: none; } }
-body.globe-on .tree-wrap { transform: translate(-50%, -58%) scale(.58); }
+body.globe-on .tree-wrap { transform: translate(calc(-50% - var(--gshift, 0px)), -58%) scale(.58); }   /* --gshift: the globe's centre lands on the text's */
 body.globe-shake .tree-wrap { animation: gshake .7s ease-out; }
 body.globe-shake .globe-layer, body.globe-shake .drops { animation: gshake2 .7s ease-out; }
 body.globe-storm .tree-wrap { animation: gshake .7s ease-in-out infinite; }
@@ -534,4 +534,10 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 @media (max-width: 720px) {
   .orbit-head { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; box-shadow: 0 0 6px #fff; }
   .orbit-spark { width: 3.5px; height: 3.5px; margin: -1.75px 0 0 -1.75px; box-shadow: 0 0 4px rgba(255,255,255,.7); }
+}
+
+/* desktop, globe: the text sits a little higher, closer under the globe */
+@media (min-width: 721px) {
+  body.globe-on .greeting { top: calc(46% + min(35.5vh, 355px) + min(9vh, 80px) - 4.5vh); }
+  body.globe-on.title-2:not(.view) .greeting { top: calc(46% - 9vh + min(35.5vh, 355px) + min(9vh, 80px)); }
 }
