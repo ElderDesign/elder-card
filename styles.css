@@ -292,8 +292,9 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   .app { display: flex; flex-direction: column; min-height: 0; }
   .stage { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; }
   /* the tree fills the space between the logo and the title; the title gets its own strip at the bottom */
-  .stage { --title-h: 96px; }                                   /* room for a title in two lines */
-  .tree-wrap { top: calc(50% - var(--title-h) / 2 + 12px); height: min(calc(100% - var(--title-h) - 84px), 74vw * 1.29); }
+  .stage { --title-h: 66px; }                                   /* one line of title */
+  body.title-2 .stage { --title-h: 104px; }                     /* two lines: the tree gives up a little height */
+  .tree-wrap { top: calc(50% - var(--title-h) / 2 + 14px); height: min(calc(100% - var(--title-h) - 72px), 90vw * 1.29); }
   body.view .stage { --title-h: 150px; }
   .greeting { top: auto; bottom: calc(var(--title-h) / 2); transform: translate(-50%, 50%); font-size: clamp(26px, 8vw, 40px); max-width: calc(100% - 32px); }
   .brand { top: 16px; left: 18px; }
