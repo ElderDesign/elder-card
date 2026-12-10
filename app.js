@@ -1781,7 +1781,7 @@
       e.stopPropagation(); return;
     }
     if (a === 'email') {
-      location.href = 'mailto:?subject=' + enc('A New Year card for you') + '&body=' + enc('Hi,\n\nSomeone sent you a New Year card.\n\n' + url + '\n');
+      location.href = 'mailto:?subject=' + enc('A New Year card for you') + '&body=' + enc('Hi,\n\nSomeone sent you a New Year card.\n\n' + url + '\n\n—\nElder Design Studio\nweareelder.com\n');   // opens the sender's own mail app, filled in
     } else if (a === 'whatsapp') {
       window.open('https://wa.me/?text=' + enc(line), '_blank', 'noopener');
     } else if (a === 'viber') {
