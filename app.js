@@ -901,7 +901,14 @@
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       api.hiDpr = Math.max(dpr, api.hiRes / Math.max(1, h));               // a video is being made: just as sharp as the card's tree needs, no more
       if (api.hiRes) dpr = api.hiDpr;
+      var w0 = cv.width;
       cv.width = Math.round(w * (1 + PADX * 2) * dpr); cv.height = Math.round(h * (1 + PADT_MAIN + PADB) * dpr);   // room above the tip, so a hop is never cut off
+      var f = w0 > 1 ? cv.width / w0 : 1;
+      if (f !== 1) {                                                    // ornaments lying about (and whirling in the globe) are in canvas units: they keep their place
+        var L = ['x', 'y', 'w', 'h', 'vx', 'vy', 'tx', 'off', 'ground', 'front', 's'];
+        [drops, gStormOrn, gSnow].forEach(function (a) { a.forEach(function (d) { L.forEach(function (k) { if (typeof d[k] === 'number') d[k] *= f; }); }); });
+        if (landFront) landFront *= f;
+      }
     }
     function metrics() {
       var pt = cv === api.canvas ? PADT_MAIN : PADT, treeW = cv.width / (1 + PADX * 2), treeH = cv.height / (1 + pt + PADB);
