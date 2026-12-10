@@ -282,6 +282,8 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
 /* narrow laptops / tablets: the panel would cover a centred tree, so keep it in the free space left of the panel */
 @media (min-width: 721px) and (max-width: 1180px) {
   body:not(.view) .tree-wrap, body:not(.view) .greeting, body:not(.view) .hint { left: calc((100% - 380px) / 2); }
+  body:not(.view) .tree-wrap { height: min(71vh, 710px, calc((100vw - 380px) * 1.15)); }          /* never wider than the free space */
+  body.globe-on:not(.view) .tree-wrap { height: min(71vh, 710px, calc((100vw - 380px) * 0.98)); } /* the globe is wider than the tree */
 }
 
 /* ---- phones: tree on top, controls in a scrolling sheet below ---- */
@@ -290,25 +292,30 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   .app { display: flex; flex-direction: column; min-height: 0; }
   .stage { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; }
   /* the tree fills the space between the logo and the title; the title gets its own strip at the bottom */
-  .stage { --title-h: 64px; }
+  .stage { --title-h: 96px; }                                   /* room for a title in two lines */
   .tree-wrap { top: calc(50% - var(--title-h) / 2 + 12px); height: min(calc(100% - var(--title-h) - 84px), 74vw * 1.29); }
   body.view .stage { --title-h: 150px; }
-  .greeting { top: auto; bottom: 14px; font-size: clamp(26px, 8vw, 40px); max-width: calc(100% - 24px); }
+  .greeting { top: auto; bottom: calc(var(--title-h) / 2); transform: translate(-50%, 50%); font-size: clamp(26px, 8vw, 40px); max-width: calc(100% - 32px); }
   .brand { top: 16px; left: 18px; }
   .brand img { width: 34px; }
   .hint { top: 58px; font-size: 12px; padding: 5px 12px; }
+  /* the controls: a card a little narrower than the screen, with its own scroll bar */
   .panel { position: relative; top: auto; right: auto; transform: none; width: auto; max-width: none; flex: 0 0 auto;
-    max-height: 44vh; margin: 0; padding: 0;
-    border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
-  .panel-scroll { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+    max-height: 46vh; margin: 0 12px calc(10px + env(safe-area-inset-bottom)); padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px; box-shadow: 0 -6px 30px rgba(0, 0, 0, .45); }
+  .panel-scroll { padding: 12px 20px 14px 14px; scrollbar-width: none; }
+  .panel-scroll::-webkit-scrollbar { display: none; }
+  .sbar { position: absolute; top: 14px; bottom: 14px; right: 6px; width: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); pointer-events: none; }
+  .sbar i { position: absolute; left: 0; right: 0; top: 0; border-radius: 999px; background: #9C7DFF; box-shadow: 0 0 6px rgba(156, 125, 255, .7); }
+  .sbar[hidden] { display: none; }
   .panel::before, .panel::after { display: none; }
   .msg-field { min-height: 48px; padding: 6px 12px; }
   .url-row .msg-field input { font-size: 16px; }
   .share-btn { flex-basis: 48px; height: 48px; }
   .menu { top: 48px; }
-  .trees .chip { min-height: 0; height: 60px; }
+  .trees .chip { min-height: 0; height: auto; padding: 4px 0 5px; gap: 2px; }
   .chip img, .chip .pv canvas { height: 40px; }
-  .chip span { display: none; }
+  .trees .chip span { display: block; font-size: 10px; letter-spacing: -.01em; }
   .sw { width: 34px; height: 34px; }
   .credits { display: none; }
   body.view .viewer-bar { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; right: auto; transform: translateX(-50%); }

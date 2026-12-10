@@ -576,11 +576,13 @@
     wrap.parentNode.insertBefore(dropCv, wrap.nextSibling);
     var panelEl = null, dropDirty = true;
     function dropFrame() {                                              // size the layer and work out the free floor, in tree-canvas units
-      var dpr2 = api.hiRes ? Math.max(1.5, api.hiDpr || 1) : Math.min(window.devicePixelRatio || 1, 1.5), W = window.innerWidth, H = window.innerHeight;
+      var dpr2 = api.hiRes ? Math.max(1.5, api.hiDpr || 1) : Math.min(window.devicePixelRatio || 1, 1.5);
+      var dr = dropCv.getBoundingClientRect(), W = dr.width || window.innerWidth, H = dr.height || window.innerHeight;   // its own size: on a phone it covers only the stage above the panel
       if (dropCv.width !== Math.round(W * dpr2) || dropCv.height !== Math.round(H * dpr2)) { dropCv.width = Math.round(W * dpr2); dropCv.height = Math.round(H * dpr2); }
-      var r = cv.getBoundingClientRect(), sc = r.width / cv.width;
+      var r0 = cv.getBoundingClientRect(), sc = r0.width / cv.width;
       var pn = panelEl || (panelEl = document.querySelector('.panel')), pr = pn && !document.body.classList.contains('view') ? pn.getBoundingClientRect() : null;
-      var right = pr && pr.width && pr.left > r.right - 10 ? pr.left - 12 : W;   // not under the panel
+      var right = (pr && pr.width && pr.left > r0.right - 10 ? pr.left - 12 : dr.left + W) - dr.left;   // not under the panel
+      var r = { left: r0.left - dr.left, top: r0.top - dr.top, right: r0.right - dr.left, bottom: r0.bottom - dr.top, width: r0.width, height: r0.height };   // the tree, in the layer's own coordinates
       dropB = { lo: -r.left / sc, hi: (right - r.left) / sc, s: sc, r: r, dpr: dpr2 };
     }
     // where a falling ornament should land: near the tree, at the end of the drift or just past it, on either side,
@@ -1573,7 +1575,7 @@
     }
     var size = parseFloat(getComputedStyle(greeting).fontSize);
     function lines() { return Math.round(greeting.clientHeight / (size * 1.1)); }
-    if (lines() > 1) { size = Math.round(Math.min(size * 0.58, 38)); greeting.style.fontSize = size + 'px'; }   // two lines: smaller
+    if (lines() > 1) { size = Math.round(window.innerWidth <= 720 ? Math.min(size * 0.82, 30) : Math.min(size * 0.58, 38)); greeting.style.fontSize = size + 'px'; }   // two lines: smaller (on a phone only a little)
     while ((greeting.scrollWidth > greeting.clientWidth + 1 || lines() > 2) && size > 12) { size -= 1; greeting.style.fontSize = size + 'px'; }
   }
   window.addEventListener('resize', fitTitle);
@@ -2280,6 +2282,19 @@
   function introDone() { introBusy = false; if (previewQueued) { previewQueued = false; refreshPreviews(); } }
   document.querySelectorAll('[data-tcol]').forEach(function (b) { b.addEventListener('click', function () { set({ tcol: b.dataset.tcol }); }); });
   document.querySelectorAll('[data-base]').forEach(function (b) { b.addEventListener('click', function () { set({ base: b.dataset.base }); }); });
+  // phones: the panel's own scroll bar (a lilac line that shows where you are; native ones hide on phones)
+  (function () {
+    var sc = document.querySelector('.panel-scroll'), pn = document.querySelector('.panel'); if (!sc || !pn) return;
+    var bar = document.createElement('div'), th = document.createElement('i'); bar.className = 'sbar'; bar.setAttribute('aria-hidden', 'true'); bar.appendChild(th); pn.appendChild(bar);
+    function upd() {
+      var h = sc.clientHeight, H = sc.scrollHeight, tr = bar.clientHeight;
+      bar.hidden = H <= h + 2; if (bar.hidden || !tr) return;
+      var tH = Math.max(28, tr * h / H); th.style.height = tH + 'px'; th.style.transform = 'translateY(' + ((tr - tH) * sc.scrollTop / (H - h)) + 'px)';
+    }
+    sc.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd);
+    if (window.ResizeObserver) new ResizeObserver(upd).observe(sc.firstElementChild || sc);
+    setTimeout(upd, 300); upd();
+  })();
   tree.look = state.look; tree.setTree(state.tree); refreshPreviews();
   document.body.classList.toggle('look-layered', state.look === 'digital');
   renderTree(false);
