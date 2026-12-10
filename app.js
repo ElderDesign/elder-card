@@ -566,7 +566,7 @@
         for (x = 0; x < w; x++) { bot[x] = -1; for (y = h - 1; y >= 0; y--) if (a[(y * w + x) * 4 + 3] > 200) { bot[x] = y; break; } }
         for (x = 0; x < w; x++) { var m = 1e9; for (var dx = -R; dx <= R; dx++) { var b0 = bot[Math.max(0, Math.min(w - 1, x + dx))]; if (b0 >= 0 && b0 < m) m = b0; } bmin[x] = bot[x] < 0 ? 1e9 : m; }
         var md = sg.createImageData(w, h);
-        for (y = 0; y < h; y++) for (x = 0; x < w; x++) { p = y * w + x; if (U[p] && y < bmin[x] - r) md.data[p * 4 + 3] = 255; }   // hidden, and not just under that edge: cut
+        for (y = 0; y < h; y++) for (x = 0; x < w; x++) { p = y * w + x; if ((U[p] || bot[x] >= 0) && y < bmin[x] - r) md.data[p * 4 + 3] = 255; }   // hidden, or a corner poking out beside the tier above: cut
         sg.clearRect(0, 0, w, h); sg.putImageData(md, 0, 0);
         var g = imgs[i - 1].getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true;
         g.drawImage(sc, 0, 0, W, H); g.restore();                         // cut from the tier below
@@ -696,11 +696,11 @@
       }
       // the third tier: stays where it is (its foot is in the part that does not bend) and rocks like Twinkle's third tier
       var tx = sp.tiers[W3][0] * k, ty = sp.tiers[W3][1] * k;
-      var A3 = sp.amp || 1, wig = (Math.sin(time * 3.1 + 1.3) * 0.06 + Math.sin(time * 5.7 + 0.4) * 0.02) * A3 * 1.15;   // as Pirouette's tiers: pointy corners, so it rocks less and never peeks out
-      var sw = Math.sin(time * 1.3 + W3 * 1.13 * 1.4) * dw * 0.02 * (1.05 + W3 * 0.08) * A3 * 1.9;
+      var A3 = sp.amp || 1, wig = (Math.sin(time * 3.1 + 1.3) * 0.06 + Math.sin(time * 5.7 + 0.4) * 0.02) * A3 * 0.8;   // as Pirouette's tiers: pointy corners, so it rocks less and never peeks out
+      var sw = Math.sin(time * 1.3 + W3 * 1.13 * 1.4) * dw * 0.02 * (1.05 + W3 * 0.08) * A3 * 1.2;
       // jelly: the whole tree squashes and stretches all the time, and the third tier quivers on its own, faster
       var jq = Math.sin(time * 6.2), jx = 1 + 0.035 * jq, jy = 1 - 0.03 * jq, fx = ox + cx, fy = oy + foot;
-      var qv = Math.sin(time * 11) * 0.7 + Math.sin(time * 17.3) * 0.3, sx3 = 1 + 0.06 * qv, sy3 = 1 - 0.04 * qv;
+      var qv = Math.sin(time * 6.5) * 0.7 + Math.sin(time * 9.7) * 0.3, sx3 = 1 + 0.018 * qv, sy3 = 1 - 0.012 * qv;   // a soft quiver, not a shake
       crazyS = { S: S, ox: ox, oy: oy, cx: cx, foot: foot, step: step, N: N, jx: jx, jy: jy, fx: fx, fy: fy,
         w3: { lo: sp.bottoms[W3 + 1] * k, hi: sp.bottoms[W3] * k, px: ox + tx, py: oy + ty, wig: wig, sw: sw, sx: sx3, sy: sy3 } };
       tierK = k; tierOy = oy; tierT = [{}];
@@ -737,14 +737,14 @@
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.032 + i * 0.003)) * A;            // the others rock around their tips, the bottom ones as much as the rest
-        if (i === n - 3) rot = (Math.sin(t * 3.1 + 1.3) * 0.06 + Math.sin(t * 5.7 + 0.4) * 0.02) * A * 1.15;   // the third tier from the top wiggles like the top one, Popcorn-style
+        if (i === n - 3 && !wild) rot = (Math.sin(t * 3.1 + 1.3) * 0.06 + Math.sin(t * 5.7 + 0.4) * 0.02) * A * 1.15;   // the third tier from the top wiggles like the top one, Popcorn-style
         if (shakeReq) { shakeReq = false; shakeUntil = time + 0.6; }
         var shk = wild && !reduce && (hopNow(time).u !== undefined || time < shakeUntil) ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
         if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.015 + Math.sin(time * 9.3 + i) * 0.01;
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
         var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (1.05 + i * 0.08) * A
           + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.004 : 0);   // each tier slides left and right on its own
-        if (i === n - 3) sway *= 1.9;
+        if (i === n - 3 && !wild) sway *= 1.9;                           // (Popcorn's third tier moves like the rest: it already sways a lot, more and its shoulder peeks out)
         var tk = 1;                                                       // the whole tree is there at once: the intro reveals it with a rising light
         var drop = (1 - tk) * dh * 0.28;                                 // falls into place
         tierT[i] = { px: px, py: py - drop, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };

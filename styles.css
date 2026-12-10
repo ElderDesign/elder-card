@@ -499,3 +499,15 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 @keyframes chip-bend3 { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .chip .pv .bend, .chip .pv .bend2, .chip .pv .bend3 { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .chip .pv .spin, .chip .pv .wig, .chip .pv .wig2 { animation: none; } }
+
+/* the ornaments hint: lilac, a light sweeping through it and the hand nudging, so it is noticed */
+.drag-hint { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; font-size: 11.5px;
+  background: linear-gradient(100deg, #9C7DFF 0%, #9C7DFF 38%, #F3EEFF 50%, #9C7DFF 62%, #9C7DFF 100%); background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: hint-sweep 2.6s ease-in-out infinite; }
+.drag-hint svg { color: #B59EFF; flex: none; animation: hint-nudge 2.6s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes hint-sweep { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0 0; } }
+@keyframes hint-nudge { 0%, 55%, 100% { transform: translate(0, 0) rotate(0); } 65% { transform: translate(2px, 2px) rotate(-8deg); } 75% { transform: translate(-1px, -1px) rotate(4deg); } 85% { transform: translate(0, 0) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .drag-hint, .drag-hint svg { animation: none; } .drag-hint { color: #B59EFF; background: none; } }
+/* the switch knob: lilac */
+.switch .track::after { background: #9C7DFF; box-shadow: 0 0 6px rgba(156, 125, 255, .6); }
+.switch input:checked + .track::after { background: #9C7DFF; }
