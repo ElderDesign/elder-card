@@ -548,7 +548,8 @@
           if (got.every(Boolean)) cuts.forEach(function (m, i) {        // apply the ready-made cuts: a quick draw, no pixel work here
             if (!m) return; var g = got[i].getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true;
             g.drawImage(m, 0, 0, got[i].width, got[i].height); g.restore(); });
-          sp.imgs = got; crazyC = null;
+          sp.imgs = got; crazyC = null; sp.ready = true;
+          (sp.wait || []).forEach(function (f) { f(); }); sp.wait = null;
         };
         sp.tiers.forEach(function (t, i) {
           hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg?v=2', 1400, function (c) { got[i] = c; done(); });
@@ -1427,6 +1428,7 @@
       var W = 1 + PADX * 2, Hh = 1 + PADT + PADB, ar = TREES[key].ar;
       return sp.tiers.map(function (tp) { var k = 1 / sp.w; return [(PADX + tp[0] * k) / W * 100, (PADT + tp[1] * k * ar) / Hh * 100]; });
     };
+    api.whenTiers = function (key, cb) { var sp = tierSpec(key); if (!sp || sp.ready) return cb(); (sp.wait = sp.wait || []).push(cb); };   // the chip previews wait for the tiers
     api.tierCount = function (key) { return SPECS[key] ? SPECS[key].tiers.length : 0; };
     api.resize = size;
     api.canvas = cv;
@@ -2259,7 +2261,7 @@
             for (var ti = 0; ti < n; ti++) (function (ti) { parts.push({ base: ti === 0, tiers: function (i) { return i === ti; }, star: ti === n - 1 }); cls.push(k === '3' ? (ti === n - 1 ? 'bend' : ti === n - 2 ? 'bend2' : ti === n - 3 ? 'bend3' : '') : ti === n - 1 ? 'wig' : ti === n - 3 ? 'wig2' : ''); })(ti); }   // Crazy: the top bends over, the tiers under it follow
           tree.previewParts(k, 150, parts, function (urls) { setChipPics(holder, urls, cls, tree.tierOrigins(k)); next(); });
         };
-        if (tree.look === 'flat') tree.loadFlat(k, go); else go();
+        if (tree.look === 'flat') tree.loadFlat(k, function () { tree.whenTiers(k, go); }); else go();
       });
     })();
   }
