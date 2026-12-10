@@ -184,7 +184,7 @@
     var key = b.dataset.orn;
     // a click: a round of just this ornament, scattered at random over the tree; each click after that adds another round
     var base = ornBatch && !state.full ? state.placed : [];
-    if (base.length > 200) { showToast('The tree is full of them'); return; }
+    if (base.length > 200) { decoToast('The tree is full of them'); return; }
     ornBatch = true;
     set({ placed: base.concat(scatter(key, base)), orn: [], baubles: false, full: false });
   });
@@ -235,14 +235,14 @@
   $('orn-random').addEventListener('click', function () {
     ornBatch = false;
     set({ placed: randomPlaced(state.theme), baubles: false, full: false });
-    showToast('New ornaments');
+    decoToast('New ornaments');
   });
-  $('orn-none').addEventListener('click', function () { ornBatch = true; tree.clearDrops(); set({ placed: [], baubles: false, full: false }); showToast('All ornaments removed'); });
+  $('orn-none').addEventListener('click', function () { ornBatch = true; tree.clearDrops(); set({ placed: [], baubles: false, full: false }); decoToast('All ornaments removed'); });
   // cover the whole tree with the theme's ornaments (click again to go back)
   $('orn-full').addEventListener('click', function () {
     var on = !state.full;
     set(on ? { full: true, orn: [], baubles: true } : { full: false });
-    showToast(on ? 'The tree is full!' : 'Back to a few ornaments');
+    decoToast(on ? 'The tree is full!' : 'Back to a few ornaments');
   });
 
   // ---- the tree: the Figma tree re-drawn as ASCII on a slowly turning cone --
@@ -1722,6 +1722,7 @@
 
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
+  function decoToast(t) { if (!window.matchMedia('(max-width: 720px)').matches) showToast(t); }   // the ornament buttons' messages: none on a phone
   function showToast(t) { toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
   function setMenu(open) { if (!open) { $('via').hidden = true; menu.querySelector('.via-toggle').setAttribute('aria-expanded', 'false'); } menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   shareBtn.addEventListener('click', function (e) { e.stopPropagation(); var opening = menu.hidden; setMenu(opening); });   // no flying letter any more
@@ -2208,7 +2209,7 @@
       var hit = e.type === 'pointerup' ? tree.spotAt(e.clientX, e.clientY) : null;
       var list = state.placed.slice();
       if (hit) list.push({ k: d.key, fy: hit.fy, a: hit.a, s: d.s || OSZ[state.osz].w });
-      else if (d.from >= 0) showToast('Ornament removed');
+      else if (d.from >= 0) decoToast('Ornament removed');
       set({ placed: list.slice(-100) });
     }
     function start(e, key, from) {
@@ -2259,7 +2260,7 @@
     menuEl.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || menuIdx < 0) return;
       var list = state.placed.slice();
-      if (b.dataset.size === 'x') { list.splice(menuIdx, 1); showToast('Ornament removed'); closeOrnMenu(); }
+      if (b.dataset.size === 'x') { list.splice(menuIdx, 1); decoToast('Ornament removed'); closeOrnMenu(); }
       else { list[menuIdx] = Object.assign({}, list[menuIdx], { s: OSZ[b.dataset.size].w }); openOrnMenu(menuIdx, parseFloat(menuEl.style.left) + menuEl.offsetWidth / 2, parseFloat(menuEl.style.top) + menuEl.offsetHeight + 18); }
       set({ placed: list });
     });
