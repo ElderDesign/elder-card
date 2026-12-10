@@ -521,3 +521,10 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
 
 /* holding the globe's button on a phone: no scrolling, no text selection, no long-press menu to cut the hold short */
 .globe-btn, .globe-hint { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* a title in two lines: the tree moves up a little and the title sits lower, so there is air between them */
+@media (min-width: 721px) {
+  .tree-wrap { transition: top .45s cubic-bezier(.3, .7, .3, 1); }
+  body.title-2:not(.view) .tree-wrap { top: calc(46% - 4.5vh); }
+  body.title-2:not(.view) .greeting { top: calc(46% - 4.5vh + min(35.5vh, 355px) + min(9vh, 80px) + 2.2vh); }
+}

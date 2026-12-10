@@ -1592,6 +1592,7 @@
     function lines() { return Math.round(greeting.clientHeight / (size * 1.1)); }
     if (lines() > 1) { size = Math.round(window.innerWidth <= 720 ? Math.min(size * 0.82, 30) : Math.min(size * 0.58, 38)); greeting.style.fontSize = size + 'px'; }   // two lines: smaller (on a phone only a little)
     while ((greeting.scrollWidth > greeting.clientWidth + 1 || lines() > 2) && size > 12) { size -= 1; greeting.style.fontSize = size + 'px'; }
+    document.body.classList.toggle('title-2', lines() > 1);       // two lines: the tree moves up a little to make room
   }
   window.addEventListener('resize', fitTitle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
