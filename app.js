@@ -562,7 +562,7 @@
     }
     // where a point of the still tree ends up after its tier has swayed, so ornaments and lights move with their tier
     // the height of the snow at x: on the drift's rounded top, or the ground beside it
-    var globeOff = 0;
+    var globeOff = 0, landFront = null;                                 // landFront: the ground of a landing in front of the tree
     function groundAt(x, fallback, off) {
       if (isGlobe() && globeG) return globeG.F - globeG.R * 0.02 + (off || 0);   // the globe's flat snow floor
       var s0 = snowTop; if (!s0 || api.base === 'cube') return fallback;
@@ -588,6 +588,7 @@
     // where a falling ornament should land: near the tree, at the end of the drift or just past it, on either side,
     // in the free spot farthest from the ones already lying there, so they do not land on each other
     function pickLanding(x0, w) {
+      landFront = null;
       if (isGlobe() && globeG) {                                       // in the globe: scattered at random over the snow floor, in front and further back
         var gb = 0, gd = -1, span = globeG.R * 0.7 - w / 2, depth = globeG.R * 0.09;
         for (var gk = 0; gk < 5; gk++) {
@@ -598,6 +599,17 @@
         return gb;
       }
       var s0 = snowTop, cx = s0 ? s0.cx : cv.width / 2, half = s0 ? s0.w / 1.25 * 0.85 : cv.width * 0.2;
+      landFront = null;
+      if (s0 && Math.random() < 0.35) {                                // now and then: in front of the tree, on the snow at its foot
+        var fb = null, fd = -1;
+        for (var fk = 0; fk < 12; fk++) {
+          var fx = cx + (Math.random() * 2 - 1) * half * 0.6, fm = 1e9;
+          drops.forEach(function (d) { if (d.front) fm = Math.min(fm, Math.abs((d.tx !== undefined ? d.tx : d.x) - fx)); });
+          if (fm > fd) { fd = fm; fb = fx; }
+        }
+        landFront = s0.by + s0.h * (0.05 + Math.random() * 0.4);       // nearer or further forward on the snow
+        return fb;
+      }
       var lo = dropB.lo + w, hi = dropB.hi - w, best = null, bestD = -1, pref = x0 < cx ? -1 : 1;
       for (var k = 0; k < 20; k++) {
         var sd = k % 3 ? pref : -pref, x = Math.max(lo, Math.min(hi, cx + sd * half * (0.7 + Math.random() * 0.5)));   // close to the tree
@@ -610,7 +622,7 @@
     }
     // velocity that carries an ornament from (x0, y0) to land at tx
     function aimAt(x0, y0, tx, vy0, hh, fallback) {
-      var gD = lastGround ? lastGround.treeW * 2.4 : 1000, gy = groundAt(tx, fallback) - hh * 0.3;
+      var gD = lastGround ? lastGround.treeW * 2.4 : 1000, gy = (landFront || groundAt(tx, fallback)) - hh * 0.3;
       var tl = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * gD * Math.max(0, gy - y0))) / gD;
       return (tx - x0) / Math.max(0.2, tl);
     }
@@ -1036,10 +1048,10 @@
           var room = side < 0 ? src[1] - src[3] * 0.8 : cv.width - src[1] - src[3] * 0.8;
           var txD = pickLanding(src[1], src[3]);                                // a free spot of its own, so they do not pile up
           var awayD = !isGlobe() && (spinFling ? Math.random() < 0.4 : src[2] < footY - model.rows * cell * 0.65 && Math.random() < 0.35);   // now and then one from high up flies off the screen
-          if (awayD) txD = side < 0 ? dropB.lo - treeW * 0.6 : dropB.hi + treeW * 0.6;
-          var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell);
+          if (awayD) { txD = side < 0 ? dropB.lo - treeW * 0.6 : dropB.hi + treeW * 0.6; landFront = null; }
+          var vxD = aimAt(src[1], src[2], txD, vy0, src[4], footY - cell), frD = landFront;
           drops.push({ im: src[0], x: src[1], y: src[2], w: src[3], h: src[4], vx: vxD, vy: vy0, tx: txD, off: isGlobe() ? globeOff : snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0,
-            rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0, away: awayD });
+            rot: 0, vr: side * (4 + Math.random() * 5), ground: footY - cell * (0.5 + Math.random() * 1.5), t: time, rest: 0, away: awayD, front: frD });
         }
       }
       var dtD = Math.min(0.05, Math.max(0, time - (lastDropT || time))); lastDropT = time;
@@ -1060,7 +1072,7 @@
           if (d.away) { if (d.x < dropB.lo - d.w || d.x > dropB.hi + d.w) return false; }   // flown off: gone
           else d.x = Math.max(dropB.lo + d.w * 0.75, Math.min(dropB.hi - d.w * 0.75, d.x));   // stays on screen, never under the panel
           if (globeG && isGlobe()) { var gl = globeG.R * 0.8 - d.w / 2; if (Math.abs(d.x - globeG.cx) > gl) { d.x = globeG.cx + Math.sign(d.x - globeG.cx) * gl; d.vx *= -0.4; } }
-          var gnd = groundAt(d.x, d.ground, d.off);
+          var gnd = d.front || groundAt(d.x, d.ground, d.off);
           if (d.y + d.h * 0.3 >= gnd) {
             d.y = gnd - d.h * 0.3;
             if (Math.abs(d.vy) > treeW * 0.09) {                          // bounces, each time lower, tumbling a bit
@@ -1388,9 +1400,10 @@
     api.fling = function (im, x, y, w, h, vx, vy, aim) {
       if (!lastGround || !im) return;
       var g = lastGround, tx;
+      landFront = null;
       if (aim) { tx = pickLanding(x, w); vx = aimAt(x, y, tx, vy, h, g.footY - g.cell); }   // a click: it lands somewhere free
       var side = vx < 0 ? -1 : 1;
-      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, off: isGlobe() ? globeOff : snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0, rot: 0, vr: side * (5 + Math.random() * 5),
+      drops.push({ im: im, x: x, y: y, w: w, h: h, vx: vx, vy: vy, tx: tx, front: landFront, off: isGlobe() ? globeOff : snowTop ? (Math.random() - 0.5) * snowTop.h * 1.1 : 0, rot: 0, vr: side * (5 + Math.random() * 5),
         ground: g.footY - g.cell * (0.5 + Math.random() * 1.5), t: 0, rest: 0 });
     };
     api.toCanvas = function (cx, cy) { return toCanvas(cx, cy); };
