@@ -539,23 +539,42 @@
       '4': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 },
       '5': { w: 770, tiers: T2, bottoms: B2, amp: 0.45 }
     };
+    // what a tier hides of the tier under it: its own shape, widened a little to each side and reaching down to just above its
+    // lower edge (so no gap opens there). The tier under it is cut by that shape, drawn with the upper tier's own sway, so the cut
+    // follows the tier above as it moves: the lower tier's tip never peeks out, and if a side shows, its edge runs along the
+    // upper tier's side like a tier's own outline. A polygon in the picture's 0-1 units
+    function cutShape(c, band) {
+      var w = 240, h = Math.max(2, Math.round(w * c.height / c.width)), t = document.createElement('canvas'); t.width = w; t.height = h;
+      var g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, w, h);
+      var a = g.getImageData(0, 0, w, h).data, x, y, L = [], R = [], top = [], bot = [], tip = -1, xl = w, xr = -1;
+      var op = function (x, y) { return a[(y * w + x) * 4 + 3] > 128; };
+      for (y = 0; y < h; y++) { L[y] = -1; for (x = 0; x < w; x++) if (op(x, y)) { if (L[y] < 0) L[y] = x; R[y] = x + 1; } if (L[y] >= 0 && tip < 0) tip = y; }
+      for (x = 0; x < w; x++) { top[x] = -1; for (y = 0; y < h; y++) if (op(x, y)) { if (top[x] < 0) top[x] = y; bot[x] = y + 1; } if (top[x] >= 0) { if (x < xl) xl = x; xr = x + 1; } }
+      if (tip < 0) return null;
+      var yl = tip, yr = tip;                                           // the rows of the left and right corners
+      for (y = tip; y < h; y++) if (L[y] >= 0) { if (L[y] <= L[yl]) yl = y; if (R[y] >= R[yr]) yr = y; }
+      var m = w * 0.07, D = band * w, P = [];
+      P.push([L[tip] - m, tip - m]);
+      for (y = tip; y <= yl; y += 2) if (L[y] >= 0) P.push([L[y] - m, y]);
+      P.push([L[yl] - m, yl + m * 0.6]);                                // round the corner a little lower, so no sliver shows under it
+      for (x = xl; x < xr; x += 2) if (top[x] >= 0) P.push([x, Math.max(top[x], bot[x] - D)]);
+      P.push([R[yr] + m, yr + m * 0.6]);
+      for (y = yr; y >= tip; y -= 2) if (L[y] >= 0) P.push([R[y] + m, y]);
+      P.push([R[tip] + m, tip - m]);
+      return P.map(function (p) { return [p[0] / w, p[1] / h]; });
+    }
     function tierSpec(key) {
       var sp = SPECS[key]; if (!sp) return null;
       if (!sp.imgs) {
-        sp.imgs = []; var got = [], cuts = [], n = sp.tiers.length, left = n + (sp.file ? 0 : n - 1);
+        sp.imgs = []; var got = [], n = sp.tiers.length, left = n;
         var done = function () {
           if (--left) return;
-          if (got.every(Boolean)) cuts.forEach(function (m, i) {        // apply the ready-made cuts: a quick draw, no pixel work here
-            if (!m) return; var g = got[i].getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-out'; g.imageSmoothingEnabled = true;
-            g.drawImage(m, 0, 0, got[i].width, got[i].height); g.restore(); });
+          if (!sp.file) sp.keep = got.map(function (c) { return c ? cutShape(c, (key === '4' ? 62 : 40) / sp.w) : null; });
           sp.imgs = got; crazyC = null; sp.ready = true;
           (sp.wait || []).forEach(function (f) { f(); }); sp.wait = null;
         };
         sp.tiers.forEach(function (t, i) {
           hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg?v=2', 1400, function (c) { got[i] = c; done(); });
-          // each tier keeps only what can ever show: the part hidden deep under the tiers above it (and any corner poking out beside
-          // the tier just above) is cut away, so no tip or corner of a lower tier peeks out when the tiers rock (masks made once, ahead of time)
-          if (!sp.file && i < n - 1) { var m = new Image(); m.onload = function () { cuts[i] = m; done(); }; m.onerror = function () { done(); }; m.src = 'assets/trees/cut/' + key + '-' + i + '.png'; }
         });
       }
       return sp;
@@ -680,7 +699,13 @@
       // two rubber bodies: the tiers under the third from the top, and those over it; that third tier rocks on its own, like Twinkle's
       if (!crazyC || crazyC.width !== Wd || crazyC.height !== H || crazyC.sp !== sp) {
         var mk = function (from, to) { var c = document.createElement('canvas'); c.width = Wd; c.height = H; var g = c.getContext('2d');
-          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; for (var q = from; q < to; q++) g.drawImage(sp.imgs[q], 0, 0, dw, dh); return c; };
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+          for (var q = from; q < to; q++) {
+            var K = sp.keep && q < n - 1 ? sp.keep[q + 1] : null; g.save();
+            if (K) { g.beginPath(); g.rect(-dw, -dh, dw * 3, dh * 3); K.forEach(function (p, j) { g[j ? 'lineTo' : 'moveTo'](p[0] * dw, p[1] * dh); }); g.closePath(); g.clip('evenodd'); }   // cut by the tier above, at rest
+            g.drawImage(sp.imgs[q], 0, 0, dw, dh); g.restore();
+          }
+          return c; };
         crazyC = mk(0, W3); crazyC.hi = mk(W3 + 1, n); crazyC.sp = sp;
       }
       var N = 220, foot = sp.bottoms[0] * k, step = foot / N, cx = sp.w / 2 * k, S = [], th = 0, x = cx, y = foot;
@@ -731,27 +756,36 @@
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       crazyS = null;
       if (model && TREES[model.key] && TREES[model.key].crazy && !reduce && cv === api.canvas) { drawCrazy(sp, ox, oy, dw, dh, time); return true; }   // previews stand straight
-      for (i = 0; i < n; i++) {
-        var im = sp.imgs[i];
-        var pvT = cv !== api.canvas && api.pvPart; if (pvT && !pvT.tiers(i, n)) continue;
+      for (i = 0; i < n; i++) {                                           // where each tier is this frame
         var px = ox + sp.tiers[i][0] * k, py = oy + sp.tiers[i][1] * k;
         var t = reduce ? 0 : time * F, w = wild ? -i * 0.75 : i * 1.13;
         var rot = (i === n - 1 ? Math.sin(t * 3.4) * 0.07 + Math.sin(t * 5.3) * 0.02    // the top tier wiggles
           : Math.sin(t * 1.6 + w) * (0.032 + i * 0.003)) * A;            // the others rock around their tips, the bottom ones as much as the rest
-        if (i === n - 3 && !wild) rot = (Math.sin(t * 3.1 + 1.3) * 0.06 + Math.sin(t * 5.7 + 0.4) * 0.02) * A * 1.15;   // the third tier from the top wiggles like the top one, Popcorn-style
+        if (i === n - 3 && !wild) rot = (Math.sin(t * 3.1 + 1.3) * 0.06 + Math.sin(t * 5.7 + 0.4) * 0.02) * A * 0.55;   // the third tier from the top wiggles like the top one, Popcorn-style
         if (shakeReq) { shakeReq = false; shakeUntil = time + 0.6; }
         var shk = wild && !reduce && (hopNow(time).u !== undefined || time < shakeUntil) ? 1 : 0;   // Popcorn shakes while it hops, then rests a moment
         if (shk) rot += Math.sin(time * 17 + i * 2.1) * 0.015 + Math.sin(time * 9.3 + i) * 0.01;
         var sx = 1 + Math.sin(t * 1.9 + w + phi * 2) * 0.028;              // breathes in and out, as if it turned
-        var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * 1.4) * dw * (wild ? 0.03 : 0.02) * (1.05 + i * 0.08) * A
+        var sway = Math.sin(t * (wild ? 2.2 : 1.3) + w * (wild ? 1.4 : 0.7)) * dw * (wild ? 0.03 : 0.02) * (1.05 + i * 0.08) * A
           + (shk ? Math.sin(time * 21 + i * 1.7) * dw * 0.004 : 0);   // each tier slides left and right on its own
-        if (i === n - 3 && !wild) sway *= 1.9;                           // (Popcorn's third tier moves like the rest: it already sways a lot, more and its shoulder peeks out)
-        var tk = 1;                                                       // the whole tree is there at once: the intro reveals it with a rising light
-        var drop = (1 - tk) * dh * 0.28;                                 // falls into place
-        tierT[i] = { px: px, py: py - drop, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
-        ctx.save(); ctx.globalAlpha = Math.min(1, tk * 2.5);
-        ctx.translate(px + sway, py - drop); ctx.rotate(rot); ctx.scale(sx, 1);
-        ctx.drawImage(im, -px + ox, -py + oy, dw, dh);
+        if (i === n - 3 && !wild) sway *= 0.9;                           // (Popcorn's third tier moves like the rest: it already sways a lot, more and its shoulder peeks out)
+        tierT[i] = { px: px, py: py, sway: sway, rot: rot, sx: sx, cos: Math.cos(rot), sin: Math.sin(rot) };
+      }
+      tierT.length = n;
+      var place = function (T) { ctx.translate(T.px + T.sway, T.py); ctx.rotate(T.rot); ctx.scale(T.sx, 1); };
+      for (i = 0; i < n; i++) {
+        var pvT = cv !== api.canvas && api.pvPart; if (pvT && !pvT.tiers(i, n)) continue;
+        var T = tierT[i], K = sp.keep && i < n - 1 ? sp.keep[i + 1] : null;
+        ctx.save();
+        if (K) {                                                          // cut by the tier above, where it is right now
+          var base = ctx.getTransform(), U = tierT[i + 1];
+          place(U); ctx.beginPath();
+          ctx.rect(-U.px + ox - dw, -U.py + oy - dh, dw * 3, dh * 3);     // everything, less the cut shape
+          for (var q = 0; q < K.length; q++) ctx[q ? 'lineTo' : 'moveTo'](-U.px + ox + K[q][0] * dw, -U.py + oy + K[q][1] * dh);
+          ctx.closePath(); ctx.clip('evenodd'); ctx.setTransform(base);
+        }
+        place(T);
+        ctx.drawImage(sp.imgs[i], -T.px + ox, -T.py + oy, dw, dh);
         ctx.restore();
       }
       return true;
