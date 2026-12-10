@@ -1471,7 +1471,11 @@
     function step(now) {
       var k = (now - t0) / T;
       if (k < 0) { orbitRaf = requestAnimationFrame(step); return; }
-      if (k >= 1) { head.remove(); orbiting = false; return; }
+      if (k >= 1 || document.body.classList.contains('globe-on')) {    // done, or the globe came on: no comet around the globe
+        head.remove(); orbiting = false;
+        if (k < 1) [orbitBack, orbitFront].forEach(function (l) { l.innerHTML = ''; });
+        return;
+      }
       if (k >= 0.8 && !(tree.starLit > tree.starOff)) tree.starLit = performance.now();   // the comet reaches the tip: the star lights up
       var r = wrap.getBoundingClientRect();
       // 0-0.8: two turns spiralling up the tree, closing in on the tip at the end; then it carries on straight up and off the screen
@@ -1497,8 +1501,9 @@
         for (var si = 0; si < 1; si++) {
         var d = document.createElement('span'); d.className = 'orbit-spark';
         d.style.left = x + 'px'; d.style.top = y + 'px';
-        d.style.background = ['#FFFFFF', '#F6BEFF', '#9C7DFF', '#CDBEFF'][(Math.random() * 4) | 0];
-        d.style.setProperty('--dx', (Math.random() * 24 - 12) + 'px'); d.style.setProperty('--dy', (Math.random() * 24 - 12) + 'px');
+        var small = window.innerWidth <= 720, sp = small ? 14 : 24;      // phone: the tree is small, so the trail is finer and paler
+        d.style.background = small ? ['#FFFFFF', '#FFFFFF', '#F3E9FF', '#E6DCFF'][(Math.random() * 4) | 0] : ['#FFFFFF', '#F6BEFF', '#9C7DFF', '#CDBEFF'][(Math.random() * 4) | 0];
+        d.style.setProperty('--dx', (Math.random() * sp - sp / 2) + 'px'); d.style.setProperty('--dy', (Math.random() * sp - sp / 2) + 'px');
         layer.appendChild(d); (function (n) { setTimeout(function () { n.remove(); }, 1100); })(d);
         }
       }

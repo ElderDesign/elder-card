@@ -528,3 +528,9 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
   body.title-2:not(.view) .tree-wrap { top: calc(46% - 4.5vh); }
   body.title-2:not(.view) .greeting { top: calc(46% - 4.5vh + min(35.5vh, 355px) + min(9vh, 80px) + 2.2vh); }
 }
+
+/* phone: a finer comet trail, so it doesn't look like big coloured confetti next to the small tree */
+@media (max-width: 720px) {
+  .orbit-head { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; box-shadow: 0 0 6px #fff; }
+  .orbit-spark { width: 3.5px; height: 3.5px; margin: -1.75px 0 0 -1.75px; box-shadow: 0 0 4px rgba(255,255,255,.7); }
+}
