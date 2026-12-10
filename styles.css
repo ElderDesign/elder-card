@@ -76,9 +76,9 @@ body.light .brand img { filter: invert(1) brightness(.2); }
 .viewer-bar { display: none; }
 body.view .panel { display: none; }
 body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px; right: 24px; gap: 8px; align-items: center; }
-.make-btn { min-height: 42px; padding: 0 18px; white-space: nowrap; border: 0; border-radius: 999px; background: var(--accent); color: var(--graphite);
-  font: 500 14px var(--sans); cursor: pointer; }
-.make-btn:hover { filter: brightness(1.08); }
+.make-btn { min-height: 52px; padding: 0 32px; white-space: nowrap; border: 0; border-radius: 999px; background: #9775F8; color: #FFFFFF;
+  font: 700 15px var(--sans); letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer; transition: background .15s; }
+.make-btn:hover { background: #A688FA; }
 .make-btn:focus-visible, .visit-link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 .visit-link { white-space: nowrap; min-height: 42px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; font: 500 13px var(--sans);
   color: var(--text); text-decoration: none; background: rgba(30, 27, 29, 0.85); border: 1px solid var(--line); }
@@ -296,7 +296,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   body.title-2 .stage { --title-h: 104px; }                     /* two lines: the tree gives up a little height */
   .tree-wrap { top: calc(50% - var(--title-h) / 2 + 14px); height: min(calc(100% - var(--title-h) - 72px), 90vw * 1.29); }
   body.view .stage { --title-h: 150px; }
-  body.view .tree-wrap { height: min(calc(100% - var(--title-h) - 72px), 70vw * 1.29); }   /* the card alone: never wider than the screen */
+  body.view .tree-wrap { height: min(calc(100% - var(--title-h) - 88px), 70vw * 1.29); }   /* the card alone: never wider than the screen */
   .greeting { top: auto; bottom: calc(var(--title-h) / 2); transform: translate(-50%, 50%); font-size: clamp(26px, 8vw, 40px); max-width: calc(100% - 32px); }
   .brand { top: 16px; left: 18px; }
   .brand img { width: 34px; }
@@ -321,7 +321,7 @@ body.dragging, body.dragging * { cursor: grabbing !important; user-select: none;
   .sw { width: 34px; height: 34px; }
   .credits { display: none; }
   body.view .viewer-bar { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; right: auto; transform: translateX(-50%); }
-  body.view .greeting { bottom: calc(80px + env(safe-area-inset-bottom)); transform: translate(-50%, 0); }   /* its last line always above the button */
+  body.view .greeting { bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 0); }   /* its last line always above the button */
   .toast { bottom: auto; top: 96px; }
 }
 

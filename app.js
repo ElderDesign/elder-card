@@ -421,6 +421,16 @@
     }
 
     // ---- flat look: the Figma tree itself (SVG drawn sharp at high resolution); ornaments and lights turn around it ----
+    // the trees' pictures are ready-made WebP files: decoded off the main thread, nothing to rasterise (the SVGs' grain filter cost ~50 ms a picture)
+    function loadImg(src, maxSide, cb) {
+      if (!/\.webp/.test(src)) return hiRes(src, maxSide, cb);
+      var im = new Image(), fin = false, ok = function () {
+        if (fin) return; fin = true; if (!im.naturalWidth) return cb(null);
+        if (window.createImageBitmap) createImageBitmap(im).then(cb, function () { cb(im); }); else cb(im);   // a bitmap: decoded once, drawn without decoding again on its first frame
+      };
+      im.decoding = 'async'; im.onerror = function () { if (!fin) { fin = true; cb(null); } }; im.src = src;
+      if (im.decode) im.decode().then(ok, function () { if (im.complete) ok(); else im.onload = ok; }); else im.onload = ok;
+    }
     function hiRes(src, maxSide, cb) {
       var im = new Image();
       im.onload = function () {
@@ -565,10 +575,14 @@
     function cutShape(c, band) {
       var w = 240, h = Math.max(2, Math.round(w * c.height / c.width)), t = document.createElement('canvas'); t.width = w; t.height = h;
       var g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, w, h);
-      var a = g.getImageData(0, 0, w, h).data, x, y, L = [], R = [], top = [], bot = [], tip = -1, xl = w, xr = -1;
-      var op = function (x, y) { return a[(y * w + x) * 4 + 3] > 128; };
-      for (y = 0; y < h; y++) { L[y] = -1; for (x = 0; x < w; x++) if (op(x, y)) { if (L[y] < 0) L[y] = x; R[y] = x + 1; } if (L[y] >= 0 && tip < 0) tip = y; }
-      for (x = 0; x < w; x++) { top[x] = -1; for (y = 0; y < h; y++) if (op(x, y)) { if (top[x] < 0) top[x] = y; bot[x] = y + 1; } if (top[x] >= 0) { if (x < xl) xl = x; xr = x + 1; } }
+      var a = g.getImageData(0, 0, w, h).data, x, y, i, L = [], R = [], top = [], bot = [], tip = -1, xl = w, xr = -1;
+      for (x = 0; x < w; x++) top[x] = -1;
+      for (y = 0, i = 3; y < h; y++) {                                  // one pass over the alpha
+        L[y] = -1;
+        for (x = 0; x < w; x++, i += 4) if (a[i] > 128) { if (L[y] < 0) L[y] = x; R[y] = x + 1; if (top[x] < 0) top[x] = y; bot[x] = y + 1; }
+        if (L[y] >= 0 && tip < 0) tip = y;
+      }
+      for (x = 0; x < w; x++) if (top[x] >= 0) { if (x < xl) xl = x; xr = x + 1; }
       if (tip < 0) return null;
       var yl = tip, yr = tip;                                           // the rows of the left and right corners
       for (y = tip; y < h; y++) if (L[y] >= 0) { if (L[y] <= L[yl]) yl = y; if (R[y] >= R[yr]) yr = y; }
@@ -582,18 +596,21 @@
       P.push([R[tip] + m, tip - m]);
       return P.map(function (p) { return [p[0] / w, p[1] / h]; });
     }
-    function tierSpec(key) {
+    // small: the chip previews' set (320 px pictures, quick to fetch); once the big set is in, the previews use that one too
+    var SMALL = {};
+    function tierSpec(key, small) {
       var sp = SPECS[key]; if (!sp) return null;
+      if (small && !sp.file && !sp.ready) { sp = SMALL[key]; if (!sp) { sp = SMALL[key] = Object.create(SPECS[key]); sp.imgs = null; sp.ready = false; sp.wait = null; sp.keep = null; } }
       if (!sp.imgs) {
-        sp.imgs = []; var got = [], n = sp.tiers.length, left = n;
+        sp.imgs = []; var got = [], n = sp.tiers.length, left = n, sm = sp !== SPECS[key];
         var done = function () {
           if (--left) return;
-          if (!sp.file) sp.keep = got.map(function (c) { return c ? cutShape(c, (key === '4' ? 62 : 40) / sp.w) : null; });
-          sp.imgs = got; crazyC = null; sp.ready = true;
+          if (!sp.file) sp.keep = (!sm && SMALL[key] && SMALL[key].keep) || got.map(function (c) { return c ? cutShape(c, (key === '4' ? 62 : 40) / sp.w) : null; });
+          sp.imgs = got; if (!sm) crazyC = null; sp.ready = true;
           (sp.wait || []).forEach(function (f) { f(); }); sp.wait = null;
         };
         sp.tiers.forEach(function (t, i) {
-          hiRes(sp.file ? sp.file(i) : 'assets/trees/flat' + key + '-t' + (i + 1) + '.svg?v=2', 1400, function (c) { got[i] = c; done(); });
+          loadImg(sp.file ? sp.file(i) : 'assets/trees/r/flat' + key + '-t' + (i + 1) + (sm ? '-s' : '') + '.webp?v=1', 1400, function (c) { got[i] = c; done(); });
         });
       }
       return sp;
@@ -613,7 +630,11 @@
     dropCv.className = 'drops'; dropCv.setAttribute('aria-hidden', 'true');
     wrap.parentNode.insertBefore(dropCv, wrap.nextSibling);
     var panelEl = null, dropDirty = true;
-    function dropFrame() {                                              // size the layer and work out the free floor, in tree-canvas units
+    var dropAt = 0;
+    function dropFrame(force) {                                         // size the layer and work out the free floor, in tree-canvas units
+      var now = performance.now();                                      // measuring forces a layout: every frame only while something moves on the layer
+      if (!force && now - dropAt < 400 && !(drops.length || parts.length || dropDirty || isGlobe())) return;
+      dropAt = now;
       var dpr2 = api.hiRes ? Math.max(1.5, api.hiDpr || 1) : Math.min(window.devicePixelRatio || 1, 1.5);
       var dr = dropCv.getBoundingClientRect(), W = dr.width || window.innerWidth, H = dr.height || window.innerHeight;   // its own size: on a phone it covers only the stage above the panel
       if (dropCv.width !== Math.round(W * dpr2) || dropCv.height !== Math.round(H * dpr2)) { dropCv.width = Math.round(W * dpr2); dropCv.height = Math.round(H * dpr2); }
@@ -626,7 +647,7 @@
     // where a falling ornament should land: near the tree, at the end of the drift or just past it, on either side,
     // in the free spot farthest from the ones already lying there, so they do not land on each other
     function pickLanding(x0, w) {
-      landFront = null;
+      dropFrame(true); landFront = null;
       if (isGlobe() && globeG) {                                       // in the globe: scattered at random over the snow floor, in front and further back
         var gb = 0, gd = -1, span = globeG.R * 0.7 - w / 2, depth = globeG.R * 0.09;
         for (var gk = 0; gk < 5; gk++) {
@@ -842,7 +863,7 @@
       if (m && (m.flatImg || m.flatFailed)) { if (cb) cb(); return; }      // loaded, or failed once: don't retry every frame
       if (flatLoading[key]) { if (cb) flatLoading[key].push(cb); return; }
       flatLoading[key] = cb ? [cb] : [];
-      hiRes('assets/trees/flat' + key + '.svg?v=2', SPECS[key] ? 700 : 1500, function (c) {   // with tiers it is only a stand-in until they load: small is enough
+      loadImg(SPECS[key] ? 'assets/trees/r/flat' + key + '.webp?v=1' : 'assets/trees/flat' + key + '.svg?v=2', SPECS[key] ? 700 : 1500, function (c) {   // with tiers it is only a stand-in until they load: small is enough
         flatStore[key] = c || null;                                       // kept even if the model is built later (previews)
         if (cache[key]) { cache[key].flatImg = c; cache[key].flatFailed = !c; }
         var l = flatLoading[key]; delete flatLoading[key]; l.forEach(function (f) { f(); });
@@ -969,7 +990,7 @@
       if (flat && !(pvP && !pvP.base)) drawBase('back', ox, oy, cell);
       hopOn();
       if (api.lights && buildNow > 1.55) drawLights(-1, ox, oy, cell, time);   // the back of the garland, behind the tree
-      curSpec = lay ? tierSpec('L') : tierSpec(model.key);
+      curSpec = lay ? tierSpec('L') : tierSpec(model.key, cv !== api.canvas);
       if (spinS !== 1) { ctx.translate(footX, 0); ctx.scale(spinS, 1); ctx.translate(-footX, 0); }   // the tiers turn edge-on and round
       if (!(curSpec && drawLayers(curSpec, ox, oy, treeW, model.rows * cell, time))) { curSpec = null; if (flat && !lay) drawFlatSpin(model.key, ox, oy, treeW, model.rows * cell); }
       ctx.restore();
@@ -1507,7 +1528,7 @@
       var W = 1 + PADX * 2, Hh = 1 + PADT + PADB, ar = TREES[key].ar;
       return sp.tiers.map(function (tp) { var k = 1 / sp.w; return [(PADX + tp[0] * k) / W * 100, (PADT + tp[1] * k * ar) / Hh * 100]; });
     };
-    api.whenTiers = function (key, cb) { var sp = tierSpec(key); if (!sp || sp.ready) return cb(); (sp.wait = sp.wait || []).push(cb); };   // the chip previews wait for the tiers
+    api.whenTiers = function (key, cb) { var sp = tierSpec(key, true); if (!sp || sp.ready) return cb(); (sp.wait = sp.wait || []).push(cb); };   // the chip previews wait for the tiers
     api.tierCount = function (key) { return SPECS[key] ? SPECS[key].tiers.length : 0; };
     api.resize = size;
     api.canvas = cv;
