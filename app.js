@@ -1693,8 +1693,11 @@
     if (treeChanged) {
       var mine = { batch: ornBatch }; MEMO.forEach(function (k) { mine[k] = state[k]; }); treeMemo[state.tree] = mine;
       var back = treeMemo[changes.tree];
-      if (back) { restore = true; ornBatch = back.batch; MEMO.forEach(function (k) { if (!(k in changes)) changes[k] = back[k]; }); }
-      else ornBatch = false;
+      if (!back) {                                                      // first time on this tree: it comes decorated as it does by default, not as the last one was
+        back = { batch: false, theme: '2', baubles: true, full: false, fullOut: [], lights: true, orn: [], placed: randomPlaced('2') };
+        if (TREES[changes.tree] && TREES[changes.tree].wild && !TREES[changes.tree].crazy) { back.full = true; back.placed = []; }   // (Jelly: random ornaments, like the others)   // Popcorn and the Globe come full
+      }
+      restore = true; ornBatch = back.batch; MEMO.forEach(function (k) { if (!(k in changes)) changes[k] = back[k]; });
     }
     var themeChanged = changes.theme && changes.theme !== state.theme;
     if (themeChanged && !changes.orn) changes.orn = [];               // a theme brings its own ornaments
