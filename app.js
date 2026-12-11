@@ -1686,8 +1686,16 @@
   window.addEventListener('resize', fitTitle);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
   window.addEventListener('fontsin', fitTitle);                  // the font stylesheet came in late: fit the title again
+  // each tree keeps how it was left: going back to a tree brings back its last ornaments, theme, lights and fill
+  var treeMemo = {}, MEMO = ['theme', 'baubles', 'full', 'fullOut', 'lights', 'orn', 'placed'];
   function set(changes) {
-    var treeChanged = changes.tree && changes.tree !== state.tree;
+    var treeChanged = changes.tree && changes.tree !== state.tree, restore = false;
+    if (treeChanged) {
+      var mine = { batch: ornBatch }; MEMO.forEach(function (k) { mine[k] = state[k]; }); treeMemo[state.tree] = mine;
+      var back = treeMemo[changes.tree];
+      if (back) { restore = true; ornBatch = back.batch; MEMO.forEach(function (k) { if (!(k in changes)) changes[k] = back[k]; }); }
+      else ornBatch = false;
+    }
     var themeChanged = changes.theme && changes.theme !== state.theme;
     if (themeChanged && !changes.orn) changes.orn = [];               // a theme brings its own ornaments
     if (themeChanged && !changes.placed && state.placed.length) {    // the ornaments already on the tree take the new theme's look
@@ -1695,11 +1703,11 @@
       changes.placed = state.placed.map(function (o) { var i = from.indexOf(o.k); return i < 0 ? o : Object.assign({}, o, { k: to[i] }); });
     }
     var ornChanged = !!changes.orn;
-    if (changes.tree && TREES[changes.tree] && changes.tree !== state.tree) {
+    if (!restore && changes.tree && TREES[changes.tree] && changes.tree !== state.tree) {
       if (TREES[changes.tree].crazy) { changes.full = false; if (!state.placed.length) changes.placed = randomPlaced(changes.theme || state.theme); }   // Jelly: random ornaments, like the others
       else if (TREES[changes.tree].wild) { changes.full = true; changes.baubles = true; }   // Popcorn and the Globe come full
     }
-    if ((changes.tree && changes.tree !== state.tree) || (changes.full === true && !state.full)) changes.fullOut = [];   // a new tree or a fresh fill is complete again
+    if ((!restore && changes.tree && changes.tree !== state.tree) || (changes.full === true && !state.full && !restore)) changes.fullOut = [];   // a new tree or a fresh fill is complete again
     for (var k in changes) state[k] = changes[k];
     if (treeChanged) {
       if (qr && qr.mode === 'qr') { renderTree(false); qr.toTree(); } else renderTree(true);
