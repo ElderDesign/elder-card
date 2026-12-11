@@ -551,3 +551,12 @@ body.globe-storm .globe-layer, body.globe-storm .drops { animation: gshake2 .7s 
   body.view .panel-scroll { filter: blur(6px); opacity: .45; pointer-events: none; -webkit-user-select: none; user-select: none; }
   body.view .viewer-bar { top: 50%; right: calc(24px + 166px); transform: translate(50%, -50%); z-index: 4; }
 }
+
+/* WordPress page template "greeting-card": no top padding, sections without padding */
+body.page-template-greeting-card {
+  padding-top: 0;
+}
+
+body.page-template-greeting-card section {
+  padding: 0;
+}
