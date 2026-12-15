@@ -1688,8 +1688,10 @@
   window.addEventListener('fontsin', fitTitle);                  // the font stylesheet came in late: fit the title again
   // each tree keeps how it was left: going back to a tree brings back its last ornaments, theme, lights and fill
   var treeMemo = {}, MEMO = ['theme', 'baubles', 'full', 'fullOut', 'lights', 'orn', 'placed'];
+  var userPref = { full: state.full, lights: state.lights };          // Fill whole tree and Light bulbs as the user last set them (not as Popcorn turned them on)
   function set(changes) {
     var treeChanged = changes.tree && changes.tree !== state.tree, restore = false;
+    if (!treeChanged) { if ('full' in changes) userPref.full = !!changes.full; if ('lights' in changes) userPref.lights = !!changes.lights; }
     if (treeChanged) {
       var mine = { batch: ornBatch }; MEMO.forEach(function (k) { mine[k] = state[k]; }); treeMemo[state.tree] = mine;
       var back = treeMemo[changes.tree];
@@ -1701,9 +1703,10 @@
         back = Object.assign({}, back, { theme: state.theme, orn: back.orn.map(sw), placed: back.placed.map(function (o) { return Object.assign({}, o, { k: sw(o.k) }); }) });
       }
       restore = true; ornBatch = back.batch; MEMO.forEach(function (k) { if (!(k in changes)) changes[k] = back[k]; });
-      // Fill whole tree and Light bulbs are the user's: every tree follows them. Only Popcorn, the first time, comes full and lit
-      if (changes.tree === '4' && back.fresh) { changes.full = true; changes.lights = true; changes.baubles = true; }
-      else { changes.full = state.full; changes.lights = state.lights; if (state.full) changes.baubles = true; }
+      // Fill whole tree and Light bulbs are the user's: every tree follows what they set. Popcorn always comes full and lit,
+      // and leaving it brings back the user's own setting
+      if (changes.tree === '4') { changes.full = true; changes.lights = true; changes.baubles = true; }
+      else { changes.full = userPref.full; changes.lights = userPref.lights; if (userPref.full) changes.baubles = true; }
     }
     var themeChanged = changes.theme && changes.theme !== state.theme;
     if (themeChanged && !changes.orn) changes.orn = [];               // a theme brings its own ornaments
