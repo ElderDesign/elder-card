@@ -1,3 +1,5 @@
 _figma
 _test.html
 .git
+.vercel-test-team
+.env*
