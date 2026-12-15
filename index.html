@@ -28,7 +28,7 @@
 <!-- the fonts do not hold up the first paint: the page shows at once and the fonts swap in -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500;600&family=Fraunces:opsz,wght@9..144,300&family=DM+Serif+Display&family=Syne:wght@500&family=Bebas+Neue&display=swap" media="print" onload="this.media='all'; if (document.fonts) document.fonts.ready.then(function () { window.dispatchEvent(new Event('fontsin')); });">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500;600&family=Fraunces:opsz,wght@9..144,300&family=DM+Serif+Display&family=Syne:wght@500&family=Bebas+Neue&display=swap"></noscript>
-<link rel="stylesheet" href="styles.css?v=137">
+<link rel="stylesheet" href="styles.css?v=138">
 </head>
 <body>
 <main class="app">
@@ -54,7 +54,14 @@
     <button id="make" class="make-btn" type="button">Make your own card</button>
   </div>
 
-  <aside class="panel" aria-label="Card controls">
+  <aside class="panel" id="panel" aria-label="Customize your card">
+    <header class="panel-head">
+      <span class="panel-grip" aria-hidden="true"></span>
+      <h2 class="panel-title">Customize</h2>
+      <button id="panel-close" class="panel-close" type="button" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+      </button>
+    </header>
     <div class="panel-scroll">
     <section class="sect" aria-labelledby="sect-text">
     <h2 class="sect-title" id="sect-text"><span class="sect-num">1</span>Text</h2>
@@ -67,34 +74,6 @@
         </span>
         <span id="msg-count" class="msg-count" aria-hidden="true">0/60</span>
       </label>
-      <button id="share" class="share-btn" type="button" aria-label="Share" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-      </button>
-      <div id="menu" class="menu" role="menu" hidden>
-        <button type="button" role="menuitem" data-action="copy">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
-          Copy link
-        </button>
-        <button type="button" role="menuitem" data-action="email">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-          Email
-        </button>
-        <button type="button" role="menuitem" data-action="via" aria-expanded="false" class="via-toggle">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4"/><path d="M15.4 6.5l-6.8 4"/></svg>
-          Share via…
-          <span class="via-caret" aria-hidden="true"></span>
-        </button>
-        <div class="via" id="via" hidden>
-          <button type="button" role="menuitem" data-action="whatsapp">WhatsApp</button>
-          <button type="button" role="menuitem" data-action="viber">Viber</button>
-          <button type="button" role="menuitem" data-action="linkedin">LinkedIn</button>
-          <button type="button" role="menuitem" data-action="native" id="share-native">Share on phone</button>
-        </div>
-        <button type="button" role="menuitem" data-action="video">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2.5v9L17 14"/></svg>
-          Download video (6 s)
-        </button>
-      </div>
     </div>
 
     <div class="group">
@@ -134,10 +113,10 @@
       <div id="orn-pop" class="orn-pop">
         <div id="orn-sections"></div>
       </div>
-      <button id="orn-full" class="orn-full" type="button" aria-pressed="false">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 7H9z"/><path d="M12 6l5 9H7z"/><path d="M12 11l7 10H5z"/></svg>
-        Fill the whole tree
-      </button>
+      <div class="toggles orn-toggles">
+        <label class="switch"><input id="orn-full" type="checkbox"><span class="track" aria-hidden="true"></span>Fill whole tree</label>
+        <label class="switch"><input id="lights-on" type="checkbox" checked><span class="track" aria-hidden="true"></span>Light bulbs</label>
+      </div>
       <div class="orn-main">
         <button id="orn-random" class="orn-act orn-random" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
@@ -152,23 +131,34 @@
     </section>
 
     <section class="sect" aria-labelledby="sect-scene">
-    <h2 class="sect-title" id="sect-scene"><span class="sect-num">3</span>Customize</h2>
-    <div class="sect-row">
+    <h2 class="sect-title" id="sect-scene"><span class="sect-num">3</span>Background grid</h2>
     <div class="group">
       <div class="section-label" id="grid-label">Grid color</div>
       <div class="swatches" id="grids" role="group" aria-labelledby="grid-label"></div>
     </div>
-    </div>
-
-    <div class="toggles">
-      <label class="switch"><input id="lights-on" type="checkbox" checked><span class="track" aria-hidden="true"></span>Light bulbs</label>
-    </div>
     </section>
-
-    <footer class="credits">
-      <a class="visit" href="https://www.weareelder.com/" target="_blank" rel="noopener">weareelder.com</a>
-    </footer>
     </div>
+
+    <footer class="panel-foot">
+      <button id="share" class="share-cta" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span>Share your card</span>
+      </button>
+      <div id="menu" class="menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-action="copy">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+          Copy link
+        </button>
+        <button type="button" role="menuitem" data-action="email">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          Email
+        </button>
+        <button type="button" role="menuitem" data-action="video">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2.5v9L17 14"/></svg>
+          Download video (12 s)
+        </button>
+      </div>
+    </footer>
   </aside>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -179,6 +169,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=265"></script>
+<script src="app.js?v=266"></script>
 </body>
 </html>

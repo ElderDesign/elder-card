@@ -240,8 +240,8 @@
   });
   $('orn-none').addEventListener('click', function () { ornBatch = true; tree.clearDrops(); set({ placed: [], baubles: false, full: false }); decoToast('All ornaments removed'); });
   // cover the whole tree with the theme's ornaments (click again to go back)
-  $('orn-full').addEventListener('click', function () {
-    var on = !state.full;
+  $('orn-full').addEventListener('change', function (e) {
+    var on = e.target.checked;
     set(on ? { full: true, orn: [], baubles: true } : { full: false });
     decoToast(on ? 'The tree is full!' : 'Back to a few ornaments');
   });
@@ -1643,7 +1643,7 @@
     var pal = state.tcol === 'green' ? 'green' : state.grid === 'gradient' ? 'brown' : state.grid === 'pleats' ? 'mint' : AUTO_PAL[state.bg] || 'green';
     if (tree.palette !== pal) { tree.palette = pal; if (typeof refreshPreviews === 'function') refreshPreviews(); }
     tree.fullOut = {}; state.fullOut.forEach(function (i) { tree.fullOut[i] = 1; });
-    tree.full = state.full; $('orn-full').setAttribute('aria-pressed', state.full ? 'true' : 'false');
+    tree.full = state.full; $('orn-full').checked = !!state.full;
     tree.baubles = state.baubles; tree.lights = state.lights; tree.sizeFactor = OSZ[state.osz].factor;
     if ($('osz')) $('osz').value = state.osz;
     document.body.classList.toggle('view', state.view);
@@ -1752,15 +1752,56 @@
   function countMsg() { if (msgCount) msgCount.textContent = msgInput.value.length + '/' + MSG_MAX; }
   msgInput.value = state.msg; countMsg();
   msgInput.addEventListener('input', function () { countMsg(); set({ msg: msgInput.value.slice(0, MSG_MAX) }); });
-  $('make').addEventListener('click', function () { location.href = location.pathname; });   // a fresh card of your own: the editor as anyone starts it, not the card you got
+  // phones: the editor's panel is a bottom drawer. It opens with "Make your own card" and closes with the X or a swipe down;
+  // closed, the card shows full screen, with everything that was changed still on it
+  function setDrawer(open) {
+    if (document.body.classList.contains('drawer-open') === !!open) return;
+    document.body.classList.toggle('drawer-open', !!open);
+    if (!open) setMenu(false);
+    window.dispatchEvent(new Event('resize'));                          // the tree fits the new stage (the top half, or the whole screen)
+  }
+  $('make').addEventListener('click', function () {
+    if (state.view) { try { sessionStorage.setItem('elder-drawer', '1'); } catch (e) {} location.href = location.pathname; return; }   // a fresh card of your own: the editor as anyone starts it, drawer up
+    setDrawer(true);
+  });
+  $('panel-close').addEventListener('click', function () { setDrawer(false); });
+  try { if (sessionStorage.getItem('elder-drawer')) { sessionStorage.removeItem('elder-drawer'); if (!state.view) setDrawer(true); } } catch (e) {}
+  (function swipe() {                                                   // drag the drawer down to close it: from its header, or from the content when it is scrolled to the top
+    var pn = $('panel'), sc = pn.querySelector('.panel-scroll'), y0 = null, dy = 0, fromHead = false;
+    pn.addEventListener('touchstart', function (e) {
+      if (!isPhone() || !document.body.classList.contains('drawer-open')) return;
+      fromHead = !!e.target.closest('.panel-head');
+      if (!fromHead && (sc.scrollTop > 0 || !sc.contains(e.target))) return;
+      y0 = e.touches[0].clientY; dy = 0;
+    }, { passive: true });
+    pn.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      dy = e.touches[0].clientY - y0;
+      if (!fromHead && dy < 0) { y0 = null; pn.style.transform = ''; return; }   // scrolling up the content: not a swipe
+      if (dy > 0) { pn.style.transition = 'none'; pn.style.transform = 'translateY(' + dy + 'px)'; if (e.cancelable) e.preventDefault(); }
+    }, { passive: false });
+    pn.addEventListener('touchend', function () {
+      if (y0 === null) return; y0 = null;
+      pn.style.transition = ''; pn.style.transform = '';
+      if (dy > 70) setDrawer(false);
+    });
+  })();   // a fresh card of your own: the editor as anyone starts it, not the card you got
 
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
   function decoToast(t) { showToast(t); }
   function showToast(t) { if (window.matchMedia('(max-width: 720px)').matches) return;   // no messages at all on a phone
     toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
-  function setMenu(open) { if (!open) { $('via').hidden = true; menu.querySelector('.via-toggle').setAttribute('aria-expanded', 'false'); } menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  shareBtn.addEventListener('click', function (e) { e.stopPropagation(); var opening = menu.hidden; setMenu(opening); });   // no flying letter any more
+  function setMenu(open) { menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  function isPhone() { return window.matchMedia('(max-width: 720px)').matches; }
+  shareBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (isPhone() && navigator.share) {                                 // a phone: its own share sheet (iOS / Android)
+      navigator.share({ title: 'A New Year card', text: 'Someone sent you a New Year card', url: cardURL(true) }).catch(function () {});
+      return;
+    }
+    setMenu(menu.hidden);                                               // a desktop: Copy link, Email, Download video
+  });
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
 
@@ -1805,15 +1846,10 @@
       else { el.remove(); shareBtn.classList.remove('landed'); void shareBtn.offsetWidth; shareBtn.classList.add('landed'); }
     })(t0);
   }
-  if (!navigator.share) $('share-native').remove();
   menu.addEventListener('click', function (e) {
     var btn = e.target.closest('button'); if (!btn) return;
     var a = btn.dataset.action, url = cardURL(true), enc = encodeURIComponent;
     var line = 'Someone sent you a New Year card: ' + url;
-    if (a === 'via') {
-      var v = $('via'); v.hidden = !v.hidden; btn.setAttribute('aria-expanded', v.hidden ? 'false' : 'true');
-      e.stopPropagation(); return;
-    }
     if (a === 'email') {
       location.href = 'mailto:?subject=' + enc('A New Year card for you') + '&body=' + enc('Hi,\n\nSomeone sent you a New Year card.\n\n' + url + '\n\n—\nElder Design Studio\nweareelder.com\n');   // opens the sender's own mail app, filled in
     } else if (a === 'whatsapp') {
@@ -1863,9 +1899,9 @@
     });
   }
   // one frame of the card; t = seconds since the start (moves the snow and the top e)
-  // the tree's hop in the video, the same shape as the CSS one on screen: two hops in the 6 s clip
+  // the tree's hop in the video, the same shape as the CSS one on screen: four hops in the 12 s clip
   function hopAt(t) {
-    var D = 1.54, starts = [1.2, 4.0], u = -1;
+    var D = 1.54, starts = [1.2, 4.0, 7.0, 10.0], u = -1;
     starts.forEach(function (s0) { if (t >= s0 && t < s0 + D) u = (t - s0) / D; });
     if (u < 0 || reduce) return { y: 0, sx: 1, sy: 1 };
     return hopKeys(u);
@@ -1955,7 +1991,7 @@
     if (!type) { showToast('This browser cannot record video, try Chrome'); return; }
     if (recording) return;
     recording = true;
-    var SECONDS = 6;
+    var SECONDS = 12;
     prepareCard().then(function (a) {
       tree.setHiRes(820 * 1.2);
       var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
@@ -1971,11 +2007,11 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
         showToast('Video saved (' + ext.toUpperCase() + ')');
       };
-      var isG = tree.isGlobe(), stormEnd = 0; if (isG) { a.pressAt = 1.6; a.shakeAt = undefined; }
+      var isG = tree.isGlobe(), stormEnd = 0, presses = [1.6, 7.6]; if (isG) { a.pressAt = presses.shift(); a.shakeAt = undefined; }
       function step() {
         var t = (performance.now() - t0) / 1000;
         if (isG && a.shakeAt === undefined && t >= a.pressAt) { a.shakeAt = t; tree.stormGlobe(true); stormEnd = t + 2.6; }   // every globe video: the button is held and everything whirls inside
-        if (isG && stormEnd && t >= stormEnd) { stormEnd = 0; tree.stormGlobe(false); }
+        if (isG && stormEnd && t >= stormEnd) { stormEnd = 0; tree.stormGlobe(false); if (presses.length) { a.pressAt = presses.shift(); a.shakeAt = undefined; } }   // 12 s: the globe is shaken twice
         drawCard(x, a, t);
         if (t < SECONDS) raf = requestAnimationFrame(step); else if (rec.state !== 'inactive') rec.stop();
       }
@@ -2414,6 +2450,7 @@
     var sc = document.querySelector('.panel-scroll'), pn = document.querySelector('.panel'); if (!sc || !pn) return;
     var bar = document.createElement('div'), th = document.createElement('i'); bar.className = 'sbar'; bar.setAttribute('aria-hidden', 'true'); bar.appendChild(th); pn.appendChild(bar);
     function upd() {
+      bar.style.top = (sc.offsetTop + 8) + 'px'; bar.style.bottom = (pn.clientHeight - sc.offsetTop - sc.offsetHeight + 8) + 'px';   // beside the content only, between the header and the footer
       var h = sc.clientHeight, H = sc.scrollHeight, tr = bar.clientHeight;
       bar.hidden = H <= h + 2; if (bar.hidden || !tr) return;
       var tH = Math.max(28, tr * h / H); th.style.height = tH + 'px'; th.style.transform = 'translateY(' + ((tr - tH) * sc.scrollTop / (H - h)) + 'px)';
