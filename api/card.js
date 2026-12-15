@@ -30,7 +30,10 @@ module.exports = async (req, res) => {
     const pic = SB_URL + '/storage/v1/object/public/previews/' + code + '.jpg';
     let hasPic = false;
     try { hasPic = (await fetch(pic, { method: 'HEAD' })).ok; } catch (e) {}
-    html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, '$1' + esc(url) + '$2');
+    const msg = (new URLSearchParams(params).get('msg') || '').trim() || 'Happy New Year!';   // the card's own text is the preview's title
+    html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, '$1' + esc(url) + '$2')
+      .replace(/(<meta property="og:title" content=")[^"]*(")/, '$1' + esc(msg) + '$2')
+      .replace(/<title>[^<]*<\/title>/, '<title>' + esc(msg) + '</title>');
     if (hasPic) html = html                                            // its own picture (if its upload failed: the general one)
       .replace(/(<meta property="og:image" content=")[^"]*(")/, '$1' + esc(pic) + '$2')
       .replace(/(<meta name="twitter:image" content=")[^"]*(")/, '$1' + esc(pic) + '$2');

@@ -1843,7 +1843,7 @@
   shareBtn.addEventListener('click', function (e) {
     e.stopPropagation();
     if (isPhone() && navigator.share) {                                 // a phone: its own share sheet (iOS / Android), with the short link
-      var go = function (u) { return navigator.share({ title: 'A New Year card', text: 'Someone sent you a New Year card', url: u }); };
+      var go = function (u) { return navigator.share({ url: u })   /* only the link: its preview shows the card */; };
       var ready = shortReady();
       if (ready) { go(ready).catch(function () {}); return; }
       shortLink().then(function (u) { return go(u); }).catch(function (err) {
@@ -1911,7 +1911,7 @@
     } else if (a === 'linkedin') {
       window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + enc(url), '_blank', 'noopener');
     } else if (a === 'native') {
-      if (navigator.share) navigator.share({ title: 'A New Year card', text: 'Someone sent you a New Year card', url: url }).catch(function () {});
+      if (navigator.share) navigator.share({ url: url }).catch(function () {});
     } else if (a === 'copy') {
       var put = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write
         ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': shortLink().then(function (u) { return new Blob([u], { type: 'text/plain' }); }) })])   // the link is written once it is ready (Safari needs it this way)
