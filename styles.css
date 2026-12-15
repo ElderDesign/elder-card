@@ -606,3 +606,6 @@ body.page-template-greeting-card section {
   body.view .tree-wrap, body:not(.drawer-open) .tree-wrap { top: var(--tc); height: var(--th); }
   body.view .greeting, body:not(.drawer-open) .greeting { top: calc(var(--tc) + var(--th) * 0.62 + 14px); bottom: auto;   /* the snow drift reaches a little below the tree's box */ transform: translate(-50%, 0); }
 }
+
+/* a short link being fetched (?c=CODE on another site): show nothing until the card is in */
+html.card-loading .app { visibility: hidden; }

@@ -3,3 +3,4 @@ _test.html
 .git
 .vercel-test-team
 .env*
+supabase/

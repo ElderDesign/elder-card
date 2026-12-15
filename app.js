@@ -104,7 +104,16 @@
   var DEFAULT_MSG = 'Happy New Year!', MSG_MAX = 60;   // 60 letters: always fits the card in two lines
 
   // ---- state from the URL ---------------------------------------------
-  var params = new URLSearchParams(location.search);
+  // a short link: /c/CODE (the card's own site, which also puts the card's settings in the page) or ?c=CODE (the card copied
+  // into another site, e.g. WordPress: the settings are fetched from Supabase and the page reloads once with them)
+  var CARD_CODE = (location.pathname.match(/\/c\/([A-Za-z0-9]{8})\/?$/) || [])[1] || (location.search.match(/[?&]c=([A-Za-z0-9]{8})(?:&|$)/) || [])[1] || null;
+  var cardIn = window.__CARD || null;
+  if (CARD_CODE && !cardIn) { try { cardIn = sessionStorage.getItem('elder-card:' + CARD_CODE); } catch (e) {} }
+  var CARD_PENDING = !!(CARD_CODE && !cardIn && !window.__CARD_MISSING);
+  if (CARD_PENDING) document.documentElement.classList.add('card-loading');
+  var HOME = /\/c\/[A-Za-z0-9]{8}\/?$/.test(location.pathname) ? location.pathname.replace(/c\/[A-Za-z0-9]{8}\/?$/, '') : location.pathname;   // the editor's own address
+  var params = new URLSearchParams(cardIn || (CARD_CODE ? '' : location.search));
+  var HAS_PARAMS = !!params.toString();
   function pick(name, table, dflt) { var v = params.get(name); return Object.prototype.hasOwnProperty.call(table, v) ? v : dflt; }
   var state = {
     tree: pick('tree', TREES, '1'),
@@ -114,7 +123,7 @@
     font: pick('font', FONTS, 'poppins'),
     snow: true,                                        // the snow always falls
     baubles: params.get('baubles') !== '0',
-    full: location.search ? params.get('full') !== '0' : false,   // first visit: random ornaments (older links: full unless full=0)
+    full: HAS_PARAMS ? params.get('full') !== '0' : false,   // first visit: random ornaments (older links: full unless full=0)
     base: 'snow',                                    // always the snow drift
     fullOut: (params.get('fo') || '').split('.').filter(function (v) { return /^\d+$/.test(v); }).map(Number).slice(0, 600),   // fill ornaments thrown off
     lights: params.get('lights') !== '0',
@@ -247,7 +256,7 @@
     }
     return list;
   }
-  if (!location.search) state.placed = randomPlaced(state.theme);
+  if (!HAS_PARAMS) state.placed = randomPlaced(state.theme);
   $('orn-random').addEventListener('click', function () {
     ornBatch = false;
     set({ placed: randomPlaced(state.theme), baubles: false, full: false });
@@ -1775,9 +1784,11 @@
     if (state.msg) p.set('msg', state.msg);
     if (shared) p.set('s', '1');
     var q = p.toString();
-    return location.origin + location.pathname + (q ? '?' + q : '');
+    return location.origin + HOME + (q ? '?' + q : '');
   }
   function writeURL() {
+    if (CARD_CODE && state.view) return;                                // a short link stays short in the address bar
+    if (window.prewarmShort) prewarmShort();
     try { history.replaceState(null, '', cardURL(state.view)); } catch (e) { /* sandboxed preview */ }
     if (qr) qr.refresh();
   }
@@ -1796,7 +1807,7 @@
     window.dispatchEvent(new Event('resize'));                          // the tree fits the new stage (the top half, or the whole screen)
   }
   $('make').addEventListener('click', function () {
-    if (state.view) { try { sessionStorage.setItem('elder-drawer', '1'); } catch (e) {} location.href = location.pathname; return; }   // a fresh card of your own: the editor as anyone starts it, drawer up
+    if (state.view) { try { sessionStorage.setItem('elder-drawer', '1'); } catch (e) {} location.href = HOME; return; }   // a fresh card of your own: the editor as anyone starts it, drawer up
     setDrawer(true);
   });
   $('panel-close').addEventListener('click', function () { setDrawer(false); });
@@ -1831,10 +1842,16 @@
   function isPhone() { return window.matchMedia('(max-width: 720px)').matches; }
   shareBtn.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (isPhone() && navigator.share) {                                 // a phone: its own share sheet (iOS / Android)
-      navigator.share({ title: 'A New Year card', text: 'Someone sent you a New Year card', url: cardURL(true) }).catch(function () {});
+    if (isPhone() && navigator.share) {                                 // a phone: its own share sheet (iOS / Android), with the short link
+      var go = function (u) { return navigator.share({ title: 'A New Year card', text: 'Someone sent you a New Year card', url: u }); };
+      var ready = shortReady();
+      if (ready) { go(ready).catch(function () {}); return; }
+      shortLink().then(function (u) { return go(u); }).catch(function (err) {
+        if (err && err.name === 'NotAllowedError') { var sp = shareBtn.querySelector('span'); sp.textContent = 'Tap again to share'; setTimeout(function () { sp.textContent = 'Share your card'; }, 4000); }   // the link took too long for the phone: it is ready now
+      });
       return;
     }
+    if (menu.hidden) shortLink();                                       // start making the short link while the menu is open
     setMenu(menu.hidden);                                               // a desktop: Copy link, Email, Download video
   });
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
@@ -1886,7 +1903,7 @@
     var a = btn.dataset.action, url = cardURL(true), enc = encodeURIComponent;
     var line = 'Someone sent you a New Year card: ' + url;
     if (a === 'email') {
-      location.href = 'mailto:?subject=' + enc('A New Year card for you') + '&body=' + enc('Hi,\n\nSomeone sent you a New Year card.\n\n' + url + '\n\n—\nElder Design Studio\nweareelder.com\n');   // opens the sender's own mail app, filled in
+      shortLink().then(function (u) { location.href = 'mailto:?subject=' + enc('A New Year card for you') + '&body=' + enc('Hi,\n\nSomeone sent you a New Year card.\n\n' + u + '\n\n—\nElder Design Studio\nweareelder.com\n'); });   // opens the sender's own mail app, filled in
     } else if (a === 'whatsapp') {
       window.open('https://wa.me/?text=' + enc(line), '_blank', 'noopener');
     } else if (a === 'viber') {
@@ -1896,8 +1913,10 @@
     } else if (a === 'native') {
       if (navigator.share) navigator.share({ title: 'A New Year card', text: 'Someone sent you a New Year card', url: url }).catch(function () {});
     } else if (a === 'copy') {
-      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
-        function () { showToast('Link copied'); }, function () { window.prompt('Copy this link', url); });
+      var put = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write
+        ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': shortLink().then(function (u) { return new Blob([u], { type: 'text/plain' }); }) })])   // the link is written once it is ready (Safari needs it this way)
+        : shortLink().then(function (u) { return navigator.clipboard.writeText(u); });
+      put.then(function () { showToast('Link copied'); }, function () { shortLink().then(function (u) { window.prompt('Copy this link', u); }); });
     } else if (a === 'video') {
       saveVideo();
     }
@@ -2021,6 +2040,67 @@
     return null;
   }
   var recording = false;
+  // ---- short links: the card's settings and a preview picture go to Supabase under a code made from the settings ------
+  // (the same card always gets the same code; Supabase out of reach: the long link still works)
+  var SB_URL = 'https://athapbbjretjaoahndzs.supabase.co', SB_KEY = 'sb_publishable_gTbYvKeraNVTRjmYNyv4Pw_xMhY5uK0';
+  var SHORT_PATH = !!document.querySelector('meta[name="card-short-path"]');   // this site serves /c/CODE itself (with the card's own preview)
+  var shortCache = {}, shortDone = {}, prewarmT = 0;
+  function cardQuery() { return cardURL(true).split('?')[1] || ''; }
+  function shortURLFor(code) { return SHORT_PATH ? location.origin + HOME.replace(/\/?$/, '/') + 'c/' + code : location.origin + HOME + '?c=' + code; }
+  function codeFor(q) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(q)).then(function (buf) {
+      var b = new Uint8Array(buf), A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', out = '';
+      for (var i = 0; i < 8; i++) out += A[b[i] % 62];
+      return out;
+    });
+  }
+  function shortReady() { return shortDone[cardQuery()] || null; }
+  function shortLink() {
+    var q = cardQuery(), long = cardURL(true);
+    if (!window.crypto || !crypto.subtle || !window.fetch || !window.TextEncoder) return Promise.resolve(long);
+    if (shortCache[q]) return shortCache[q];
+    var p = codeFor(q).then(function (code) {
+      var row = fetch(SB_URL + '/rest/v1/cards', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ code: code, params: q }) })
+        .then(function (r) { if (!r.ok && r.status !== 409) throw new Error('card ' + r.status); });   // 409: this card is already there
+      var pic = previewBlob().then(function (blob) {
+        return fetch(SB_URL + '/storage/v1/object/previews/' + code + '.jpg', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: blob });
+      }).catch(function () {});                                         // no picture only means the generic preview
+      return Promise.all([row, pic]).then(function () { var u = shortURLFor(code); shortDone[q] = u; return u; });
+    }).catch(function () { delete shortCache[q]; return long; });
+    shortCache[q] = p; return p;
+  }
+  // on a phone the share sheet must open right after the tap: the link is made ahead, once the card has stood still for a moment
+  window.prewarmShort = function () {
+    clearTimeout(prewarmT);
+    if (state.view || !document.body.classList.contains('drawer-open')) return;
+    prewarmT = setTimeout(function () { if (!recording) shortLink(); }, 2500);
+  };
+  // the picture in a link's preview: the card itself (tree, ornaments, theme, grid, text), 1200 x 630
+  function previewBlob() {
+    return prepareCard().then(function (a) {
+      var card = document.createElement('canvas'); card.width = CARD_W; card.height = CARD_H;
+      tree.setHiRes(600);
+      try { drawCard(card.getContext('2d'), a, 0); } finally { tree.setHiRes(false); }
+      var PW = 1200, PH = 630, top = 110, bot = CARD_H - 40, k = PH / (bot - top), ox = PW / 2 - CARD_W / 2 * k, oy = -top * k;
+      var c = document.createElement('canvas'); c.width = PW; c.height = PH; var x = c.getContext('2d');
+      var bg = BGS[state.bg], pat = PATTERNS[state.grid], light = pat ? pat.light : isLight(bg), gridC = GRIDS[state.grid];
+      x.fillStyle = bg; x.fillRect(0, 0, PW, PH);
+      if (gridC) {                                                      // the card's grid, carried on out to the sides
+        x.strokeStyle = rgba(gridC, light ? 0.55 : 0.32); x.lineWidth = 1.5 * k;
+        for (var n = -40; n <= 40; n++) {
+          var gx = ox + (CARD_W / 2 + n * 72) * k, gy = oy + (CARD_H / 2 + n * 72) * k;
+          if (gx >= 0 && gx <= PW) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, PH); x.stroke(); }
+          if (gy >= 0 && gy <= PH) { x.beginPath(); x.moveTo(0, gy); x.lineTo(PW, gy); x.stroke(); }
+        }
+        x.fillStyle = light ? 'rgba(38,34,36,.42)' : 'rgba(230,232,224,.45)';
+        for (var f = 0; f < 70; f++) { var sx = Math.random() * PW; if (Math.abs(sx - PW / 2) < CARD_W * k / 2) continue; x.fillRect(sx, Math.random() * PH, 3, 3); }
+      }
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(card, ox, oy, CARD_W * k, CARD_H * k);
+      return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(); }, 'image/jpeg', 0.86); });
+    });
+  }
+
   function saveVideo() {
     var type = videoType();
     if (!type) { showToast('This browser cannot record video, try Chrome'); return; }
@@ -2496,6 +2576,21 @@
   })();
   tree.look = state.look; tree.setTree(state.tree); refreshPreviews();
   document.body.classList.toggle('look-layered', state.look === 'digital');
+  // a short link opened where the page could not put the card in itself (?c=CODE on another site): fetch it, reload once with it
+  if (CARD_PENDING) {
+    fetch(SB_URL + '/rest/v1/rpc/get_card', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ c: CARD_CODE }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (q) {
+        if (typeof q === 'string' && q) { try { sessionStorage.setItem('elder-card:' + CARD_CODE, q); location.reload(); return; } catch (e) { location.replace(location.origin + HOME + '?' + q); return; } }
+        cardMissing();
+      }, cardMissing);
+  } else if (CARD_CODE && window.__CARD_MISSING) cardMissing();
+  function cardMissing() {                                              // an unknown code: a fresh card of your own
+    document.documentElement.classList.remove('card-loading');
+    try { history.replaceState(null, '', location.origin + HOME); } catch (e) {}
+    CARD_CODE = null; writeURL();
+    showToast("This card couldn't be found. Make your own!");
+  }
   renderTree(false);
   orbitTree(900);
   setInterval(function () { if (!document.hidden) orbitTree(0); }, 8000);   // the comet keeps coming round every few seconds
