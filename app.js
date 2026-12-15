@@ -1694,7 +1694,11 @@
       var mine = { batch: ornBatch }; MEMO.forEach(function (k) { mine[k] = state[k]; }); treeMemo[state.tree] = mine;
       var back = treeMemo[changes.tree];
       if (!back) {                                                      // first time on this tree: it comes decorated as it does by default, not as the last one was
-        back = { batch: false, theme: '2', baubles: true, full: false, fullOut: [], lights: true, orn: [], placed: randomPlaced('2'), fresh: true };
+        back = { batch: false, theme: state.theme, baubles: true, full: false, fullOut: [], lights: true, orn: [], placed: randomPlaced(state.theme), fresh: true };
+      }
+      if (!('theme' in changes) && back.theme !== state.theme) {        // the theme is the user's too: a tree left in another theme comes back in this one
+        var fT = themeKeys(back.theme), tT = themeKeys(state.theme), sw = function (k) { var i = fT.indexOf(k); return i < 0 ? k : tT[i]; };
+        back = Object.assign({}, back, { theme: state.theme, orn: back.orn.map(sw), placed: back.placed.map(function (o) { return Object.assign({}, o, { k: sw(o.k) }); }) });
       }
       restore = true; ornBatch = back.batch; MEMO.forEach(function (k) { if (!(k in changes)) changes[k] = back[k]; });
       // Fill whole tree and Light bulbs are the user's: every tree follows them. Only Popcorn, the first time, comes full and lit
