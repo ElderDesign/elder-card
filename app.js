@@ -181,29 +181,10 @@
       box.appendChild(g);
     });
   }
-  $('orn-sections').addEventListener('click', function (e) {
-    var b = e.target.closest('.orn'); if (!b || Date.now() < blockClickUntil) return;
-    var key = b.dataset.orn;
-    // a click: a round of just this ornament, scattered at random over the tree; each click after that adds another round
-    var base = ornBatch && !state.full ? state.placed : [];
-    ornBatch = true;
-    set({ placed: base.concat(scatter(key, base)).slice(-MAXP), orn: [], baubles: false, full: false });   // a new round always goes on: past the limit the oldest ones make room
-  });
+  // a click on an ornament in the panel does nothing: ornaments go on the tree only by dragging them there
   var ornBatch = false;                                                 // the ornaments on the tree came from clicks on the ornaments
   function ornPos(o) { var r = 0.45 * o.fy; return [r * Math.sin(o.a), o.fy * 1.25, r * Math.cos(o.a)]; }
-  function scatter(key, have) {
-    var out = [], n = 20 + ((Math.random() * 6) | 0);
-    for (var j = 0; j < n; j++) {
-      var best = null, bestD = -1;
-      for (var k = 0; k < 14; k++) {                                    // of a few random spots, the one farthest from those already there
-        var o = { fy: 0.16 + 0.76 * Math.random(), a: Math.random() * Math.PI * 2, s: (OSZ[state.osz] || OSZ.m).w, k: key }, P = ornPos(o), d = 9;
-        have.concat(out).forEach(function (q) { var Q = ornPos(q); d = Math.min(d, Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2])); });
-        if (d > bestD) { bestD = d; best = o; }
-      }
-      out.push(best);
-    }
-    return out;
-  }
+
   $('font-btn').addEventListener('click', function () {
     var pop = $('font-pop'), open = pop.hidden;
     pop.hidden = !open; this.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1778,7 +1759,7 @@
   (function swipe() {                                                   // drag the drawer down to close it: from its header, or from the content when it is scrolled to the top
     var pn = $('panel'), sc = pn.querySelector('.panel-scroll'), y0 = null, dy = 0, fromHead = false;
     pn.addEventListener('touchstart', function (e) {
-      if (!isPhone() || !document.body.classList.contains('drawer-open')) return;
+      if (!isPhone() || !document.body.classList.contains('drawer-open') || e.target.closest('.orn')) return;   // dragging an ornament is not a swipe
       fromHead = !!e.target.closest('.panel-head');
       if (!fromHead && (sc.scrollTop > 0 || !sc.contains(e.target))) return;
       y0 = e.touches[0].clientY; dy = 0;
