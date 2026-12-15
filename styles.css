@@ -594,6 +594,6 @@ body.page-template-greeting-card section {
   body.drawer-open .viewer-bar { display: none; }
   body.drawer-open .stage { --title-h: 54px; }
   body.drawer-open.title-2 .stage { --title-h: 84px; }
-  body.drawer-open .tree-wrap { top: calc(50% - var(--title-h) / 2 + 12px); height: min(calc(100% - var(--title-h) - 52px), 90vw * 1.29); }
+  body.drawer-open .tree-wrap { top: calc(50% - var(--title-h) / 2 + 6px); height: min(calc(100% - var(--title-h) - 84px), 90vw * 1.29); }   /* smaller: air between the tree and the text */
   body.drawer-open .greeting { bottom: calc(var(--title-h) / 2); transform: translate(-50%, 50%); font-size: clamp(22px, 6.5vw, 32px); }
 }
