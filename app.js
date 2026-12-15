@@ -1902,9 +1902,7 @@
     var btn = e.target.closest('button'); if (!btn) return;
     var a = btn.dataset.action, url = cardURL(true), enc = encodeURIComponent;
     var line = 'Someone sent you a New Year card: ' + url;
-    if (a === 'email') {
-      shortLink().then(function (u) { location.href = 'mailto:?subject=' + enc('A New Year card for you') + '&body=' + enc('Hi,\n\nSomeone sent you a New Year card.\n\n' + u + '\n\n—\nElder Design Studio\nweareelder.com\n'); });   // opens the sender's own mail app, filled in
-    } else if (a === 'whatsapp') {
+    if (a === 'whatsapp') {
       window.open('https://wa.me/?text=' + enc(line), '_blank', 'noopener');
     } else if (a === 'viber') {
       location.href = 'viber://forward?text=' + enc(line);
