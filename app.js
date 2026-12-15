@@ -1835,7 +1835,7 @@
 
   // ---- share menu -----------------------------------------------------
   var shareBtn = $('share'), menu = $('menu'), toast = $('toast'), toastT;
-  function decoToast(t) { showToast(t); }
+  function decoToast(t) { if (!state.view) showToast(t); }             // messages about decorating: only while making a card, never on a received one
   function showToast(t) { if (window.matchMedia('(max-width: 720px)').matches) return;   // no messages at all on a phone
     toast.textContent = t; toast.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toast.hidden = true; }, t.indexOf('Recording') === 0 ? 6500 : 1800); }
   function setMenu(open) { menu.hidden = !open; shareBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
@@ -2376,7 +2376,7 @@
           var side = d.on ? (d.vx || 0) : (Math.random() < 0.5 ? -1 : 1) * 300;
           tree.fling(h0.im, q.x, q.y, h0.w, h0.h, side * sc, d.on ? Math.min(0, d.vy || 0) * sc : tapVy(), !d.on);
           set({ fullOut: out });
-          if (!window.matchMedia('(max-width: 720px)').matches) showToast('Ornament thrown out');   // no message on a phone
+          if (!window.matchMedia('(max-width: 720px)').matches) decoToast('Ornament thrown out');   // no message on a phone, nor on a received card
         }
         return;
       }
