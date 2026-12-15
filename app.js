@@ -74,6 +74,26 @@
     ORNS['t' + t + 'b'] = { src: 'assets/orn/t' + t + 'b.svg', name: nm[2] };
   });
   function themeKeys(t) { return ['e' + t, 't' + t + 'a', 't' + t + 'b']; }
+  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  // a placed ornament in four characters: which ornament (6 bits), its height (9 bits), its angle round the tree (9 bits)
+  function packPlaced(list) {
+    var keys = Object.keys(ORNS);
+    return list.map(function (o) {
+      var k = Math.max(0, keys.indexOf(o.k)), y = Math.round(Math.max(0, Math.min(1, o.fy)) * 511), a = Math.round(((o.a % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 512) & 511;
+      var v = (k << 18) | (y << 9) | a;
+      return B64[(v >> 18) & 63] + B64[(v >> 12) & 63] + B64[(v >> 6) & 63] + B64[v & 63];
+    }).join('');
+  }
+  function unpackPlaced(str) {
+    var keys = Object.keys(ORNS), out = [];
+    for (var i = 0; i + 4 <= str.length; i += 4) {
+      var v = 0, bad = false;
+      for (var j = 0; j < 4; j++) { var c = B64.indexOf(str[i + j]); if (c < 0) bad = true; v = (v << 6) | c; }
+      if (bad || !keys[v >> 18]) continue;
+      out.push({ k: keys[v >> 18], fy: ((v >> 9) & 511) / 511, a: (v & 511) / 512 * 6.2832, s: OSZ.m.w });
+    }
+    return out;
+  }
   ['n', 'g'].forEach(function (pre) {
     ORN_NAMES.forEach(function (nm, i) { ORNS[pre + (i + 1)] = { src: 'assets/orn/' + pre + (i + 1) + '.svg', name: (pre === 'g' ? 'Glass ' : '') + nm.toLowerCase(), color: ORN_COLORS[i] }; });
   });
@@ -104,9 +124,17 @@
     tcol: params.get('tc') === 'green' ? 'green' : 'auto',
     look: 'flat',   // the flat trees are always there (no Layered look)
     orn: (params.get('orn') || '').split('-').filter(function (k) { return ORNS[k]; }).slice(0, 24),
-    placed: (params.get('pl') || '').split('_').map(function (t) {
+    placed: (function () {
+      if (params.get('r') || params.get('p')) {                        // short links: a seed (minus the ones taken off) and the ones added, four characters each
+        var th = pick('theme', THEMES, '2'), out = [], seed = parseInt(params.get('r') || '', 36);
+        if (isFinite(seed)) { var gone = (params.get('x') || '').split('.').map(function (v) { return parseInt(v, 36); });
+          out = randomPlaced(th, seed).filter(function (o) { return gone.indexOf(o.si) < 0; }); }
+        return out.concat(unpackPlaced(params.get('p') || '')).slice(0, MAXP);
+      }
+      return (params.get('pl') || '').split('_').map(function (t) {
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
-    }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, MAXP),
+    }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, MAXP);                                                               // older, long links
+    })(),
     view: params.get('s') === '1'
   };
 
@@ -198,17 +226,23 @@
   });
   // random decoration: the theme's three elements, spread evenly over the tree
   // each one gets, at random, one of the elements that is not already right next to it, so the same ornament never sits beside itself
-  function randomPlaced(theme) {
-    var themed = themeKeys(theme), n = 70 + ((Math.random() * 16) | 0), list = [];
+  // the random ornaments come from a seed, so a link only needs the seed (r=…), not every ornament; the list keeps its seed
+  // while it is untouched (any change makes a new array, without one)
+  function seeded(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function withSeed(list, seed) { if (seed !== undefined) list.seed = seed; return list; }
+  function randomPlaced(theme, seed) {
+    if (seed === undefined) seed = (Math.random() * 60466176) | 0;      // five base-36 characters
+    var rnd = seeded(seed);
+    var themed = themeKeys(theme), n = 70 + ((rnd() * 16) | 0), list = withSeed([], seed);
     function pos(o) { var r = 0.45 * o.fy; return [r * Math.sin(o.a), o.fy * 1.25, r * Math.cos(o.a)]; }
     for (var j = 0; j < n; j++) {
-      var o = { fy: 0.16 + 0.76 * ((j + Math.random()) / n), a: j * 2.399 + Math.random() * 0.6, s: OSZ.m.w };   // even spread from top to bottom
+      var o = { fy: 0.16 + 0.76 * ((j + rnd()) / n), a: j * 2.399 + rnd() * 0.6, s: OSZ.m.w, sd: seed, si: j };   // even spread from top to bottom; sd/si: which seed and which of its ornaments
       var P = pos(o), near = {};
       themed.forEach(function (k) { near[k] = 9; });
       list.forEach(function (q) { var Q = pos(q), d = Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]); if (d < near[q.k]) near[q.k] = d; });
       var best = Math.max.apply(null, themed.map(function (k) { return near[k]; }));
       var ok = themed.filter(function (k) { return near[k] >= best * 0.8; });
-      o.k = ok[(Math.random() * ok.length) | 0];
+      o.k = ok[(rnd() * ok.length) | 0];
       list.push(o);
     }
     return list;
@@ -1681,7 +1715,7 @@
       }
       if (!('theme' in changes) && back.theme !== state.theme) {        // the theme is the user's too: a tree left in another theme comes back in this one
         var fT = themeKeys(back.theme), tT = themeKeys(state.theme), sw = function (k) { var i = fT.indexOf(k); return i < 0 ? k : tT[i]; };
-        back = Object.assign({}, back, { theme: state.theme, orn: back.orn.map(sw), placed: back.placed.map(function (o) { return Object.assign({}, o, { k: sw(o.k) }); }) });
+        back = Object.assign({}, back, { theme: state.theme, orn: back.orn.map(sw), placed: withSeed(back.placed.map(function (o) { return Object.assign({}, o, { k: sw(o.k) }); }), back.placed.seed) });
       }
       restore = true; ornBatch = back.batch; MEMO.forEach(function (k) { if (!(k in changes)) changes[k] = back[k]; });
       // Fill whole tree and Light bulbs are the user's: every tree follows what they set. Popcorn always comes full and lit,
@@ -1693,7 +1727,7 @@
     if (themeChanged && !changes.orn) changes.orn = [];               // a theme brings its own ornaments
     if (themeChanged && !changes.placed && state.placed.length) {    // the ornaments already on the tree take the new theme's look
       var from = themeKeys(state.theme), to = themeKeys(changes.theme);
-      changes.placed = state.placed.map(function (o) { var i = from.indexOf(o.k); return i < 0 ? o : Object.assign({}, o, { k: to[i] }); });
+      changes.placed = withSeed(state.placed.map(function (o) { var i = from.indexOf(o.k); return i < 0 ? o : Object.assign({}, o, { k: to[i] }); }), state.placed.seed);   // the same random set, in the new theme
     }
     var ornChanged = !!changes.orn;
     if (!restore && changes.tree && TREES[changes.tree] && changes.tree !== state.tree) {
@@ -1724,7 +1758,18 @@
     if (state.base === 'cube') p.set('base', 'cube');
     if (!state.lights) p.set('lights', '0');
     if (state.orn.length) p.set('orn', state.orn.join('-'));
-    if (state.placed.length) p.set('pl', state.placed.map(function (o) { return o.k + '~' + o.fy.toFixed(3) + '~' + o.a.toFixed(2) + (o.s ? '~' + o.s.toFixed(2) : ''); }).join('_'));
+    if (state.placed.length) {
+      var sd = null, mixed = false, have = {};
+      state.placed.forEach(function (o) { if (o.sd === undefined) return; if (sd === null) sd = o.sd; else if (o.sd !== sd) mixed = true; have[o.si] = 1; });
+      if (sd !== null && !mixed) {                                     // the random set: its seed, which of it was taken off, and what was added
+        var all = randomPlaced(state.theme, sd), gone = [];
+        all.forEach(function (o) { if (!have[o.si]) gone.push(o.si.toString(36)); });
+        p.set('r', sd.toString(36));
+        if (gone.length) p.set('x', gone.join('.'));
+        var extra = state.placed.filter(function (o) { return o.sd === undefined; });
+        if (extra.length) p.set('p', packPlaced(extra));
+      } else p.set('p', packPlaced(state.placed));
+    }
     if (state.osz !== 'm') p.set('osz', state.osz);
     if (state.tcol === 'green') p.set('tc', 'green');
     if (state.msg) p.set('msg', state.msg);
