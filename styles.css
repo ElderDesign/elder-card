@@ -609,3 +609,19 @@ body.page-template-greeting-card section {
 
 /* a short link being fetched (?c=CODE on another site): show nothing until the card is in */
 html.card-loading .app { visibility: hidden; }
+
+/* desktop: the tree and the text always fit the screen, with air between them and below the text. The tree gets smaller on
+   shorter screens (a laptop) instead of pushing the text off the bottom; the text sits under the snow drift (which reaches
+   about a tenth of the tree below the tree's box) */
+@media (min-width: 721px) {
+  .stage { --th: min(71vh, 710px, calc(86vh - 190px)); --tc: 45%; --gap: calc(var(--th) * 0.1 + 3vh); }
+  body.title-2 .stage { --tc: 43%; }
+  body .tree-wrap, body.title-2 .tree-wrap { top: var(--tc); height: var(--th); }
+  body .greeting, body.title-2 .greeting { top: calc(var(--tc) + var(--th) / 2 + var(--gap)); }
+  body.globe-on .greeting, body.globe-on.title-2 .greeting { top: calc(var(--tc) + var(--th) / 2 + var(--gap) - 4.5vh); }
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  .stage { --th: min(71vh, 710px, calc(86vh - 190px), calc((100vw - 380px) * 1.15)); }
+  body.globe-on .stage { --th: min(71vh, 710px, calc(86vh - 190px), calc((100vw - 380px) * 0.98)); }
+  body.globe-on .tree-wrap { height: var(--th); }
+}
