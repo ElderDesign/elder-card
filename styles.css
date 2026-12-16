@@ -79,6 +79,43 @@ body.view .viewer-bar { display: flex; position: absolute; z-index: 3; top: 20px
 .make-btn { min-height: 42px; padding: 0 22px; white-space: nowrap; border: 0; border-radius: 999px; background: #E6E8E0; color: #262224;
   font: 700 13px var(--sans); letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer; transition: background .15s; }
 .make-btn:hover { background: #F4F5F0; }
+/* the received card's speaker: on the logo's line at the other side, as big as the logo; white and muted at first, lilac while the
+   song plays. Under it a note that the card has music, until the sound has been turned on once */
+.sound-btn { position: absolute; z-index: 3; top: 15px; right: 22px; display: grid; place-items: center; width: 52px; height: 52px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--white, #fff); cursor: pointer; transition: color .2s, background-color .2s; }
+.sound-btn[hidden], .sound-hint[hidden] { display: none; }
+.sound-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.sound-btn:focus-visible { outline: 2px solid var(--white, #fff); outline-offset: 2px; }
+.sound-btn .snd-on { display: none; }
+.sound-btn.on { color: #B79BFF; }
+.sound-btn.on .snd-on { display: block; }
+.sound-btn.on .snd-off { display: none; }
+body.light .sound-btn { color: #262224; }
+body.light .sound-btn.on { color: #7B5CF0; }
+.sound-hint { position: absolute; z-index: 3; top: 74px; right: 24px; margin: 0; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 48px);
+  padding: 8px 14px; border-radius: 999px; font: 500 12px/1.3 var(--sans); color: #F4F3EF;
+  background: rgba(30, 27, 29, 0.85); border: 1px solid rgba(156, 125, 255, 0.55); pointer-events: none;
+  animation: sound-hint-in .5s ease-out .6s both; }
+.sound-hint svg { flex: 0 0 auto; color: #B79BFF; }
+.sound-hint::before { content: ""; position: absolute; top: -6px; right: 20px; width: 10px; height: 10px; transform: rotate(45deg);
+  background: inherit; border: inherit; border-right: 0; border-bottom: 0; }
+@keyframes sound-hint-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sound-hint { animation: none; } }
+/* desktop: the frosted editor panel stands at the right, so the speaker and its note stand just left of it */
+@media (min-width: 721px) {
+  .sound-btn { right: calc(24px + 332px + 20px); }
+  /* the note stands beside the speaker, on the logo's line, pointing at it: under it, it would touch the tree's top on short screens */
+  .sound-hint { top: 24px; right: calc(24px + 332px + 20px + 52px + 10px); animation-name: sound-hint-in-side; }
+  .sound-hint::before { top: 50%; right: -6px; margin-top: -5px; border: inherit; border-left: 0; border-bottom: 0; }
+}
+@keyframes sound-hint-in-side { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+/* phones: the logo is smaller there, and so is the speaker */
+@media (max-width: 720px) {
+  .sound-btn { top: 6px; right: 8px; width: 48px; height: 48px; }
+  .sound-btn svg { width: 32px; height: 32px; }
+  .sound-hint { top: 58px; right: 14px; font-size: 11px; padding: 7px 12px; }
+  .sound-hint::before { right: 22px; }
+}
 .make-btn:focus-visible, .visit-link:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 .visit-link { white-space: nowrap; min-height: 42px; display: flex; align-items: center; padding: 0 16px; border-radius: 999px; font: 500 13px var(--sans);
   color: var(--text); text-decoration: none; background: rgba(30, 27, 29, 0.85); border: 1px solid var(--line); }

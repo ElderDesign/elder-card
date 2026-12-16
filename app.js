@@ -206,7 +206,7 @@
   });
 
   // ---- music: a card per song; picking one plays it, picking it again turns the music off --
-  var songAudio = null, songPlaying = '';
+  var songAudio = null, songPlaying = '', soundHeard = false;
   function stopSong() {
     if (songAudio) { songAudio.pause(); songAudio.currentTime = 0; }
     songPlaying = ''; markSongs();
@@ -229,7 +229,24 @@
       b.classList.toggle('playing', b.dataset.song === songPlaying);
     });
     var note = $('song-note'); if (note) note.textContent = state.song ? 'Tap again to turn off' : 'Off';
+    // the received card: a speaker on the logo's line, only when the sender chose a song; silent until tapped.
+    // Under it a note says the card has music, until the sound has been turned on once
+    var sb = $('sound-btn'), hint = $('sound-hint');
+    if (hint) hint.hidden = !(state.view && state.song) || soundHeard;
+    if (sb) {
+      var on = !!songPlaying && songPlaying === state.song;
+      sb.hidden = !(state.view && state.song);
+      sb.classList.toggle('on', on);
+      sb.setAttribute('aria-pressed', on ? 'true' : 'false');
+      sb.setAttribute('aria-label', on ? 'Stop the song' : 'Play the song' + (SONGS[state.song] ? ': ' + SONGS[state.song].name : ''));
+      sb.title = on ? 'Stop the song' : 'Play the song';
+    }
   }
+  if ($('sound-btn')) $('sound-btn').addEventListener('click', function () {
+    soundHeard = true;                                                  // the note under the speaker goes once someone has used it
+    if (songPlaying) stopSong(); else playSong(state.song);
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && songPlaying) stopSong(); });   // no song playing from a tab nobody looks at
   Object.keys(SONGS).forEach(function (k) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'song'; b.dataset.song = k;
@@ -2534,7 +2551,7 @@
     window.addEventListener('resize', size); size();
     document.addEventListener('pointermove', function (e) {
       if (e.pointerType && e.pointerType !== 'mouse') return;
-      overUI = !!(e.target.closest && e.target.closest('.panel, .viewer-bar, .brand, .menu'));
+      overUI = !!(e.target.closest && e.target.closest('.panel, .viewer-bar, .brand, .menu, .sound-btn'));
       mouse = { x: e.clientX, y: e.clientY };
       if (!reduce) pts.push({ x: e.clientX, y: e.clientY, t: performance.now() / 1000 });
     });
