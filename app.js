@@ -1542,7 +1542,7 @@
     };
     function frame(t) {
       var dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
-      if (!reduce) phi += dt * 0.55;            // about 11 s per turn: a cheerful pace
+      if (!reduce && !api.hold) phi += dt * 0.55;   // about 11 s per turn: a cheerful pace (held while a video is made frame by frame: it turns the tree itself)
       if (!api.hiRes) draw(t / 1000);           // while a video records, its own frames draw the tree (once a frame, not twice)
       requestAnimationFrame(frame);
     }
@@ -2164,14 +2164,131 @@
     });
   }
 
+  function saveBlob(blob, ext) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a'); link.download = 'elder-new-year-card.' + ext; link.href = url;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    showToast('Video saved (' + ext.toUpperCase() + ')');
+  }
+  // the video: with a song, as long as the song (played once); without one, 12 s.
+  // Made frame by frame where the browser can (WebCodecs + mp4-muxer): every frame exactly 1/30 s apart, so it never stutters,
+  // and the song goes in straight from its file. Elsewhere it is filmed live (MediaRecorder)
   function saveVideo() {
-    var AC = window.AudioContext || window.webkitAudioContext, song = state.song && SONGS[state.song] && AC ? SONGS[state.song] : null;
-    var type = videoType(!!song) || (song = null, videoType(false));
-    if (!type) { showToast('This browser cannot record video, try Chrome'); return; }
     if (recording) return;
+    var AC = window.AudioContext || window.webkitAudioContext, song = state.song && SONGS[state.song] ? SONGS[state.song] : null, actx = null;
+    if (song && AC) { actx = new AC(); if (actx.resume) actx.resume(); }   // for the live way: made inside the tap, so the browser lets it play
     recording = true;
-    var SECONDS = 12, actx = null, src = null;
-    if (song) { actx = new AC(); if (actx.resume) actx.resume(); }      // made inside the tap, so the browser lets it play
+    bakeVideo(song).then(function (done) {
+      recording = false;
+      if (done) { if (actx) actx.close(); return; }
+      liveVideo(song, actx);
+    });
+  }
+  var muxLib = null;
+  function loadMuxer() {
+    if (window.Mp4Muxer) return Promise.resolve();
+    if (!muxLib) muxLib = new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = 'assets/vendor/mp4-muxer.js?v=1';
+      sc.onload = res; sc.onerror = function () { muxLib = null; rej(new Error('muxer')); };
+      document.head.appendChild(sc);
+    });
+    return muxLib;
+  }
+  // resolves true once the video is saved, false when this browser cannot make it this way (then it is filmed live)
+  function bakeVideo(song) {
+    if (!window.VideoEncoder || !window.VideoFrame || (song && (!window.AudioEncoder || !window.OfflineAudioContext))) return Promise.resolve(false);
+    var FPS = 30, codecs = ['avc1.640028', 'avc1.4d0028', 'avc1.640032', 'avc1.4d0032'];
+    function pickVideo(i) {
+      if (i >= codecs.length) return Promise.resolve(null);
+      var cfg = { codec: codecs[i], width: CARD_W, height: CARD_H, bitrate: 16000000, framerate: FPS, latencyMode: 'quality', avc: { format: 'avc' } };
+      return VideoEncoder.isConfigSupported(cfg).then(function (r) { return r.supported ? cfg : pickVideo(i + 1); }, function () { return pickVideo(i + 1); });
+    }
+    var sound = !song ? Promise.resolve(null) : fetch(song.src).then(function (r) { if (!r.ok) throw new Error('song'); return r.arrayBuffer(); })
+      .then(function (buf) { var oc = new OfflineAudioContext(2, 1, 48000); return new Promise(function (res, rej) { var p = oc.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); }); });
+    var acfg = null;
+    var ready = Promise.all([pickVideo(0), sound, loadMuxer()]).then(function (r) {
+      if (!r[0] || (song && !r[1])) return null;
+      if (!song) return r;
+      acfg = { codec: 'mp4a.40.2', sampleRate: r[1].sampleRate, numberOfChannels: r[1].numberOfChannels, bitrate: 160000 };
+      return AudioEncoder.isConfigSupported(acfg).then(function (q) { return q.supported ? r : null; }, function () { return null; });
+    }).catch(function () { return null; });
+    return ready.then(function (r) {
+      if (!r) return false;
+      return prepareCard().then(function (a) { return bake(a, r[0], r[1]); });
+    });
+    function bake(a, vcfg, audio) {
+      var SECONDS = audio ? audio.duration : 12, N = Math.round(SECONDS * FPS), failed = null, i = 0;
+      var target = new Mp4Muxer.ArrayBufferTarget();
+      var muxer = new Mp4Muxer.Muxer({ target: target, video: { codec: 'avc', width: CARD_W, height: CARD_H, frameRate: FPS },
+        audio: audio ? { codec: 'aac', numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate } : undefined, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+      var venc = new VideoEncoder({ output: function (ch, meta) { muxer.addVideoChunk(ch, meta); }, error: function (e) { failed = e; } });
+      venc.configure(vcfg);
+      var aenc = null;
+      if (audio) {                                                      // the whole song, a second at a time
+        aenc = new AudioEncoder({ output: function (ch, meta) { muxer.addAudioChunk(ch, meta); }, error: function (e) { failed = e; } });
+        aenc.configure(acfg);
+        var CH = audio.numberOfChannels, SR = audio.sampleRate;
+        for (var off = 0; off < audio.length; off += SR) {
+          var n = Math.min(SR, audio.length - off), data = new Float32Array(n * CH);
+          for (var k = 0; k < CH; k++) data.set(audio.getChannelData(k).subarray(off, off + n), k * n);
+          var ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: CH, timestamp: Math.round(off / SR * 1e6), data: data });
+          aenc.encode(ad); ad.close();
+        }
+      }
+      // the card's own clock follows the video's: the snow, the hops, the globe's whirl and falling ornaments move 1/30 s each frame
+      var realNow = performance.now.bind(performance), base = realNow(), vt = 0, ownNow = Object.prototype.hasOwnProperty.call(performance, 'now'), oldNow = performance.now;
+      performance.now = function () { return base + vt * 1000; };
+      tree.hold = true; tree.setHiRes(820 * 1.2);
+      var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H; var x = c.getContext('2d');
+      var isG = tree.isGlobe(), stormEnd = 0, presses = [];
+      for (var pt = 1.6; pt < SECONDS - 3; pt += 6) presses.push(pt);   // the globe is shaken every 6 s
+      if (isG) { a.pressAt = presses.shift(); a.shakeAt = undefined; }
+      var restored = false;
+      function restore() {
+        if (restored) return; restored = true;
+        if (ownNow) performance.now = oldNow; else delete performance.now;
+        tree.hold = false; if (isG) tree.stormGlobe(false); a.pressAt = a.shakeAt = undefined; tree.setHiRes(false);
+      }
+      function frames() {
+        var until = realNow() + 40;                                       // a few frames at a time, then let the page breathe
+        while (i < N && realNow() < until && venc.encodeQueueSize < 8) {
+          if (failed) throw failed;
+          var t = i / FPS; vt = t;
+          if (isG && a.shakeAt === undefined && a.pressAt !== undefined && t >= a.pressAt) { a.shakeAt = t; tree.stormGlobe(true); stormEnd = t + 2.6; }
+          if (isG && stormEnd && t >= stormEnd) { stormEnd = 0; tree.stormGlobe(false); if (presses.length) { a.pressAt = presses.shift(); a.shakeAt = undefined; } }
+          if (i && !reduce) tree.nudge(0.55 / FPS);                       // the slow turn, as on screen
+          drawCard(x, a, t);
+          var fr = new VideoFrame(c, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) });
+          venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
+          i++;
+        }
+        showToast('Making the video… ' + Math.round(i / N * 100) + '%');
+        if (i < N) return new Promise(function (res) { setTimeout(res, 0); }).then(frames);
+      }
+      showToast('Making the video…');
+      return Promise.resolve().then(frames)
+        .then(function () { return venc.flush(); })
+        .then(function () { return aenc ? aenc.flush() : null; })
+        .then(function () {
+          if (failed) throw failed;
+          restore(); muxer.finalize(); venc.close(); if (aenc) aenc.close();
+          saveBlob(new Blob([target.buffer], { type: 'video/mp4' }), 'mp4');
+          return true;
+        })
+        .catch(function () {                                            // something gave way: film it live instead
+          restore();
+          try { venc.close(); } catch (e) {} try { if (aenc) aenc.close(); } catch (e) {}
+          return false;
+        });
+    }
+  }
+  function liveVideo(song, actx) {
+    if (!actx) song = null;
+    var type = videoType(!!song) || (song = null, videoType(false));
+    if (!type) { if (actx) actx.close(); showToast('This browser cannot record video, try Chrome'); return; }
+    recording = true;
+    var SECONDS = 12, src = null;
     // with a song: the video lasts as long as the song; without one, 12 s
     var sound = !song ? Promise.resolve(null) : fetch(song.src).then(function (r) { if (!r.ok) throw new Error('song'); return r.arrayBuffer(); })
       .then(function (buf) { return new Promise(function (res, rej) { var p = actx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); }); })
@@ -2194,12 +2311,7 @@
         if (src) try { src.stop(); } catch (e) {}
         if (actx) actx.close();
         if (tree.isGlobe()) tree.stormGlobe(false); a.pressAt = a.shakeAt = undefined; tree.setHiRes(false);
-        var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
-        var url = URL.createObjectURL(new Blob(chunks, { type: type.split(';')[0] }));
-        var link = document.createElement('a'); link.download = 'elder-new-year-card.' + ext; link.href = url;
-        document.body.appendChild(link); link.click(); link.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        showToast('Video saved (' + ext.toUpperCase() + ')');
+        saveBlob(new Blob(chunks, { type: type.split(';')[0] }), type.indexOf('mp4') >= 0 ? 'mp4' : 'webm');
       };
       var isG = tree.isGlobe(), stormEnd = 0, presses = [];
       for (var pt = 1.6; pt < SECONDS - 3; pt += 6) presses.push(pt);   // the globe is shaken every 6 s if (isG) { a.pressAt = presses.shift(); a.shakeAt = undefined; }
