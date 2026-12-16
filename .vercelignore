@@ -4,3 +4,5 @@ _test.html
 .vercel-test-team
 .env*
 supabase/
+_music
+music.zip

@@ -102,6 +102,11 @@
   var OSZ = { s: { factor: 0.65, w: 0.065 }, m: { factor: 0.86, w: 0.086 }, l: { factor: 1.4, w: 0.14 } };
   var LIGHT_COLORS = ['#E24A6A', '#FFB368', '#FFE885', '#9C7DFF', '#6196FF'];
   var DEFAULT_MSG = 'Happy New Year!', MSG_MAX = 60;   // 60 letters: always fits the card in two lines
+  // songs sung by the Elder team over an orchestra; none is chosen at first (music off)
+  var SONGS = {
+    jb: { name: 'Jingle Bells', src: 'assets/music/jingle-bells.m4a' },
+    ww: { name: 'We Wish You a Merry Christmas', src: 'assets/music/we-wish-you.m4a' }
+  };
 
   // ---- state from the URL ---------------------------------------------
   // a short link: /c/CODE (the card's own site, which also puts the card's settings in the page) or ?c=CODE (the card copied
@@ -144,6 +149,7 @@
       var q = t.split('~'), o = { k: q[0], fy: +q[1], a: +q[2] }; if (q[3]) o.s = Math.min(0.2, Math.max(0.04, +q[3]) || 0.1); return o;
     }).filter(function (o) { return ORNS[o.k] && isFinite(o.fy) && isFinite(o.a) && o.fy >= 0 && o.fy <= 1; }).slice(0, MAXP);                                                               // older, long links
     })(),
+    song: pick('song', SONGS, ''),                     // music is off unless a song is chosen
     view: params.get('s') === '1'
   };
 
@@ -197,6 +203,45 @@
     b.insertAdjacentHTML('beforeend', '<svg class="font-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
     b.addEventListener('click', function () { set({ font: k }); $('font-pop').hidden = true; $('font-btn').setAttribute('aria-expanded', 'false'); });
     $('fonts').appendChild(b);
+  });
+
+  // ---- music: a card per song; picking one plays it, picking it again turns the music off --
+  var songAudio = null, songPlaying = '';
+  function stopSong() {
+    if (songAudio) { songAudio.pause(); songAudio.currentTime = 0; }
+    songPlaying = ''; markSongs();
+  }
+  function playSong(k) {
+    if (!SONGS[k]) return;
+    if (!songAudio) {
+      songAudio = new Audio(); songAudio.preload = 'auto';
+      songAudio.addEventListener('ended', function () { songPlaying = ''; markSongs(); });
+    }
+    songAudio.pause();
+    if (songAudio.dataset.k !== k) { songAudio.src = SONGS[k].src; songAudio.dataset.k = k; }
+    songAudio.currentTime = 0;
+    songPlaying = k; markSongs();
+    var p = songAudio.play(); if (p && p.catch) p.catch(function () { songPlaying = ''; markSongs(); });
+  }
+  function markSongs() {
+    document.querySelectorAll('[data-song]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.song === state.song ? 'true' : 'false');
+      b.classList.toggle('playing', b.dataset.song === songPlaying);
+    });
+    var note = $('song-note'); if (note) note.textContent = state.song ? 'Tap again to turn off' : 'Off';
+  }
+  Object.keys(SONGS).forEach(function (k) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'song'; b.dataset.song = k;
+    b.innerHTML = '<span class="song-ico" aria-hidden="true">' +
+      '<svg class="song-note" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>' +
+      '<span class="song-eq"><i></i><i></i><i></i></span></span>' +
+      '<span class="song-name">' + SONGS[k].name + '</span>';
+    b.addEventListener('click', function () {
+      if (state.song === k) { set({ song: '' }); stopSong(); }
+      else { set({ song: k }); playSong(k); }
+    });
+    $('songs').appendChild(b);
   });
 
   // ---- ornaments dropdown: only the three elements of the chosen theme --
@@ -1679,6 +1724,7 @@
     document.querySelectorAll('.sw').forEach(function (c) { c.setAttribute('aria-pressed', state[c.dataset.field] === c.dataset.key ? 'true' : 'false'); });
     var fcur = $('font-current'), fsel = FONTS[state.font]; fcur.textContent = fsel.name; fcur.style.fontFamily = fsel.family; fcur.style.fontWeight = Math.max(300, fsel.weight);
     document.querySelectorAll('[data-font]').forEach(function (c) { c.setAttribute('aria-pressed', c.dataset.font === state.font ? 'true' : 'false'); });
+    markSongs();
     buildOrnGrid();
     document.querySelectorAll('.orn').forEach(function (b) { b.setAttribute('aria-pressed', state.orn.indexOf(b.dataset.orn) >= 0 ? 'true' : 'false'); });
     $('orn-none').hidden = !(state.baubles || state.full || state.placed.length);
@@ -1782,6 +1828,7 @@
     if (state.osz !== 'm') p.set('osz', state.osz);
     if (state.tcol === 'green') p.set('tc', 'green');
     if (state.msg) p.set('msg', state.msg);
+    if (state.song) p.set('song', state.song);
     if (shared) p.set('s', '1');
     var q = p.toString();
     return location.origin + HOME + (q ? '?' + q : '');

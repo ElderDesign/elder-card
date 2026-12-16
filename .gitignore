@@ -4,3 +4,5 @@ _test.html
 .vercel
 .vercel-test-team
 .env*
+_music/
+music.zip

@@ -28,7 +28,7 @@
 <!-- the fonts do not hold up the first paint: the page shows at once and the fonts swap in -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500;600&family=Fraunces:opsz,wght@9..144,300&family=DM+Serif+Display&family=Syne:wght@500&family=Bebas+Neue&display=swap" media="print" onload="this.media='all'; if (document.fonts) document.fonts.ready.then(function () { window.dispatchEvent(new Event('fontsin')); });">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jura:wght@300;400&family=Poppins:wght@200;300;400;500;600&family=Fraunces:opsz,wght@9..144,300&family=DM+Serif+Display&family=Syne:wght@500&family=Bebas+Neue&display=swap"></noscript>
-<link rel="stylesheet" href="styles.css?v=144">
+<link rel="stylesheet" href="styles.css?v=145">
 </head>
 <body>
 <main class="app">
@@ -130,8 +130,19 @@
     </div>
     </section>
 
+    <section class="sect" aria-labelledby="sect-music">
+    <h2 class="sect-title" id="sect-music"><span class="sect-num">3</span>Music</h2>
+    <div class="group">
+      <div class="label-row">
+        <div class="section-label" id="songs-label">Song</div>
+        <span class="label-note" id="song-note">Off</span>
+      </div>
+      <div class="songs" id="songs" role="group" aria-labelledby="songs-label"></div>
+    </div>
+    </section>
+
     <section class="sect" aria-labelledby="sect-scene">
-    <h2 class="sect-title" id="sect-scene"><span class="sect-num">3</span>Background grid</h2>
+    <h2 class="sect-title" id="sect-scene"><span class="sect-num">4</span>Background grid</h2>
     <div class="group">
       <div class="section-label" id="grid-label">Grid color</div>
       <div class="swatches" id="grids" role="group" aria-labelledby="grid-label"></div>
@@ -165,6 +176,6 @@
 </main>
 
 <script src="assets/lib/qrcode.js"></script>
-<script src="app.js?v=276"></script>
+<script src="app.js?v=277"></script>
 </body>
 </html>
