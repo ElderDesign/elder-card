@@ -104,8 +104,8 @@
   var DEFAULT_MSG = 'Happy New Year!', MSG_MAX = 60;   // 60 letters: always fits the card in two lines
   // songs sung by the Elder team over an orchestra; none is chosen at first (music off)
   var SONGS = {
-    jb: { name: 'Jingle Bells', src: 'assets/music/jingle-bells.m4a' },
-    ww: { name: 'We Wish You a Merry Christmas', src: 'assets/music/we-wish-you.m4a' }
+    jb: { name: 'Jingle Bells', src: 'assets/music/jingle-bells.m4a', video: 21 },
+    ww: { name: 'We Wish You a Merry Christmas', src: 'assets/music/we-wish-you.m4a', video: 15 }
   };
 
   // ---- state from the URL ---------------------------------------------
@@ -228,6 +228,7 @@
       b.setAttribute('aria-pressed', b.dataset.song === state.song ? 'true' : 'false');
       b.classList.toggle('playing', b.dataset.song === songPlaying);
     });
+    var vl = $('video-len'); if (vl) vl.textContent = (SONGS[state.song] ? SONGS[state.song].video : 12) + ' s';   // the song once, or 12 s
     var note = $('song-note'); if (note) note.textContent = state.song ? 'Tap again to turn off' : 'Off';
     // the received card: a speaker on the logo's line, only when the sender chose a song; silent until tapped.
     // Under it a note says the card has music, until the sound has been turned on once
@@ -2017,8 +2018,8 @@
   // one frame of the card; t = seconds since the start (moves the snow and the top e)
   // the tree's hop in the video, the same shape as the CSS one on screen: four hops in the 12 s clip
   function hopAt(t) {
-    var D = 1.54, starts = [1.2, 4.0, 7.0, 10.0], u = -1;
-    starts.forEach(function (s0) { if (t >= s0 && t < s0 + D) u = (t - s0) / D; });
+    var D = 1.54, starts = [1.2, 4.0, 7.0, 10.0], u = -1, tm = t % 12;   // a longer video (with a song): the same four hops every 12 s
+    starts.forEach(function (s0) { if (tm >= s0 && tm < s0 + D) u = (tm - s0) / D; });
     if (u < 0 || reduce) return { y: 0, sx: 1, sy: 1 };
     return hopKeys(u);
   }
@@ -2095,9 +2096,9 @@
     });
   }
   // MP4 where the browser can record it (Chrome, Safari), otherwise WebM (Firefox)
-  function videoType() {
+  function videoType(withSound) {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return null;
-    var types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    var types = withSound ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
     return null;
   }
@@ -2164,19 +2165,35 @@
   }
 
   function saveVideo() {
-    var type = videoType();
+    var AC = window.AudioContext || window.webkitAudioContext, song = state.song && SONGS[state.song] && AC ? SONGS[state.song] : null;
+    var type = videoType(!!song) || (song = null, videoType(false));
     if (!type) { showToast('This browser cannot record video, try Chrome'); return; }
     if (recording) return;
     recording = true;
-    var SECONDS = 12;
-    prepareCard().then(function (a) {
+    var SECONDS = 12, actx = null, src = null;
+    if (song) { actx = new AC(); if (actx.resume) actx.resume(); }      // made inside the tap, so the browser lets it play
+    // with a song: the video lasts as long as the song; without one, 12 s
+    var sound = !song ? Promise.resolve(null) : fetch(song.src).then(function (r) { if (!r.ok) throw new Error('song'); return r.arrayBuffer(); })
+      .then(function (buf) { return new Promise(function (res, rej) { var p = actx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); }); })
+      .catch(function () { return null; });                            // the song cannot be had: a silent 12 s video
+    Promise.all([prepareCard(), sound]).then(function (r) {
+      var a = r[0], audio = r[1];
+      if (audio) SECONDS = audio.duration; else if (actx) { actx.close(); actx = null; }
       tree.setHiRes(820 * 1.2);
       var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
-      var x = c.getContext('2d'), chunks = [], t0 = performance.now(), raf = 0;
-      var rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 24000000 });   // a high bitrate: ornaments and snow stay crisp
+      var x = c.getContext('2d'), chunks = [], t0 = performance.now(), raf = 0, stream = c.captureStream(30);
+      if (audio) {                                                      // the song goes into the video only, not out of the speakers
+        var dest = actx.createMediaStreamDestination();
+        src = actx.createBufferSource(); src.buffer = audio; src.connect(dest);
+        dest.stream.getAudioTracks().forEach(function (tr) { stream.addTrack(tr); });
+      } else if (song) type = videoType(false);
+      var rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 24000000, audioBitsPerSecond: 160000 });   // a high bitrate: ornaments and snow stay crisp
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
-        cancelAnimationFrame(raf); recording = false; if (tree.isGlobe()) tree.stormGlobe(false); a.pressAt = a.shakeAt = undefined; tree.setHiRes(false);
+        cancelAnimationFrame(raf); recording = false;
+        if (src) try { src.stop(); } catch (e) {}
+        if (actx) actx.close();
+        if (tree.isGlobe()) tree.stormGlobe(false); a.pressAt = a.shakeAt = undefined; tree.setHiRes(false);
         var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
         var url = URL.createObjectURL(new Blob(chunks, { type: type.split(';')[0] }));
         var link = document.createElement('a'); link.download = 'elder-new-year-card.' + ext; link.href = url;
@@ -2184,7 +2201,8 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
         showToast('Video saved (' + ext.toUpperCase() + ')');
       };
-      var isG = tree.isGlobe(), stormEnd = 0, presses = [1.6, 7.6]; if (isG) { a.pressAt = presses.shift(); a.shakeAt = undefined; }
+      var isG = tree.isGlobe(), stormEnd = 0, presses = [];
+      for (var pt = 1.6; pt < SECONDS - 3; pt += 6) presses.push(pt);   // the globe is shaken every 6 s if (isG) { a.pressAt = presses.shift(); a.shakeAt = undefined; }
       function step() {
         var t = (performance.now() - t0) / 1000;
         if (isG && a.shakeAt === undefined && t >= a.pressAt) { a.shakeAt = t; tree.stormGlobe(true); stormEnd = t + 2.6; }   // every globe video: the button is held and everything whirls inside
@@ -2194,9 +2212,11 @@
       }
       drawCard(x, a, 0);
       rec.start(500);
-      showToast('Recording a ' + SECONDS + ' second video…');
+      if (src) src.start();
+      t0 = performance.now();
+      showToast('Recording a ' + Math.round(SECONDS) + ' second video…');
       step();
-    }).catch(function () { recording = false; tree.setHiRes(false); showToast('Could not record the video'); });
+    }).catch(function () { recording = false; tree.setHiRes(false); if (actx) actx.close(); showToast('Could not record the video'); });
   }
 
   // ---- background: pixel snow + tiny twinkling squares (digital look) --
