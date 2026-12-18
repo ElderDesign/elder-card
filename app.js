@@ -1907,18 +1907,29 @@
   function isPhone() { return window.matchMedia('(max-width: 720px)').matches; }
   shareBtn.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (isPhone() && navigator.share) {                                 // a phone: its own share sheet (iOS / Android), with the short link
-      var go = function (u) { return navigator.share({ url: u })   /* only the link: its preview shows the card */; };
-      var ready = shortReady();
-      if (ready) { go(ready).catch(function () {}); return; }
-      shortLink().then(function (u) { return go(u); }).catch(function (err) {
-        if (err && err.name === 'NotAllowedError') { var sp = shareBtn.querySelector('span'); sp.textContent = 'Tap again to share'; setTimeout(function () { sp.textContent = 'Share your card'; }, 4000); }   // the link took too long for the phone: it is ready now
-      });
+    if (busy) return;                                                   // a video or GIF is being made: the button shows its progress
+    if (menu.hidden) shortLink();                                       // start making the short link while the menu is open
+    setMenu(menu.hidden);                                               // phone: Share, video, image, GIF; desktop: Copy link, video, image, GIF
+  });
+  // a phone shows no toasts: while a file is being made, the share button itself says how far along it is
+  var busy = false, ctaLabel = 'Share your card';
+  function progress(t) {
+    var sp = shareBtn.querySelector('span');
+    if (t) { sp.textContent = t; shareBtn.classList.add('busy'); showToast(t); }
+    else { sp.textContent = ctaLabel; shareBtn.classList.remove('busy'); }
+  }
+  function nativeShare() {
+    if (!navigator.share) {                                             // a phone without a share sheet: copy the link instead
+      shortLink().then(function (u) { return navigator.clipboard.writeText(u); }).then(function () { progress('Link copied'); setTimeout(function () { progress(''); }, 1800); }, function () {});
       return;
     }
-    if (menu.hidden) shortLink();                                       // start making the short link while the menu is open
-    setMenu(menu.hidden);                                               // a desktop: Copy link, Email, Download video
-  });
+    var go = function (u) { return navigator.share({ url: u })   /* only the link: its preview shows the card */; };
+    var ready = shortReady();
+    if (ready) { go(ready).catch(function () {}); return; }
+    shortLink().then(function (u) { return go(u); }).catch(function (err) {
+      if (err && err.name === 'NotAllowedError') { progress('Link ready, tap Share again'); setTimeout(function () { progress(''); }, 4000); }   // the link took too long for the phone: it is ready now
+    });
+  }
   document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
 
@@ -1974,7 +1985,7 @@
     } else if (a === 'linkedin') {
       window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + enc(url), '_blank', 'noopener');
     } else if (a === 'native') {
-      if (navigator.share) navigator.share({ url: url }).catch(function () {});
+      nativeShare();
     } else if (a === 'copy') {
       var put = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write
         ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': shortLink().then(function (u) { return new Blob([u], { type: 'text/plain' }); }) })])   // the link is written once it is ready (Safari needs it this way)
@@ -1982,6 +1993,10 @@
       put.then(function () { showToast('Link copied'); }, function () { shortLink().then(function (u) { window.prompt('Copy this link', u); }); });
     } else if (a === 'video') {
       saveVideo();
+    } else if (a === 'image') {
+      savePNG();
+    } else if (a === 'gif') {
+      saveGIF();
     }
     setMenu(false);
   });
@@ -2038,11 +2053,15 @@
       for (var gy = (H / 2) % 72; gy < H; gy += 72) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
     }
     if (state.snow) {
-      x.fillStyle = light ? 'rgba(38,34,36,.42)' : 'rgba(230,232,224,.45)';
-      a.flakes.forEach(function (fl) {
-        var y = (fl.y + fl.v * t) % (H + 20), xx = fl.x + Math.sin(fl.ph + t * 0.8) * 12;
-        x.fillRect(Math.round(xx / 3) * 3, Math.round(y / 3) * 3, fl.s, fl.s);
-      });
+      var snowAt = function (st, al) {
+        x.fillStyle = light ? 'rgba(38,34,36,' + (0.42 * al).toFixed(3) + ')' : 'rgba(230,232,224,' + (0.45 * al).toFixed(3) + ')';
+        a.flakes.forEach(function (fl) {
+          var y = ((fl.y + fl.v * st) % (H + 20) + H + 20) % (H + 20), xx = fl.x + Math.sin(fl.ph + st * 0.8) * 12;
+          x.fillRect(Math.round(xx / 3) * 3, Math.round(y / 3) * 3, fl.s, fl.s);
+        });
+      };
+      if (a.loop) { var lk = t / a.loop; snowAt(t, 1 - lk); if (lk > 0) snowAt(t - a.loop, lk); }   // a looping GIF: the snow fades into where it started, so the loop has no seam
+      else snowAt(t, 1);
     }
     if (state.look === 'digital') tr = LAYERED;
     var th = 820, tw = th * tr.ar, tx = (W - tw) / 2, ty = 200, footY = ty + th + 80;   // footY: where the snow under the tree (or the globe) ends
@@ -2087,13 +2106,16 @@
     x.textBaseline = 'alphabetic';
     if (a.logo) { x.save(); if (light) x.filter = 'invert(1) brightness(.2)'; x.drawImage(a.logo, 56, 56, 64, 64 * a.logo.height / a.logo.width); x.restore(); }
   }
+  // the image: the card alone (background, tree, title), never the panel, 1080 x 1350
   function savePNG() {
+    if (busy) return;
+    busy = true; progress('Making the image…');
     prepareCard().then(function (a) {
       var c = document.createElement('canvas'); c.width = CARD_W; c.height = CARD_H;
-      drawCard(c.getContext('2d'), a, 0);
-      download(c, 'elder-new-year-card.png');
-      showToast('Image saved');
-    });
+      tree.setHiRes(820 * 1.2);
+      try { drawCard(c.getContext('2d'), a, 0); } finally { tree.setHiRes(false); }
+      return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(); }, 'image/png'); });
+    }).then(function (b) { busy = false; progress(''); saveBlob(b, 'png', 'Image saved'); }, function () { busy = false; progress(''); showToast('Could not make the image'); });
   }
   // MP4 where the browser can record it (Chrome, Safari), otherwise WebM (Firefox)
   function videoType(withSound) {
@@ -2164,18 +2186,19 @@
     });
   }
 
-  function saveBlob(blob, ext) {
+  function saveBlob(blob, ext, msg) {
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a'); link.download = 'elder-new-year-card.' + ext; link.href = url;
     document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    showToast('Video saved (' + ext.toUpperCase() + ')');
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);    // long enough for a phone to finish saving it
+    showToast(msg || 'Video saved (' + ext.toUpperCase() + ')');
   }
   // the video: with a song, as long as the song (played once); without one, 12 s.
   // Made frame by frame where the browser can (WebCodecs + mp4-muxer): every frame exactly 1/30 s apart, so it never stutters,
   // and the song goes in straight from its file. Elsewhere it is filmed live (MediaRecorder)
   function saveVideo() {
-    if (recording) return;
+    if (recording || busy) return;
+    busy = true; progress('Making the video…');
     var AC = window.AudioContext || window.webkitAudioContext, song = state.song && SONGS[state.song] ? SONGS[state.song] : null, actx = null;
     if (song && AC) { actx = new AC(); if (actx.resume) actx.resume(); }   // for the live way: made inside the tap, so the browser lets it play
     recording = true;
@@ -2263,16 +2286,16 @@
           venc.encode(fr, { keyFrame: i % (FPS * 2) === 0 }); fr.close();
           i++;
         }
-        showToast('Making the video… ' + Math.round(i / N * 100) + '%');
+        progress('Making the video… ' + Math.round(i / N * 100) + '%');
         if (i < N) return new Promise(function (res) { setTimeout(res, 0); }).then(frames);
       }
-      showToast('Making the video…');
       return Promise.resolve().then(frames)
         .then(function () { return venc.flush(); })
         .then(function () { return aenc ? aenc.flush() : null; })
         .then(function () {
           if (failed) throw failed;
           restore(); muxer.finalize(); venc.close(); if (aenc) aenc.close();
+          busy = false; progress('');
           saveBlob(new Blob([target.buffer], { type: 'video/mp4' }), 'mp4');
           return true;
         })
@@ -2283,10 +2306,75 @@
         });
     }
   }
+  // ---- the GIF: 6 s on a loop, small enough to attach to an email -------------------------
+  // 440 x 550 (about 2.5 MB), 12.5 fps, one shared palette of 128 colours, and each frame keeps only the pixels that changed (the rest is see-through),
+  // so the still background costs nothing. The tree makes one whole turn and the snow fades back to where it began: no seam
+  var gifLib = null;
+  function loadGif() {
+    if (window.GifEnc) return Promise.resolve();
+    if (!gifLib) gifLib = new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = 'assets/vendor/gifenc.js?v=1';
+      sc.onload = res; sc.onerror = function () { gifLib = null; rej(new Error('gifenc')); };
+      document.head.appendChild(sc);
+    });
+    return gifLib;
+  }
+  function saveGIF() {
+    if (recording || busy) return;
+    busy = true; progress('Making the GIF…');
+    var SECONDS = 6, FPS = 12.5, N = 75, GW = 440, GH = 550, restore = function () {};   // 12.5 fps: 8/100 s a frame, a delay a GIF can hold exactly
+    Promise.all([prepareCard(), loadGif()]).then(function (r) {
+      var a = r[0], G = window.GifEnc, enc = G.GIFEncoder();
+      a.loop = SECONDS; a.flakes = a.flakes.slice(0, 95);   // half the snow: every flake costs bytes in every frame
+      var realNow = performance.now.bind(performance), base = realNow(), vt = 0, ownNow = Object.prototype.hasOwnProperty.call(performance, 'now'), oldNow = performance.now;
+      performance.now = function () { return base + vt * 1000; };      // the card's clock follows the GIF's
+      tree.hold = true; tree.setHiRes(820);
+      var restored = false;
+      restore = function () { if (restored) return; restored = true; if (ownNow) performance.now = oldNow; else delete performance.now; tree.hold = false; tree.setHiRes(false); a.loop = 0; };
+      var big = document.createElement('canvas'); big.width = CARD_W; big.height = CARD_H; var bx = big.getContext('2d');
+      var sm = document.createElement('canvas'); sm.width = GW; sm.height = GH; var sx = sm.getContext('2d', { willReadFrequently: true });
+      sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high';
+      var TURN = reduce ? 0 : Math.PI * 2 / N, at = 0, clock = 0;
+      function frameAt(i) {                                             // the card as it is i frames into the loop
+        if (!reduce) tree.nudge(TURN * (((i - at) % N) + N) % N); at = i;
+        vt = clock + i / FPS;
+        drawCard(bx, a, i / FPS);
+        sx.drawImage(big, 0, 0, GW, GH);
+        return sx.getImageData(0, 0, GW, GH).data;
+      }
+      // a palette from six frames spread through the loop (the tree's other side has other ornaments)
+      var px = GW * GH, pick = [0, 1, 2, 3, 4, 5].map(function (k) { return Math.round(k * N / 6); }), sample = new Uint8Array(px * 4 * pick.length);
+      pick.forEach(function (f, k) { sample.set(frameAt(f), k * px * 4); });
+      frameAt(0); clock = 10;                                           // back at the start of the turn
+      var palette = G.quantize(sample, 128, { format: 'rgb565' }); sample = null;   // 128 colours; the last slot stays free for see-through
+      var CLEAR = palette.length, colours = palette.slice(); palette.push([0, 0, 0]);
+      // then every frame in turn, written as soon as it is drawn: only the pixels that changed since the one before
+      var prev = null, j = 0, delay = Math.round(1000 / FPS);
+      function write() {
+        var until = realNow() + 40;
+        while (j < N && realNow() < until) {
+          var rgba = frameAt(j), idx = G.applyPalette(rgba, colours, 'rgb565'), out = idx;
+          if (prev) { out = new Uint8Array(idx); for (var p = 0; p < px; p++) if (idx[p] === prev[p]) out[p] = CLEAR; }
+          prev = idx;
+          enc.writeFrame(out, GW, GH, j ? { delay: delay, transparent: true, transparentIndex: CLEAR, dispose: 1 }
+                                        : { palette: palette, delay: delay, repeat: 0, dispose: 1 });
+          j++;
+        }
+        progress('Making the GIF… ' + Math.round(j / N * 100) + '%');
+        if (j < N) return new Promise(function (res) { setTimeout(res, 0); }).then(write);
+      }
+      return Promise.resolve().then(write).then(function () {
+        frameAt(N); restore();                                          // the tree ends where it began
+        enc.finish();
+        busy = false; progress('');
+        saveBlob(new Blob([enc.bytes()], { type: 'image/gif' }), 'gif', 'GIF saved');
+      });
+    }).catch(function () { restore(); busy = false; progress(''); showToast('Could not make the GIF'); });
+  }
   function liveVideo(song, actx) {
     if (!actx) song = null;
     var type = videoType(!!song) || (song = null, videoType(false));
-    if (!type) { if (actx) actx.close(); showToast('This browser cannot record video, try Chrome'); return; }
+    if (!type) { if (actx) actx.close(); busy = false; progress(''); showToast('This browser cannot record video, try Chrome'); return; }
     recording = true;
     var SECONDS = 12, src = null;
     // with a song: the video lasts as long as the song; without one, 12 s
@@ -2311,6 +2399,7 @@
         if (src) try { src.stop(); } catch (e) {}
         if (actx) actx.close();
         if (tree.isGlobe()) tree.stormGlobe(false); a.pressAt = a.shakeAt = undefined; tree.setHiRes(false);
+        busy = false; progress('');
         saveBlob(new Blob(chunks, { type: type.split(';')[0] }), type.indexOf('mp4') >= 0 ? 'mp4' : 'webm');
       };
       var isG = tree.isGlobe(), stormEnd = 0, presses = [];
@@ -2326,9 +2415,9 @@
       rec.start(500);
       if (src) src.start();
       t0 = performance.now();
-      showToast('Recording a ' + Math.round(SECONDS) + ' second video…');
+      progress('Recording a ' + Math.round(SECONDS) + ' second video…');
       step();
-    }).catch(function () { recording = false; tree.setHiRes(false); if (actx) actx.close(); showToast('Could not record the video'); });
+    }).catch(function () { recording = false; busy = false; progress(''); tree.setHiRes(false); if (actx) actx.close(); showToast('Could not record the video'); });
   }
 
   // ---- background: pixel snow + tiny twinkling squares (digital look) --

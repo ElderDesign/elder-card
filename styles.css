@@ -681,3 +681,12 @@ html.card-loading .app { visibility: hidden; }
   body.globe-on .stage { --th: min(71vh, 710px, calc(86vh - 190px), calc((100vw - 380px) * 0.98)); }
   body.globe-on .tree-wrap { height: var(--th); }
 }
+
+/* the share menu: on a phone Share opens the phone's own sheet; on a desktop Copy link. Downloads on both */
+.menu .only-phone { display: none; }
+@media (max-width: 720px) {
+  .menu .only-phone { display: flex; }
+  .menu .only-desk { display: none; }
+}
+.share-cta.busy { animation: none; cursor: progress; }
+.share-cta.busy::after { display: none; }
